@@ -4107,6 +4107,9 @@ function PlayerSelfRegistrationStart({user}) {
   const [entities,setEntities] = useState([]);
   const [entityType,setEntityType] = useState("academy");
   const [entityId,setEntityId] = useState("");
+  const [branchOptions,setBranchOptions] = useState([]);
+  const [branchId,setBranchId] = useState("");
+  const [branchLoading,setBranchLoading] = useState(false);
   const [affiliations,setAffiliations] = useState([]);
   const [documents,setDocuments] = useState([]);
   const [phone,setPhone] = useState(user.phone || "");
@@ -4139,6 +4142,16 @@ function PlayerSelfRegistrationStart({user}) {
   useEffect(()=>{refresh();},[user.id]);
   const eligible = record?.registration_status === "approved" && Boolean(record?.verified_at);
   const filteredEntities = entities.filter(x=>x.entity_type===entityType);
+  async function chooseEntity(nextId) {
+    setEntityId(nextId);setBranchId("");setBranchOptions([]);setNotice("");
+    const selected=filteredEntities.find(x=>x.entity_id===nextId);
+    if(!selected||selected.entity_type!=="academy")return;
+    setBranchLoading(true);
+    const {data,error}=await supabase.from("branches").select("id,name").eq("academy_id",nextId).eq("organization_id",selected.organization_id).order("name");
+    setBranchLoading(false);
+    if(error)setNotice("تعذر تحميل فروع الأكاديمية: "+error.message);
+    else setBranchOptions(data||[]);
+  }
   async function createPlayerRecord(event) {
     event.preventDefault(); setNotice("");
     if (!birthDate || birthDate > new Date().toISOString().slice(0,10)) { setNotice("أدخل تاريخ ميلاد صحيحًا."); return; }
@@ -4196,9 +4209,10 @@ function PlayerSelfRegistrationStart({user}) {
     event.preventDefault();
     const entity=filteredEntities.find(x=>x.entity_id===entityId);
     if (!entity) {setNotice("اختر النادي أو الأكاديمية أولًا.");return;}
+    if(entity.entity_type==="academy"&&branchOptions.length>0&&!branchId){setNotice("اختر فرع الأكاديمية قبل الانضمام.");return;}
     setBusy(true);setNotice("");
     const {error}=await supabase.rpc("register_my_player_affiliation",{
-      p_entity_type:entity.entity_type,p_entity_id:entity.entity_id,p_branch_id:null,p_team_id:null
+      p_entity_type:entity.entity_type,p_entity_id:entity.entity_id,p_branch_id:branchId||null,p_team_id:null
     });
     setBusy(false);
     if(error) setNotice("تعذر تسجيل الانضمام: "+error.message);
@@ -4236,8 +4250,9 @@ function PlayerSelfRegistrationStart({user}) {
       </> : <>
         <h3>اختيار النادي أو الأكاديمية</h3>
         <form className="auth-form" onSubmit={joinEntity}>
-          <label>نوع الجهة<select value={entityType} onChange={e=>{setEntityType(e.target.value);setEntityId("");}}><option value="academy">أكاديمية</option><option value="club">نادي</option></select></label>
-          <label>الجهة<select value={entityId} onChange={e=>setEntityId(e.target.value)} required><option value="">اختر الجهة</option>{filteredEntities.map(x=><option key={x.entity_id} value={x.entity_id}>{x.name}{x.location?" — "+x.location:""}</option>)}</select></label>
+          <label>نوع الجهة<select value={entityType} onChange={e=>{setEntityType(e.target.value);setEntityId("");setBranchId("");setBranchOptions([]);}}><option value="academy">أكاديمية</option><option value="club">نادي</option></select></label>
+          <label>الجهة<select value={entityId} onChange={e=>chooseEntity(e.target.value)} required><option value="">اختر الجهة</option>{filteredEntities.map(x=><option key={x.entity_id} value={x.entity_id}>{x.name}{x.location?" — "+x.location:""}</option>)}</select></label>
+          {entityType==="academy"&&entityId&&branchOptions.length>0&&<label>فرع الأكاديمية<select value={branchId} onChange={e=>setBranchId(e.target.value)} required disabled={branchLoading}><option value="">{branchLoading?"جارٍ تحميل الفروع...":"اختر الفرع"}</option>{branchOptions.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></label>}
           <button className="btn primary auth-submit" disabled={busy}>انضمام مباشر دون موافقة الجهة</button>
         </form>
         {affiliations.length>0&&<div className="auth-alert"><b>انتماءاتك المسجلة</b>{affiliations.map(x=><p key={x.id}>{x.entity_type==="academy"?"أكاديمية":"نادي"} · {new Date(x.joined_at).toLocaleDateString("ar-EG")}</p>)}</div>}
