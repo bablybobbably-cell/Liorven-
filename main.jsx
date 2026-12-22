@@ -3701,21 +3701,29 @@ function AuthScreen({ configured, onDemo }) {
   const submit = async (event) => {
     event.preventDefault(); setNotice("");
     if (!configured) { setNotice("لم يتم ربط Supabase بعد. أضف VITE_SUPABASE_URL وVITE_SUPABASE_ANON_KEY في ملف البيئة ثم أعد تشغيل التطبيق."); return; }
-    if (mode !== "reset" && password.length < 8) { setNotice("كلمة المرور يجب ألا تقل عن 8 أحرف."); return; }
+    if (mode === "login" && password.length < 8) { setNotice("كلمة المرور يجب ألا تقل عن 8 أحرف."); return; }
+    if (!email.trim()) { setNotice("أدخل البريد الإلكتروني أولًا."); return; }
     setBusy(true);
     try {
       let result;
       if (mode === "login") result = await supabase.auth.signInWithPassword({ email: email.trim(), password });
-      else result = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: window.location.origin });
+      else if (mode === "reset") result = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: window.location.origin });
+      else result = await supabase.auth.resend({ type: "signup", email: email.trim(), options: { emailRedirectTo: window.location.origin } });
       if (result.error) throw result.error;
-      setNotice(mode === "reset" ? "إذا كان البريد مسجلًا، ستصلك رسالة لاستعادة كلمة المرور." : "تم تسجيل الدخول.");
+      setNotice(mode === "reset"
+        ? "إذا كان البريد مسجلًا، ستصلك رسالة لاستعادة كلمة المرور."
+        : mode === "resend"
+          ? "إذا كان البريد لديه طلب تأكيد صالح، ستصلك رسالة تأكيد جديدة. افحص الوارد والرسائل غير المرغوب فيها."
+          : "تم تسجيل الدخول.");
     } catch (error) { setNotice(error.message || "تعذر إكمال الطلب. راجع إعدادات Supabase."); }
     finally { setBusy(false); }
   };
-  return <div className="auth-screen" dir="rtl"><div className="auth-card"><div className="auth-brand"><div className="brand-mark">L</div><div><b>LIORVEN</b><small>SPORTS MANAGEMENT</small></div></div><h1>{mode === "login" ? "تسجيل الدخول" : "استعادة كلمة المرور"}</h1><p className="auth-sub">{configured ? "ادخل إلى مساحة عملك الرياضية بأمان." : "نظام الحسابات جاهز للربط، لكنه لا يتصل بخادم بعد."}</p>
-    {!configured && <div className="auth-alert">لا يمكن إنشاء حساب أو تسجيل الدخول قبل إعداد Supabase. لم يتم تخزين أي كلمة مرور.</div>}
-    <form onSubmit={submit} className="auth-form"><label>البريد الإلكتروني<input type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="name@example.com" required autoComplete="email"/></label>{mode !== "reset" && <label>كلمة المرور<input type="password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="8 أحرف على الأقل" required minLength={8} autoComplete={mode === "login" ? "current-password" : "new-password"}/></label>}<button className="btn primary auth-submit" disabled={busy}>{busy ? "جارٍ التنفيذ..." : mode === "login" ? "دخول" : "إرسال رابط الاستعادة"}</button></form>
-    {notice && <p className="auth-notice" role="status">{notice}</p>}{!configured && <button type="button" className="btn secondary auth-submit" onClick={onDemo}>استعراض النسخة التجريبية بدون حساب</button>}<div className="auth-links">{mode !== "login" && <button onClick={()=>{setMode("login");setNotice("")}}>العودة لتسجيل الدخول</button>}{mode === "login" && <button onClick={()=>setMode("reset")}>نسيت كلمة المرور؟</button>}</div><p className="auth-foot">الأدوار الإدارية لا يختارها المستخدم بنفسه؛ تُحدد من خلال إجراءات الخادم والدعوات المعتمدة.</p></div></div>;
+  const heading = mode === "login" ? "تسجيل الدخول" : mode === "reset" ? "استعادة كلمة المرور" : "إعادة إرسال تأكيد البريد";
+  const submitLabel = mode === "login" ? "دخول" : mode === "reset" ? "إرسال رابط الاستعادة" : "إرسال رسالة التأكيد";
+  return <div className="auth-screen" dir="rtl"><div className="auth-card"><div className="auth-brand"><div className="brand-mark">L</div><div><b>LIORVEN</b><small>SPORTS MANAGEMENT</small></div></div><h1>{heading}</h1><p className="auth-sub">{configured ? "ادخل إلى مساحة عملك الرياضية بأمان." : "نظام الحسابات جاهز للربط، لكنه لا يتصل بخادم بعد."}</p>
+    {!configured && <div className="auth-alert">لا يمكن تسجيل الدخول قبل إعداد Supabase. لم يتم تخزين أي كلمة مرور.</div>}
+    <form onSubmit={submit} className="auth-form"><label>البريد الإلكتروني<input type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="name@example.com" required autoComplete="email"/></label>{mode === "login" && <label>كلمة المرور<input type="password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="8 أحرف على الأقل" required minLength={8} autoComplete="current-password"/></label>}<button className="btn primary auth-submit" disabled={busy}>{busy ? "جارٍ التنفيذ..." : submitLabel}</button></form>
+    {notice && <p className="auth-notice" role="status">{notice}</p>}{!configured && <button type="button" className="btn secondary auth-submit" onClick={onDemo}>استعراض النسخة التجريبية بدون حساب</button>}<div className="auth-links">{mode !== "login" && <button onClick={()=>{setMode("login");setNotice("")}}>العودة لتسجيل الدخول</button>}{mode === "login" && <><button onClick={()=>{setMode("reset");setNotice("")}}>نسيت كلمة المرور؟</button><button onClick={()=>{setMode("resend");setNotice("")}}>إعادة إرسال رسالة تأكيد البريد</button></>}</div><p className="auth-foot">الأدوار الإدارية لا يختارها المستخدم بنفسه؛ تُحدد من خلال إجراءات الخادم والدعوات المعتمدة.</p></div></div>;
 }
 
 function App() { return <AuthGate/>; }
