@@ -3649,6 +3649,7 @@ function WorkspaceGate({ user }) {
   const [sportFocus, setSportFocus] = useState("كرة القدم");
   const [organizationType, setOrganizationType] = useState("global_platform");
   const [notice, setNotice] = useState("");
+  const [playerAccount, setPlayerAccount] = useState(false);
 
   async function loadMembership() {
     setLoadingWorkspace(true);
@@ -3695,6 +3696,11 @@ function WorkspaceGate({ user }) {
       if (error) setNotice("تعذر تحميل مساحة العمل: " + error.message);
       const rows = data || [];
       const activeMembership = rows.find(row => row.role === "platform_owner") || rows[0] || null;
+      if (!activeMembership) {
+        const player = await supabase.from("player_records").select("user_id").eq("user_id",user.id).maybeSingle();
+        if (!alive) return;
+        setPlayerAccount(!player.error);
+      } else setPlayerAccount(false);
       setMembership(activeMembership);
       const [playerRows,supportRows] = await Promise.all([supabase.rpc("get_my_physiotherapy_players"),supabase.rpc("get_my_support_promotion_profiles")]);
       if (!alive) return;
@@ -3730,6 +3736,7 @@ function WorkspaceGate({ user }) {
 
   if (loadingWorkspace) return <div className="auth-screen" dir="rtl"><div className="auth-card"><div className="brand-mark">L</div><h1>LIORVEN</h1><p>جارٍ تحميل مساحة العمل والصلاحيات...</p></div></div>;
   if (membership?.role === "platform_owner") return <DashboardApp workspace={membership}/>;
+  if (!membership && playerAccount) return <PlayerSelfRegistrationStart user={user}/>;
   if (physioPlayers.length && (!membership || ["player","guardian"].includes(membership.role))) return <PlayerPhysiotherapyPortal user={user} players={physioPlayers}/>;
   if (membership) return <DashboardApp workspace={membership}/>;
   if (physioProfile) return <PhysiotherapistPortal user={user} profile={physioProfile}/>;
@@ -3942,34 +3949,134 @@ function AuthScreen({ configured, onDemo }) {
   const [mode, setMode] = useState("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [displayName, setDisplayName] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const submit = async (event) => {
     event.preventDefault(); setNotice("");
-    if (!configured) { setNotice("لم يتم ربط Supabase بعد. أضف VITE_SUPABASE_URL وVITE_SUPABASE_ANON_KEY في ملف البيئة ثم أعد تشغيل التطبيق."); return; }
-    if (mode === "login" && password.length < 8) { setNotice("كلمة المرور يجب ألا تقل عن 8 أحرف."); return; }
+    if (!configured) { setNotice("لم يتم ربط Supabase بعد. أضف إعدادات الاتصال ثم أعد تشغيل التطبيق."); return; }
+    if ((mode === "login" || mode === "signup") && password.length < 8) { setNotice("كلمة المرور يجب ألا تقل عن 8 أحرف."); return; }
     if (!email.trim()) { setNotice("أدخل البريد الإلكتروني أولًا."); return; }
+    if (mode === "signup" && displayName.trim().length < 3) { setNotice("اكتب الاسم الكامل للاعب."); return; }
     setBusy(true);
     try {
       let result;
       if (mode === "login") result = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+      else if (mode === "signup") result = await supabase.auth.signUp({
+        email: email.trim(),
+        password,
+        options: { emailRedirectTo: AUTH_REDIRECT_URL, data: { display_name: displayName.trim(), account_type: "player" } }
+      });
       else if (mode === "reset") result = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: AUTH_REDIRECT_URL });
       else result = await supabase.auth.resend({ type: "signup", email: email.trim(), options: { emailRedirectTo: AUTH_REDIRECT_URL } });
       if (result.error) throw result.error;
       setNotice(mode === "reset"
         ? "إذا كان البريد مسجلًا، ستصلك رسالة لاستعادة كلمة المرور."
         : mode === "resend"
-          ? "إذا كان البريد لديه طلب تأكيد صالح، ستصلك رسالة تأكيد جديدة. افحص الوارد والرسائل غير المرغوب فيها."
-          : "تم تسجيل الدخول.");
-    } catch (error) { setNotice(error.message || "تعذر إكمال الطلب. راجع إعدادات Supabase."); }
+          ? "إذا كان البريد لديه طلب تأكيد صالح، ستصلك رسالة تأكيد جديدة."
+          : mode === "signup"
+            ? (result.data?.session ? "تم إنشاء الحساب. أكمل بيانات تسجيل اللاعب." : "تم إنشاء طلب الحساب. افتح رسالة LIORVEN لتأكيد بريدك، ثم سجل الدخول لاستكمال بيانات اللاعب.")
+            : "تم تسجيل الدخول.");
+    } catch (error) { setNotice(error.message || "تعذر إكمال الطلب. راجع إعدادات الحساب."); }
     finally { setBusy(false); }
   };
-  const heading = mode === "login" ? "تسجيل الدخول" : mode === "reset" ? "استعادة كلمة المرور" : "إعادة إرسال تأكيد البريد";
-  const submitLabel = mode === "login" ? "دخول" : mode === "reset" ? "إرسال رابط الاستعادة" : "إرسال رسالة التأكيد";
-  return <div className="auth-screen" dir="rtl"><div className="auth-card"><div className="auth-brand"><div className="brand-mark">L</div><div><b>LIORVEN</b><small>SPORTS MANAGEMENT</small></div></div><h1>{heading}</h1><p className="auth-sub">{configured ? "ادخل إلى مساحة عملك الرياضية بأمان." : "نظام الحسابات جاهز للربط، لكنه لا يتصل بخادم بعد."}</p>
-    {!configured && <div className="auth-alert">لا يمكن تسجيل الدخول قبل إعداد Supabase. لم يتم تخزين أي كلمة مرور.</div>}
-    <form onSubmit={submit} className="auth-form"><label>البريد الإلكتروني<input type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="name@example.com" required autoComplete="email"/></label>{mode === "login" && <label>كلمة المرور<input type="password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="8 أحرف على الأقل" required minLength={8} autoComplete="current-password"/></label>}<button className="btn primary auth-submit" disabled={busy}>{busy ? "جارٍ التنفيذ..." : submitLabel}</button></form>
-    {notice && <p className="auth-notice" role="status">{notice}</p>}{!configured && <button type="button" className="btn secondary auth-submit" onClick={onDemo}>استعراض النسخة التجريبية بدون حساب</button>}<div className="auth-links">{mode !== "login" && <button onClick={()=>{setMode("login");setNotice("")}}>العودة لتسجيل الدخول</button>}{mode === "login" && <><button onClick={()=>{setMode("reset");setNotice("")}}>نسيت كلمة المرور؟</button><button onClick={()=>{setMode("resend");setNotice("")}}>إعادة إرسال رسالة تأكيد البريد</button></>}</div><p className="auth-foot">الأدوار الإدارية لا يختارها المستخدم بنفسه؛ تُحدد من خلال إجراءات الخادم والدعوات المعتمدة.</p></div></div>;
+  const heading = mode === "login" ? "تسجيل الدخول" : mode === "signup" ? "إنشاء حساب لاعب" : mode === "reset" ? "استعادة كلمة المرور" : "إعادة إرسال تأكيد البريد";
+  const submitLabel = mode === "login" ? "دخول" : mode === "signup" ? "إنشاء حساب اللاعب" : mode === "reset" ? "إرسال رابط الاستعادة" : "إرسال رسالة التأكيد";
+  return <div className="auth-screen" dir="rtl"><div className="auth-card"><div className="auth-brand"><div className="brand-mark">L</div><div><b>LIORVEN</b><small>SPORTS MANAGEMENT</small></div></div><h1>{heading}</h1><p className="auth-sub">{configured ? (mode === "signup" ? "أنشئ حساب لاعب شخصيًا. اختيار النادي أو الأكاديمية يأتي لاحقًا دون اشتراط موافقتهم." : "ادخل إلى مساحة عملك الرياضية بأمان.") : "نظام الحسابات جاهز للربط، لكنه لا يتصل بخادم بعد."}</p>
+    {!configured && <div className="auth-alert">لا يمكن إنشاء حساب قبل إعداد Supabase. لم يتم تخزين أي كلمة مرور.</div>}
+    <form onSubmit={submit} className="auth-form">
+      {mode === "signup" && <label>الاسم الكامل<input type="text" value={displayName} onChange={e=>setDisplayName(e.target.value)} placeholder="اسم اللاعب" required minLength={3} autoComplete="name"/></label>}
+      <label>البريد الإلكتروني<input type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="name@example.com" required autoComplete="email"/></label>
+      {(mode === "login" || mode === "signup") && <label>كلمة المرور<input type="password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="8 أحرف على الأقل" required minLength={8} autoComplete={mode === "signup" ? "new-password" : "current-password"}/></label>}
+      <button className="btn primary auth-submit" disabled={busy}>{busy ? "جارٍ التنفيذ..." : submitLabel}</button>
+    </form>
+    {notice && <p className="auth-notice" role="status">{notice}</p>}
+    {!configured && <button type="button" className="btn secondary auth-submit" onClick={onDemo}>استعراض النسخة التجريبية بدون حساب</button>}
+    <div className="auth-links">
+      {mode !== "login" && <button onClick={()=>{setMode("login");setNotice("");}}>العودة لتسجيل الدخول</button>}
+      {mode === "login" && <><button onClick={()=>{setMode("signup");setNotice("");}}>إنشاء حساب لاعب جديد</button><button onClick={()=>{setMode("reset");setNotice("");}}>نسيت كلمة المرور؟</button><button onClick={()=>{setMode("resend");setNotice("");}}>إعادة إرسال رسالة تأكيد البريد</button></>}
+    </div>
+    <p className="auth-foot">التسجيل الذاتي هنا لحساب اللاعب فقط. لا يمنح الحساب صلاحيات إدارية، ولا يتطلب الانضمام موافقة النادي أو الأكاديمية.</p></div></div>;
+}
+
+function PlayerSelfRegistrationStart({user}) {
+  const [record,setRecord] = useState(null);
+  const [birthDate,setBirthDate] = useState("");
+  const [position,setPosition] = useState("forward");
+  const [entities,setEntities] = useState([]);
+  const [entityType,setEntityType] = useState("academy");
+  const [entityId,setEntityId] = useState("");
+  const [affiliations,setAffiliations] = useState([]);
+  const [busy,setBusy] = useState(true);
+  const [notice,setNotice] = useState("");
+  const positions = [
+    ["goalkeeper","حارس مرمى"],["right_back","ظهير أيمن"],["left_back","ظهير أيسر"],["center_back","قلب دفاع"],
+    ["defensive_midfielder","وسط دفاعي"],["central_midfielder","وسط ملعب"],["attacking_midfielder","وسط هجومي"],
+    ["right_winger","جناح أيمن"],["left_winger","جناح أيسر"],["forward","مهاجم"]
+  ];
+  async function refresh() {
+    setBusy(true);
+    const [r,e,a] = await Promise.all([
+      supabase.from("player_records").select("user_id,date_of_birth,playing_position,registration_status,verified_at,rejection_reason,submitted_at").eq("user_id",user.id).maybeSingle(),
+      supabase.rpc("get_joinable_entities"),
+      supabase.from("player_affiliations").select("id,entity_type,organization_id,academy_id,status,joined_at").eq("player_user_id",user.id).order("joined_at",{ascending:false})
+    ]);
+    if (r.error) setNotice("تعذر تحميل ملف اللاعب: "+r.error.message);
+    else setRecord(r.data || null);
+    setEntities(!e.error && Array.isArray(e.data) ? e.data : []);
+    setAffiliations(!a.error && Array.isArray(a.data) ? a.data : []);
+    setBusy(false);
+  }
+  useEffect(()=>{refresh();},[user.id]);
+  const eligible = record?.registration_status === "approved" && Boolean(record?.verified_at);
+  const filteredEntities = entities.filter(x=>x.entity_type===entityType);
+  async function createPlayerRecord(event) {
+    event.preventDefault(); setNotice("");
+    if (!birthDate || birthDate > new Date().toISOString().slice(0,10)) { setNotice("أدخل تاريخ ميلاد صحيحًا."); return; }
+    setBusy(true);
+    const {error} = await supabase.from("player_records").insert({
+      user_id:user.id,date_of_birth:birthDate,playing_position:position,registration_status:"incomplete"
+    });
+    if (error) setNotice("تعذر حفظ بيانات اللاعب: "+error.message);
+    else setNotice("تم إنشاء ملف اللاعب. أكمل تأكيد الهاتف ومستندات إثبات الهوية حتى تراجع LIORVEN التسجيل.");
+    await refresh();
+  }
+  async function joinEntity(event) {
+    event.preventDefault();
+    const entity=filteredEntities.find(x=>x.entity_id===entityId);
+    if (!entity) {setNotice("اختر النادي أو الأكاديمية أولًا.");return;}
+    setBusy(true);setNotice("");
+    const {error}=await supabase.rpc("register_my_player_affiliation",{
+      p_entity_type:entity.entity_type,p_entity_id:entity.entity_id,p_branch_id:null,p_team_id:null
+    });
+    setBusy(false);
+    if(error) setNotice("تعذر تسجيل الانضمام: "+error.message);
+    else {setNotice("تم تسجيل انضمامك مباشرةً دون انتظار موافقة النادي أو الأكاديمية.");await refresh();}
+  }
+  if (busy && !record) return <div className="auth-screen" dir="rtl"><div className="auth-card"><h1>LIORVEN</h1><p>جارٍ تحميل ملف اللاعب...</p></div></div>;
+  return <div className="auth-screen" dir="rtl"><div className="auth-card workspace-card">
+    <div className="auth-brand"><div className="brand-mark">L</div><div><b>LIORVEN</b><small>ملف اللاعب</small></div></div>
+    <h1>مرحبًا بك في LIORVEN</h1>
+    <p className="auth-sub">حساب اللاعب مستقل عن حسابات الأندية والأكاديميات.</p>
+    {!record ? <form className="auth-form" onSubmit={createPlayerRecord}>
+      <label>تاريخ الميلاد<input type="date" value={birthDate} onChange={e=>setBirthDate(e.target.value)} required max={new Date().toISOString().slice(0,10)}/></label>
+      <label>مركز اللعب<select value={position} onChange={e=>setPosition(e.target.value)}>{positions.map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label>
+      <button className="btn primary auth-submit" disabled={busy}>إنشاء ملف اللاعب</button>
+    </form> : <>
+      <div className="auth-alert">حالة ملفك: <b>{record.registration_status==="approved"?"معتمد":record.registration_status==="rejected"?"يحتاج إلى استكمال أو تعديل":record.registration_status==="submitted"||record.registration_status==="under_review"?"قيد المراجعة":"غير مكتمل"}</b>{record.rejection_reason ? " — "+record.rejection_reason : ""}</div>
+      {!eligible ? <p className="auth-foot">لا يمكن إتمام الانضمام قبل اكتمال تحقق LIORVEN من البريد والهاتف ومستند إثبات الهوية. هذا تحقق من المنصة فقط، وليس موافقة من النادي أو الأكاديمية.</p> : <>
+        <h3>اختيار النادي أو الأكاديمية</h3>
+        <form className="auth-form" onSubmit={joinEntity}>
+          <label>نوع الجهة<select value={entityType} onChange={e=>{setEntityType(e.target.value);setEntityId("");}}><option value="academy">أكاديمية</option><option value="club">نادي</option></select></label>
+          <label>الجهة<select value={entityId} onChange={e=>setEntityId(e.target.value)} required><option value="">اختر الجهة</option>{filteredEntities.map(x=><option key={x.entity_id} value={x.entity_id}>{x.name}{x.location?" — "+x.location:""}</option>)}</select></label>
+          <button className="btn primary auth-submit" disabled={busy}>انضمام مباشر دون موافقة الجهة</button>
+        </form>
+        {affiliations.length>0&&<div className="auth-alert"><b>انتماءاتك المسجلة</b>{affiliations.map(x=><p key={x.id}>{x.entity_type==="academy"?"أكاديمية":"نادي"} · {new Date(x.joined_at).toLocaleDateString("ar-EG")}</p>)}</div>}
+      </>}
+    </>}
+    {notice&&<p className="auth-notice" role="status">{notice}</p>}
+    <button className="btn secondary auth-submit" onClick={()=>supabase.auth.signOut()}>تسجيل الخروج</button>
+  </div></div>;
 }
 
 function App() { return <AuthGate/>; }
