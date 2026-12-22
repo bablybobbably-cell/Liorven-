@@ -4030,7 +4030,8 @@ function PlayerSelfRegistrationStart({user}) {
     if (r.error) setNotice("تعذر تحميل ملف اللاعب: "+r.error.message);
     else setRecord(r.data || null);
     setEntities(!e.error && Array.isArray(e.data) ? e.data : []);
-    setAffiliations(!a.error && Array.isArray(a.data) ? a.data : []);\n    setDocuments(!d.error && Array.isArray(d.data) ? d.data : []);
+    setAffiliations(!a.error && Array.isArray(a.data) ? a.data : []);
+    setDocuments(!d.error && Array.isArray(d.data) ? d.data : []);
     setBusy(false);
   }
   useEffect(()=>{refresh();},[user.id]);
@@ -4112,7 +4113,7 @@ function PlayerSelfRegistrationStart({user}) {
       <button className="btn primary auth-submit" disabled={busy}>إنشاء ملف اللاعب</button>
     </form> : <>
       <div className="auth-alert">حالة ملفك: <b>{record.registration_status==="approved"?"معتمد":record.registration_status==="rejected"?"يحتاج إلى استكمال أو تعديل":record.registration_status==="submitted"||record.registration_status==="under_review"?"قيد المراجعة":"غير مكتمل"}</b>{record.rejection_reason ? " — "+record.rejection_reason : ""}</div>
-      {record.registration_status!=="approved" ? <>
+      {!eligible ? <>
         <h3>استكمال التحقق من اللاعب</h3>
         <div className="auth-alert">البريد الإلكتروني: {user.email_confirmed_at?"مؤكد":"يحتاج إلى تأكيد من رسالة البريد"} · الهاتف: {user.phone_confirmed_at?"مؤكد":"غير مؤكد"}</div>
         {!user.phone_confirmed_at && <div className="auth-form">
@@ -4130,7 +4131,7 @@ function PlayerSelfRegistrationStart({user}) {
         {documents.length>0&&<div className="auth-alert"><b>المستندات المسجلة</b>{documents.map(d=><p key={d.id}>{d.document_type==="identity"?"إثبات هوية":d.document_type==="birth_certificate"?"شهادة ميلاد":d.document_type==="guardian_authorization"?"موافقة ولي الأمر":"مستند إضافي"} · {d.review_status==="approved"?"مقبول":d.review_status==="rejected"?"مرفوض":"قيد المراجعة"}{d.rejection_reason?" — "+d.rejection_reason:""}</p>)}</div>}
         <button type="button" className="btn primary auth-submit" onClick={submitPlayerReview} disabled={busy||record.registration_status==="submitted"||record.registration_status==="under_review"}>إرسال ملف اللاعب لمراجعة LIORVEN</button>
         <p className="auth-foot">التحقق من الهوية يتم بواسطة LIORVEN لحماية الحسابات. لا يشترط موافقة النادي أو الأكاديمية على اختيارك أو انضمامك.</p>
-      </> : eligible ? <>
+      </> : <>
         <h3>اختيار النادي أو الأكاديمية</h3>
         <form className="auth-form" onSubmit={joinEntity}>
           <label>نوع الجهة<select value={entityType} onChange={e=>{setEntityType(e.target.value);setEntityId("");}}><option value="academy">أكاديمية</option><option value="club">نادي</option></select></label>
