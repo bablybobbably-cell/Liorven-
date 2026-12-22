@@ -14,6 +14,7 @@ const AuthContext = createContext(null);
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || "";
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || "";
 const supabase = supabaseUrl && supabaseAnonKey ? createClient(supabaseUrl, supabaseAnonKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } }) : null;
+const AUTH_REDIRECT_URL = "https://liorven.vercel.app";
 
 const organizationManagementNavIds = new Set(["finance", "payroll", "staff_attendance", "staff_reviews", "staff_contracts", "staff_profiles", "recruitment", "org_structure"]);
 
@@ -3707,8 +3708,8 @@ function AuthScreen({ configured, onDemo }) {
     try {
       let result;
       if (mode === "login") result = await supabase.auth.signInWithPassword({ email: email.trim(), password });
-      else if (mode === "reset") result = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: window.location.origin });
-      else result = await supabase.auth.resend({ type: "signup", email: email.trim(), options: { emailRedirectTo: window.location.origin } });
+      else if (mode === "reset") result = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: AUTH_REDIRECT_URL });
+      else result = await supabase.auth.resend({ type: "signup", email: email.trim(), options: { emailRedirectTo: AUTH_REDIRECT_URL } });
       if (result.error) throw result.error;
       setNotice(mode === "reset"
         ? "إذا كان البريد مسجلًا، ستصلك رسالة لاستعادة كلمة المرور."
