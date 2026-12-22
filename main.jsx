@@ -1241,7 +1241,7 @@ function SupportNetworkAdmin(){
 
 function SupportPromotionCenter({user,isOwner=false}) {
   const [profiles,setProfiles]=useState([]),[media,setMedia]=useState([]),[requests,setRequests]=useState([]),[ownerRequests,setOwnerRequests]=useState([]);
-  const [profileId,setProfileId]=useState(""),[mediaId,setMediaId]=useState(""),[title,setTitle]=useState(""),[details,setDetails]=useState("");
+  const [profileId,setProfileId]=useState(""),[profileKind,setProfileKind]=useState("support"),[mediaId,setMediaId]=useState(""),[title,setTitle]=useState(""),[details,setDetails]=useState("");
   const [busy,setBusy]=useState(false),[notice,setNotice]=useState(""),[amounts,setAmounts]=useState({}),[methods,setMethods]=useState({}),[notes,setNotes]=useState({});
   const bucket="liorven-personal-library";
   async function load(){if(!supabase||!user?.id){setNotice("يلزم تسجيل الدخول وربط Supabase.");return;}setBusy(true);
