@@ -3051,7 +3051,7 @@ function AccountsSection({ workspace = null }) {
   const [activityLoading, setActivityLoading] = useState(false);
   const [newInviteLink, setNewInviteLink] = useState("");
   const [copied, setCopied] = useState(false);
-  const roleLabels = { org_admin: "مدير الأكاديمية", branch_manager: "مدير الفرع", team_manager: "مدير الفريق", coach: "مدرب", finance: "موظف مالي", player: "لاعب", guardian: "ولي أمر", staff: "موظف" };
+  const roleLabels = { org_admin: "القائم بالأعمال", branch_manager: "مدير الفرع", team_manager: "مدير الفريق", coach: "مدرب", finance: "موظف مالي", player: "لاعب", guardian: "ولي أمر", staff: "موظف" };
   const loadCloudInvites = async () => {
     if (!organizationId || !supabase || !canManage) return;
     const { data, error } = await supabase.from("organization_invitations")
