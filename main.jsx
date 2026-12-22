@@ -24,7 +24,7 @@ const navItems = [
   { id: "pages_network", label: "صفحات الأندية والأخبار", icon: Newspaper },
   { id: "ads", label: "الإعلانات والرعاية", icon: Megaphone, ownerOnly: true },
   { id: "commercial_network", label: "شبكة الفيتنس والمحلات", icon: Store },
-  { id: "physiotherapy", label: "شبكة العلاج الطبيعي", icon: Stethoscope, ownerOnly: true },
+  { id: "physiotherapy", label: "شبكة العلاج الطبيعي", icon: Stethoscope },
   { id: "doctors", label: "شبكة الأطباء", icon: Stethoscope },
   { id: "behavioral_support", label: "شبكة تعديل السلوك", icon: HeartHandshake },
   { id: "mental_health", label: "شبكة الصحة النفسية", icon: Brain },
@@ -318,7 +318,7 @@ function DashboardApp({ workspace = null }) {
         <UniversalMediaUpload user={auth?.user} />
         <PlatformAdBanner surface="main" />
         {cloudNotice && <div className={`notice ${cloudNotice.startsWith("تعذر") ? "cloud-error" : "cloud-ok"}`} role="status"><div className="notice-icon"><ShieldCheck size={18}/></div><div><b>{organizationId ? "حالة قاعدة البيانات" : "وضع التخزين المحلي"}</b><p>{cloudNotice}</p></div></div>}
-        {cloudLoading ? <div className="panel coming-soon"><h2>جارٍ تحميل بيانات المؤسسة...</h2><p>لن نعرض بيانات تجريبية بدلًا من بيانات حسابك أثناء المزامنة.</p></div> : active === "platform_admin" && workspace?.role === "platform_owner" ? <PlatformAdminDashboard /> : active === "pages_network" ? <ClubNewsPagesCenter user={auth?.user} isOwner={workspace?.role === "platform_owner"}/> : active === "ads" && workspace?.role === "platform_owner" ? <AdvertisingCenter /> : active === "commercial_network" ? <CommercialNetwork isOwner={workspace?.role === "platform_owner"} /> : active === "doctors" ? <DoctorsNetwork isOwner={workspace?.role === "platform_owner"} /> : active === "physiotherapy" && workspace?.role === "platform_owner" ? <PhysiotherapyNetwork /> : active === "behavioral_support" ? <SupportPublicNetwork networkType="behavioral" user={auth?.user} /> : active === "mental_health" ? <SupportPublicNetwork networkType="mental_health" user={auth?.user} /> : active === "support_network_admin" && workspace?.role === "platform_owner" ? <SupportNetworkAdmin /> : active === "support_promotion" ? <SupportPromotionCenter user={auth?.user} isOwner={workspace?.role === "platform_owner"}/> : active === "security" ? <AccountSecurityCenter user={auth?.user}/> : active === "social" ? <SocialCommunicationCenter user={auth?.user} isPlatformOwner={workspace?.role === "platform_owner"}/> : active === "notifications" ? <NotificationsCenter organizationId={organizationId} user={auth?.user} /> : active === "finance" ? <FinanceCenter organizationId={organizationId} role={workspace?.role} players={data.players} /> : active === "payroll" ? <PayrollCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "staff_attendance" ? <StaffAttendanceCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "staff_reviews" ? <StaffPerformanceReviews organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "branch_reports" ? <BranchDepartmentReports organizationId={organizationId} role={workspace?.role} /> : active === "staff_contracts" ? <StaffContractsCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "staff_profiles" ? <StaffProfessionalProfiles organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "recruitment" ? <RecruitmentCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "org_structure" ? <OrganizationStructureCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "branch_scopes" ? <BranchManagerScopesCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "access_control" ? <AccessGovernanceCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "dashboard" ? <Dashboard counts={counts} data={data} onNavigate={setActive} onBackup={exportBackup} cloudConnected={Boolean(organizationId)}/> :
+        {cloudLoading ? <div className="panel coming-soon"><h2>جارٍ تحميل بيانات المؤسسة...</h2><p>لن نعرض بيانات تجريبية بدلًا من بيانات حسابك أثناء المزامنة.</p></div> : active === "platform_admin" && workspace?.role === "platform_owner" ? <PlatformAdminDashboard /> : active === "pages_network" ? <ClubNewsPagesCenter user={auth?.user} isOwner={workspace?.role === "platform_owner"}/> : active === "ads" && workspace?.role === "platform_owner" ? <AdvertisingCenter /> : active === "commercial_network" ? <CommercialNetwork isOwner={workspace?.role === "platform_owner"} /> : active === "doctors" ? <DoctorsNetwork isOwner={workspace?.role === "platform_owner"} /> : active === "physiotherapy" ? (workspace?.role === "platform_owner" ? <PhysiotherapyNetwork /> : <PhysiotherapyPublicNetwork />) : active === "behavioral_support" ? <SupportPublicNetwork networkType="behavioral" user={auth?.user} /> : active === "mental_health" ? <SupportPublicNetwork networkType="mental_health" user={auth?.user} /> : active === "support_network_admin" && workspace?.role === "platform_owner" ? <SupportNetworkAdmin /> : active === "support_promotion" ? <SupportPromotionCenter user={auth?.user} isOwner={workspace?.role === "platform_owner"}/> : active === "security" ? <AccountSecurityCenter user={auth?.user}/> : active === "social" ? <SocialCommunicationCenter user={auth?.user} isPlatformOwner={workspace?.role === "platform_owner"}/> : active === "notifications" ? <NotificationsCenter organizationId={organizationId} user={auth?.user} /> : active === "finance" ? <FinanceCenter organizationId={organizationId} role={workspace?.role} players={data.players} /> : active === "payroll" ? <PayrollCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "staff_attendance" ? <StaffAttendanceCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "staff_reviews" ? <StaffPerformanceReviews organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "branch_reports" ? <BranchDepartmentReports organizationId={organizationId} role={workspace?.role} /> : active === "staff_contracts" ? <StaffContractsCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "staff_profiles" ? <StaffProfessionalProfiles organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "recruitment" ? <RecruitmentCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "org_structure" ? <OrganizationStructureCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "branch_scopes" ? <BranchManagerScopesCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "access_control" ? <AccessGovernanceCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "dashboard" ? <Dashboard counts={counts} data={data} onNavigate={setActive} onBackup={exportBackup} cloudConnected={Boolean(organizationId)}/> :
           active === "attendance" ? <PlayerAttendanceCenter organizationId={organizationId} /> :
           active === "matches" ? <MatchesTournamentsCenter organizationId={organizationId} /> :
           active === "player_media" ? <PlayerMediaLibrary players={data.players} organizationId={organizationId} /> :
@@ -1318,6 +1318,72 @@ function DoctorsNetwork({isOwner=false}) {
       <label className="full">نبذة مهنية<textarea rows="3" maxLength="1800" value={draft.bio} onChange={e=>setDraft({...draft,bio:e.target.value})}/></label>
     </div><button className="btn primary" disabled={busy}>{busy?"جارٍ الحفظ...":"حفظ ملف الطبيب للمراجعة"}</button></form></>}
     {!isOwner&&<div className="panel"><p>للاستفسارات الطبية، استخدم قنوات التواصل المعتمدة داخل حساب LIORVEN عند إتاحتها. لا تُرسل بيانات صحية حساسة عبر الدليل العام.</p></div>}
+  </div>;
+}
+
+
+function PhysiotherapyPublicNetwork(){
+  const [players,setPlayers]=useState([]);
+  const [professionals,setProfessionals]=useState([]);
+  const [inquiries,setInquiries]=useState([]);
+  const [playerId,setPlayerId]=useState("");
+  const [profileId,setProfileId]=useState("");
+  const [subject,setSubject]=useState("");
+  const [question,setQuestion]=useState("");
+  const [guardianConsent,setGuardianConsent]=useState(false);
+  const [consent,setConsent]=useState(false);
+  const [loading,setLoading]=useState(false);
+  const [busy,setBusy]=useState(false);
+  const [notice,setNotice]=useState("");
+  async function refresh(){
+    if(!supabase){setNotice("يلزم تسجيل الدخول لعرض شبكة العلاج الطبيعي.");return;}
+    setLoading(true);
+    const [p,d,q]=await Promise.all([
+      supabase.rpc("get_my_physiotherapy_players"),
+      supabase.rpc("get_delegated_physiotherapists"),
+      supabase.rpc("get_my_physiotherapy_inquiries")
+    ]);
+    if(p.error||d.error||q.error)setNotice("تعذر تحميل شبكة العلاج الطبيعي: "+(p.error?.message||d.error?.message||q.error?.message));
+    else{
+      setPlayers(p.data||[]);setProfessionals(d.data||[]);setInquiries(q.data||[]);
+      if(!playerId&&p.data?.length)setPlayerId(p.data[0].player_id);
+      if(!profileId&&d.data?.length)setProfileId(d.data[0].id);
+      setNotice("");
+    }
+    setLoading(false);
+  }
+  useEffect(()=>{refresh();},[]);
+  async function submit(e){
+    e.preventDefault();
+    if(!playerId||!profileId){setNotice("اختر ملف اللاعب والأخصائي المفوض.");return;}
+    if(!consent){setNotice("أكد موافقتك على إرسال الاستفسار الخاص إلى الأخصائي المختار.");return;}
+    const selected=players.find(p=>p.player_id===playerId);
+    if(selected?.is_minor&&!guardianConsent){setNotice("يلزم تأكيد موافقة ولي الأمر للقاصر.");return;}
+    setBusy(true);const {error}=await supabase.rpc("submit_physiotherapy_inquiry",{p_player_id:playerId,p_profile_id:profileId,p_subject:subject.trim(),p_question:question.trim(),p_guardian_consent:guardianConsent});setBusy(false);
+    if(error){setNotice("تعذر إرسال الاستفسار: "+error.message);return;}
+    setSubject("");setQuestion("");setConsent(false);setGuardianConsent(false);setNotice("تم إرسال الاستفسار بسرية إلى الأخصائي الذي اخترته.");await refresh();
+  }
+  return <div className="support-network-page" dir="rtl">
+    <div className="page-heading"><div><div className="eyebrow">LIORVEN PHYSIOTHERAPY NETWORK</div><h1>شبكة العلاج الطبيعي</h1><p>دليل أخصائيي العلاج الطبيعي الرياضي المعتمدين والاستفسارات الخاصة.</p></div><button className="btn secondary" onClick={refresh} disabled={loading}><RefreshCw size={16}/>تحديث</button></div>
+    <div className="support-privacy"><ShieldCheck size={20}/><div><b>خصوصية الاستفسارات</b><p>لا يرى الاستفسار إلا صاحبه أو ولي الأمر المخوّل والأخصائي المفوض الذي اخترته. لا يحصل الأخصائي على وصول عام إلى ملف اللاعب أو بياناته.</p></div></div>
+    {notice&&<div className="notice" role="status">{notice}</div>}
+    <section className="panel"><div className="panel-head"><div><h2>الأخصائيون المفوضون</h2><p>تظهر الملفات التي تم التحقق منها وربطها بحساب LIORVEN وتفويضها للرد فقط.</p></div><Stethoscope/></div>
+      {loading?<div className="empty-state">جارٍ تحميل الدليل...</div>:professionals.length===0?<div className="empty-state">لا يوجد أخصائيون مفوضون حاليًا.</div>:<div className="physio-doctor-directory">{professionals.map(p=><article className="physio-doctor-card" key={p.id}><div><b>{p.full_name}</b><small>{p.specialty}{p.city?" · "+p.city:""}</small>{p.qualifications&&<small>المؤهلات: {p.qualifications}</small>}{p.experience_years!==null&&<small>الخبرة: {p.experience_years} سنة</small>}</div><span className="physio-status verified">مفوض للرد</span></article>)}</div>}
+    </section>
+    <section className="panel"><div className="panel-head"><div><h2>إرسال استفسار خاص</h2><p>اختر اللاعب ثم اختر الأخصائي بنفسك.</p></div><LockKeyhole/></div>
+      {!players.length?<div className="empty-state">لا يوجد ملف لاعب معتمد مرتبط بحسابك أو بحساب ولي الأمر المخوّل.</div>:!professionals.length?<div className="empty-state">لا يمكن إرسال استفسار حتى يتوفر أخصائي مفوض.</div>:<form className="physio-form" onSubmit={submit}><div className="physio-grid">
+        <label>ملف اللاعب<select value={playerId} onChange={e=>setPlayerId(e.target.value)}>{players.map(p=><option key={p.player_id} value={p.player_id}>{p.full_name}{p.is_minor?" — قاصر":""}</option>)}</select></label>
+        <label>الأخصائي المختار<select value={profileId} onChange={e=>setProfileId(e.target.value)}>{professionals.map(p=><option key={p.id} value={p.id}>{p.full_name} — {p.specialty}{p.city?" · "+p.city:""}</option>)}</select></label>
+        <label className="full">موضوع الاستفسار<input required minLength="3" maxLength="160" value={subject} onChange={e=>setSubject(e.target.value)}/></label>
+        <label className="full">تفاصيل الاستفسار<textarea required minLength="10" maxLength="3000" rows="4" value={question} onChange={e=>setQuestion(e.target.value)}/></label>
+      </div><label className="check-row"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/> أوافق على إرسال هذا الاستفسار الخاص إلى الأخصائي المختار فقط.</label>
+      {players.find(p=>p.player_id===playerId)?.is_minor&&<label className="check-row"><input type="checkbox" checked={guardianConsent} onChange={e=>setGuardianConsent(e.target.checked)}/> أؤكد بصفتي ولي الأمر موافقتي على إرسال استفسار اللاعب القاصر.</label>}
+      <button className="btn primary" disabled={busy||loading}>{busy?"جارٍ الإرسال...":"إرسال الاستفسار بسرية"}</button></form>}
+    </section>
+    <section className="panel"><div className="panel-head"><div><h2>استفساراتي وردود الأخصائيين</h2><p>لا تظهر هذه الردود لبقية اللاعبين.</p></div><LockKeyhole/></div>
+      {inquiries.length===0?<div className="empty-state">لا توجد استفسارات سابقة.</div>:inquiries.map(q=><article className="support-inquiry" key={q.id}><b>{q.subject}</b><small>{q.status==="answered"?"تم الرد":q.status==="closed"?"مغلق":"قيد المتابعة"} · {new Date(q.created_at).toLocaleString("ar-EG")}</small>{q.response&&<p>{q.response}</p>}</article>)}
+    </section>
+    <section className="panel support-scope"><b>حدود الخدمة</b><p>الدليل لا يقدم تشخيصًا آليًا أو طوارئ طبية. في الحالات العاجلة يجب التواصل مباشرة مع جهة طبية مناسبة.</p></section>
   </div>;
 }
 
