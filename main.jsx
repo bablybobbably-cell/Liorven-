@@ -3699,7 +3699,7 @@ function WorkspaceGate({ user }) {
       if (!activeMembership) {
         const player = await supabase.from("player_records").select("user_id").eq("user_id",user.id).maybeSingle();
         if (!alive) return;
-        setPlayerAccount(!player.error);
+        setPlayerAccount(!player.error || user.user_metadata?.account_type === "player");
       } else setPlayerAccount(false);
       setMembership(activeMembership);
       const [playerRows,supportRows] = await Promise.all([supabase.rpc("get_my_physiotherapy_players"),supabase.rpc("get_my_support_promotion_profiles")]);
@@ -4007,6 +4007,12 @@ function PlayerSelfRegistrationStart({user}) {
   const [entityType,setEntityType] = useState("academy");
   const [entityId,setEntityId] = useState("");
   const [affiliations,setAffiliations] = useState([]);
+  const [documents,setDocuments] = useState([]);
+  const [phone,setPhone] = useState(user.phone || "");
+  const [smsCode,setSmsCode] = useState("");
+  const [phoneCodeSent,setPhoneCodeSent] = useState(false);
+  const [documentFile,setDocumentFile] = useState(null);
+  const [documentType,setDocumentType] = useState("identity");
   const [busy,setBusy] = useState(true);
   const [notice,setNotice] = useState("");
   const positions = [
@@ -4016,7 +4022,7 @@ function PlayerSelfRegistrationStart({user}) {
   ];
   async function refresh() {
     setBusy(true);
-    const [r,e,a] = await Promise.all([
+    const [r,e,a,d] = await Promise.all([
       supabase.from("player_records").select("user_id,date_of_birth,playing_position,registration_status,verified_at,rejection_reason,submitted_at").eq("user_id",user.id).maybeSingle(),
       supabase.rpc("get_joinable_entities"),
       supabase.from("player_affiliations").select("id,entity_type,organization_id,academy_id,status,joined_at").eq("player_user_id",user.id).order("joined_at",{ascending:false})
@@ -4024,7 +4030,7 @@ function PlayerSelfRegistrationStart({user}) {
     if (r.error) setNotice("تعذر تحميل ملف اللاعب: "+r.error.message);
     else setRecord(r.data || null);
     setEntities(!e.error && Array.isArray(e.data) ? e.data : []);
-    setAffiliations(!a.error && Array.isArray(a.data) ? a.data : []);
+    setAffiliations(!a.error && Array.isArray(a.data) ? a.data : []);\n    setDocuments(!d.error && Array.isArray(d.data) ? d.data : []);
     setBusy(false);
   }
   useEffect(()=>{refresh();},[user.id]);
@@ -4039,6 +4045,48 @@ function PlayerSelfRegistrationStart({user}) {
     });
     if (error) setNotice("تعذر حفظ بيانات اللاعب: "+error.message);
     else setNotice("تم إنشاء ملف اللاعب. أكمل تأكيد الهاتف ومستندات إثبات الهوية حتى تراجع LIORVEN التسجيل.");
+    await refresh();
+  }
+  async function sendPhoneCode() {
+    const value=phone.trim();
+    if (!/^\\+[1-9]\\d{7,14}$/.test(value)) {setNotice("اكتب رقم الهاتف بالصيغة الدولية، مثل +201xxxxxxxxx.");return;}
+    setBusy(true);setNotice("");
+    const {error}=await supabase.auth.updateUser({phone:value});
+    setBusy(false);
+    if(error) setNotice("تعذر إرسال رمز الهاتف: "+error.message);
+    else {setPhoneCodeSent(true);setNotice("أرسلنا رمز تحقق للهاتف إذا كانت خدمة SMS مفعلة. أدخل الرمز هنا.");}
+  }
+  async function verifyPhoneCode() {
+    if (!/^\\d{6}$/.test(smsCode.trim())) {setNotice("أدخل رمز التحقق المكون من 6 أرقام.");return;}
+    setBusy(true);setNotice("");
+    const {error}=await supabase.auth.verifyOtp({phone:phone.trim(),token:smsCode.trim(),type:"phone_change"});
+    setBusy(false);
+    if(error) setNotice("تعذر تأكيد الهاتف: "+error.message);
+    else {setPhoneCodeSent(false);setNotice("تم تأكيد رقم الهاتف.");}
+  }
+  async function uploadVerificationDocument() {
+    if(!documentFile) {setNotice("اختر مستند إثبات أولًا.");return;}
+    if(documentFile.size>10*1024*1024) {setNotice("الحد الأقصى لحجم المستند 10 ميجابايت.");return;}
+    if(!["application/pdf","image/jpeg","image/png"].includes(documentFile.type)) {setNotice("الصيغ المسموحة PDF أو JPG أو PNG.");return;}
+    const suffix=documentFile.name.split(".").pop()?.toLowerCase()||"file";
+    const path=user.id+"/"+crypto.randomUUID()+"."+suffix;
+    setBusy(true);setNotice("");
+    const uploaded=await supabase.storage.from("liorven-player-verification").upload(path,documentFile,{upsert:false,contentType:documentFile.type});
+    if(uploaded.error){setBusy(false);setNotice("تعذر رفع المستند: "+uploaded.error.message);return;}
+    const {error}=await supabase.from("player_documents").insert({player_user_id:user.id,document_type:documentType,storage_path:path,mime_type:documentFile.type,review_status:"pending"});
+    if(error){await supabase.storage.from("liorven-player-verification").remove([path]);setNotice("تعذر تسجيل المستند: "+error.message);}
+    else {setDocumentFile(null);setNotice("تم رفع المستند وحفظه بشكل خاص للمراجعة.");}
+    await refresh();
+  }
+  async function submitPlayerReview() {
+    if(!user.email_confirmed_at) {setNotice("أكد بريدك الإلكتروني أولًا.");return;}
+    if(!user.phone_confirmed_at) {setNotice("أكد رقم هاتفك أولًا.");return;}
+    if(!documents.some(d=>["pending","approved"].includes(d.review_status))) {setNotice("ارفع مستند إثبات واحدًا على الأقل.");return;}
+    setBusy(true);setNotice("");
+    const {error}=await supabase.from("player_records").update({registration_status:"submitted"}).eq("user_id",user.id).eq("registration_status","incomplete");
+    setBusy(false);
+    if(error) setNotice("تعذر إرسال التسجيل للمراجعة: "+error.message);
+    else setNotice("تم إرسال ملف اللاعب لمراجعة LIORVEN. لا توجد موافقة مطلوبة من النادي أو الأكاديمية.");
     await refresh();
   }
   async function joinEntity(event) {
@@ -4064,7 +4112,25 @@ function PlayerSelfRegistrationStart({user}) {
       <button className="btn primary auth-submit" disabled={busy}>إنشاء ملف اللاعب</button>
     </form> : <>
       <div className="auth-alert">حالة ملفك: <b>{record.registration_status==="approved"?"معتمد":record.registration_status==="rejected"?"يحتاج إلى استكمال أو تعديل":record.registration_status==="submitted"||record.registration_status==="under_review"?"قيد المراجعة":"غير مكتمل"}</b>{record.rejection_reason ? " — "+record.rejection_reason : ""}</div>
-      {!eligible ? <p className="auth-foot">لا يمكن إتمام الانضمام قبل اكتمال تحقق LIORVEN من البريد والهاتف ومستند إثبات الهوية. هذا تحقق من المنصة فقط، وليس موافقة من النادي أو الأكاديمية.</p> : <>
+      {record.registration_status!=="approved" ? <>
+        <h3>استكمال التحقق من اللاعب</h3>
+        <div className="auth-alert">البريد الإلكتروني: {user.email_confirmed_at?"مؤكد":"يحتاج إلى تأكيد من رسالة البريد"} · الهاتف: {user.phone_confirmed_at?"مؤكد":"غير مؤكد"}</div>
+        {!user.phone_confirmed_at && <div className="auth-form">
+          <label>رقم الهاتف بالصيغة الدولية<input type="tel" value={phone} onChange={e=>setPhone(e.target.value)} placeholder="+201xxxxxxxxx"/></label>
+          {!phoneCodeSent ? <button type="button" className="btn secondary auth-submit" onClick={sendPhoneCode} disabled={busy}>إرسال رمز الهاتف</button> : <>
+            <label>رمز التحقق<input inputMode="numeric" value={smsCode} onChange={e=>setSmsCode(e.target.value)} maxLength={6} placeholder="6 أرقام"/></label>
+            <button type="button" className="btn secondary auth-submit" onClick={verifyPhoneCode} disabled={busy}>تأكيد الهاتف</button>
+          </>}
+        </div>}
+        <div className="auth-form">
+          <label>نوع مستند الإثبات<select value={documentType} onChange={e=>setDocumentType(e.target.value)}><option value="identity">إثبات هوية</option><option value="birth_certificate">شهادة ميلاد</option><option value="guardian_authorization">موافقة ولي الأمر</option><option value="other_required">مستند آخر مطلوب</option></select></label>
+          <label>المستند (PDF أو JPG أو PNG)<input type="file" accept=".pdf,image/jpeg,image/png" onChange={e=>setDocumentFile(e.target.files?.[0]||null)}/></label>
+          <button type="button" className="btn secondary auth-submit" onClick={uploadVerificationDocument} disabled={busy||!documentFile}>رفع المستند بشكل خاص</button>
+        </div>
+        {documents.length>0&&<div className="auth-alert"><b>المستندات المسجلة</b>{documents.map(d=><p key={d.id}>{d.document_type==="identity"?"إثبات هوية":d.document_type==="birth_certificate"?"شهادة ميلاد":d.document_type==="guardian_authorization"?"موافقة ولي الأمر":"مستند إضافي"} · {d.review_status==="approved"?"مقبول":d.review_status==="rejected"?"مرفوض":"قيد المراجعة"}{d.rejection_reason?" — "+d.rejection_reason:""}</p>)}</div>}
+        <button type="button" className="btn primary auth-submit" onClick={submitPlayerReview} disabled={busy||record.registration_status==="submitted"||record.registration_status==="under_review"}>إرسال ملف اللاعب لمراجعة LIORVEN</button>
+        <p className="auth-foot">التحقق من الهوية يتم بواسطة LIORVEN لحماية الحسابات. لا يشترط موافقة النادي أو الأكاديمية على اختيارك أو انضمامك.</p>
+      </> : eligible ? <>
         <h3>اختيار النادي أو الأكاديمية</h3>
         <form className="auth-form" onSubmit={joinEntity}>
           <label>نوع الجهة<select value={entityType} onChange={e=>{setEntityType(e.target.value);setEntityId("");}}><option value="academy">أكاديمية</option><option value="club">نادي</option></select></label>
