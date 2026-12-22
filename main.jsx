@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 import "./style.css";
 
-const APP_VERSION = "1.10.5";
+const APP_VERSION = "1.10.6";
 
 const AuthContext = createContext(null);
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || "";
@@ -17,6 +17,7 @@ const supabase = supabaseUrl && supabaseAnonKey ? createClient(supabaseUrl, supa
 const AUTH_REDIRECT_URL = "https://liorven.vercel.app";
 
 const organizationManagementNavIds = new Set(["finance", "payroll", "staff_attendance", "staff_reviews", "staff_contracts", "staff_profiles", "recruitment", "org_structure"]);
+const hiddenNonCoreNavIds = new Set(["finance", "payroll", "staff_attendance", "staff_reviews", "staff_contracts", "staff_profiles", "recruitment", "org_structure"]);
 
 const navItems = [
   { id: "dashboard", label: "لوحة التحكم", icon: LayoutDashboard },
@@ -139,9 +140,9 @@ function DashboardApp({ workspace = null }) {
     return () => { alive = false; };
   }, [organizationId]);
 
-  const visibleNavItems = navItems.filter(x => (!x.ownerOnly || workspace?.role === "platform_owner") && (!organizationManagementNavIds.has(x.id) || Boolean(organizationId)) && (x.id !== "access_control" || ["platform_owner","org_admin","branch_manager"].includes(workspace?.role)) && (x.id !== "branch_reports" || ["platform_owner","org_admin"].includes(workspace?.role)) && (x.id !== "branch_scopes" || ["platform_owner","org_admin","branch_manager"].includes(workspace?.role)));
+  const visibleNavItems = navItems.filter(x => !hiddenNonCoreNavIds.has(x.id) && (!x.ownerOnly || workspace?.role === "platform_owner") && (!organizationManagementNavIds.has(x.id) || Boolean(organizationId)) && (x.id !== "access_control" || ["platform_owner","org_admin","branch_manager"].includes(workspace?.role)) && (x.id !== "branch_reports" || ["platform_owner","org_admin"].includes(workspace?.role)) && (x.id !== "branch_scopes" || ["platform_owner","org_admin","branch_manager"].includes(workspace?.role)));
   const activeItem = visibleNavItems.find(x => x.id === active) || navItems.find(x => x.id === active);
-  useEffect(() => { if ((active === "platform_admin" && workspace?.role !== "platform_owner") || (!organizationId && organizationManagementNavIds.has(active))) setActive("dashboard"); }, [active, workspace?.role, organizationId]);
+  useEffect(() => { if (hiddenNonCoreNavIds.has(active) || (active === "platform_admin" && workspace?.role !== "platform_owner") || (!organizationId && organizationManagementNavIds.has(active))) setActive("dashboard"); }, [active, workspace?.role, organizationId]);
   const counts = useMemo(() => ({
     academies: data.academies.length,
     teams: data.teams.length,
