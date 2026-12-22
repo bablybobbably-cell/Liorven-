@@ -3402,7 +3402,7 @@ function WorkspaceGate({ user }) {
   const [busy, setBusy] = useState(false);
   const [orgName, setOrgName] = useState("");
   const [sportFocus, setSportFocus] = useState("كرة القدم");
-  const [organizationType, setOrganizationType] = useState("academy");
+  const [organizationType, setOrganizationType] = useState("global_platform");
   const [notice, setNotice] = useState("");
 
   async function loadMembership() {
@@ -3472,14 +3472,14 @@ function WorkspaceGate({ user }) {
 
   async function createWorkspace(event) {
     event.preventDefault();
-    if (orgName.trim().length < 2) { setNotice("اكتب اسم الأكاديمية أو المؤسسة بشكل صحيح."); return; }
+    if (orgName.trim().length < 2) { setNotice("اكتب اسم المنصة بشكل صحيح."); return; }
     setBusy(true); setNotice("");
     const { error } = await supabase.rpc("create_organization_with_owner", {
       p_name: orgName.trim(), p_slug: null, p_sport_focus: sportFocus, p_organization_type: organizationType
     });
     setBusy(false);
     if (error) { setNotice("لم نتمكن من إنشاء مساحة العمل: " + error.message); return; }
-    setNotice(organizationType === "club" ? "تم إنشاء النادي وربط حسابك بدور المدير." : "تم إنشاء الأكاديمية وربط حسابك بدور المدير.");
+    setNotice("تم إنشاء مساحة المنصة الرياضية العالمية وربط حسابك بدور المدير.");
     await loadMembership();
   }
 
@@ -3494,15 +3494,15 @@ function WorkspaceGate({ user }) {
   return <div className="auth-screen" dir="rtl"><div className="auth-card workspace-card">
     <div className="auth-brand"><div className="brand-mark">L</div><div><b>LIORVEN</b><small>إعداد مساحة العمل</small></div></div>
     <h1>أهلاً بيك في LIORVEN</h1>
-    <p className="auth-sub">حسابك اتسجل بنجاح. أنشئ أكاديمية أو ناديًا مجانًا، أو افتح رابط دعوة صالح للانضمام إلى مؤسسة موجودة.</p>
+    <p className="auth-sub">حسابك اتسجل بنجاح. جهّز مساحة LIORVEN باعتبارها منصة رياضية عالمية، أو افتح رابط دعوة صالحًا للانضمام إلى مؤسسة موجودة.</p>
     <form className="auth-form" onSubmit={createWorkspace}>
-      <label>نوع المؤسسة<select value={organizationType} onChange={e=>setOrganizationType(e.target.value)}><option value="academy">أكاديمية رياضية</option><option value="club">نادي رياضي</option></select></label>
-      <label>اسم الأكاديمية أو النادي<input value={orgName} onChange={e=>setOrgName(e.target.value)} placeholder={organizationType === "club" ? "مثال: نادي ليورڤن الرياضي" : "مثال: أكاديمية ليورڤن الرياضية"} required minLength={2}/></label>
+      <label>نوع المؤسسة<select value={organizationType} onChange={e=>setOrganizationType(e.target.value)}><option value="global_platform">منصة رياضية عالمية</option></select></label>
+      <label>اسم المنصة<input value={orgName} onChange={e=>setOrgName(e.target.value)} placeholder="LIORVEN Global Sports Academy" required minLength={2}/></label>
       <label>النشاط الرياضي الأساسي<select value={sportFocus} onChange={e=>setSportFocus(e.target.value)}><option>كرة القدم</option><option>كرة السلة</option><option>كرة اليد</option><option>الكرة الطائرة</option><option>السباحة</option><option>التنس</option><option>ألعاب القوى</option><option>متعدد الرياضات</option></select></label>
       <button className="btn primary auth-submit" disabled={busy}>{busy ? "جارٍ إنشاء المؤسسة..." : "إنشاء مساحة العمل"}</button>
     </form>
     {notice && <p className="auth-notice" role="status">{notice}</p>}
-    <p className="auth-foot">التسجيل الأساسي مجاني للأكاديميات والأندية، ولا يوجد حد أقصى ثابت لعدد المؤسسات داخل التطبيق. السعة الفعلية تعتمد على موارد الخادم والتخزين. سيتم تعيين دور المدير من الخادم تلقائيًا، ولا يمكن اختيار دور مالك المنصة من هذه الشاشة.</p>
+    <p className="auth-foot">مساحة المنصة الرياضية العالمية هي الكيان الأساسي، وتنضم إليها الأكاديميات والأندية ككيانات مستقلة. سيتم تعيين دور المدير من الخادم تلقائيًا، ولا يمكن اختيار دور مالك المنصة من هذه الشاشة.</p>
     <button className="btn secondary auth-submit" onClick={()=>supabase.auth.signOut()}>تسجيل الخروج</button>
   </div></div>;
 }
