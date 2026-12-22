@@ -676,7 +676,7 @@ function PhotographersNetwork({teams=[],players=[],isOwner=false}) {
     const existing=requests.find(x=>x.id===requestId)?.delivery_files||[];
     const uploaded=[];
     for(const file of files){
-      const safeName=file.name.normalize("NFKC").replace(/[^\\p{L}\\p{N}._-]+/gu,"_").slice(-100);
+      const safeName=file.name.normalize("NFKC").replace(/[^\p{L}\p{N}._-]+/gu,"_").slice(-100);
       const path=`photographers/${requestId}/${Date.now()}-${safeName}`;
       const {error}=await supabase.storage.from("liorven-media").upload(path,file,{contentType:file.type,upsert:false});
       if(error){setNotice("تعذر رفع الملف "+file.name+": "+error.message);setUploadingRequest("");return;}
