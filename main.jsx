@@ -16,7 +16,7 @@ const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || "";
 const supabase = supabaseUrl && supabaseAnonKey ? createClient(supabaseUrl, supabaseAnonKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } }) : null;
 const AUTH_REDIRECT_URL = "https://liorven.vercel.app";
 
-const organizationManagementNavIds = new Set(["finance", "payroll", "staff_attendance", "staff_reviews", "staff_contracts", "staff_profiles", "recruitment", "org_structure"]);
+const organizationManagementNavIds = new Set(["finance", "payroll", "staff_attendance", "staff_reviews", "staff_contracts", "staff_profiles", "recruitment", "org_structure", "academy_members"]);
 const hiddenNonCoreNavIds = new Set(["finance", "payroll", "staff_attendance", "staff_reviews", "staff_contracts", "staff_profiles", "recruitment", "org_structure"]);
 
 const navItems = [
@@ -35,6 +35,7 @@ const navItems = [
   { id: "notifications", label: "مركز الإشعارات", icon: Bell },
   { id: "social", label: "التواصل والرسائل", icon: MessageSquare },
   { id: "academies", label: "الأكاديميات والفروع", icon: Building2 },
+  { id: "academy_members", label: "إدارة أعضاء الأكاديميات", icon: Users },
   { id: "teams", label: "الفرق", icon: Users },
   { id: "players", label: "اللاعبون", icon: UserRound },
   { id: "player_media", label: "مكتبة ملفات اللاعبين", icon: Images },
@@ -79,6 +80,106 @@ function loadData() {
     return saved ? { ...initialData, ...JSON.parse(saved) } : initialData;
   } catch { return initialData; }
 }
+
+
+function AcademyMembersCenter({ organizationId, role }) {
+  const [academies,setAcademies]=useState([]);
+  const [academyId,setAcademyId]=useState("");
+  const [members,setMembers]=useState([]);
+  const [email,setEmail]=useState("");
+  const [memberRole,setMemberRole]=useState("coach");
+  const [loading,setLoading]=useState(true);
+  const [busy,setBusy]=useState(false);
+  const [notice,setNotice]=useState("");
+  const isPlatformOwner=role==="platform_owner";
+  const roleLabels={
+    academy_owner:"مالك الأكاديمية",
+    org_admin:"إداري الأكاديمية",
+    branch_manager:"مدير فرع",
+    team_manager:"مدير فريق",
+    technical_director:"مدير فني",
+    acting_manager:"قائم بالأعمال",
+    coach:"مدرب",
+    staff:"إداري"
+  };
+  const assignableRoles=[
+    ...(isPlatformOwner?[{value:"academy_owner",label:roleLabels.academy_owner}]:[]),
+    {value:"org_admin",label:roleLabels.org_admin},
+    {value:"branch_manager",label:roleLabels.branch_manager},
+    {value:"team_manager",label:roleLabels.team_manager},
+    {value:"technical_director",label:roleLabels.technical_director},
+    {value:"acting_manager",label:roleLabels.acting_manager},
+    {value:"coach",label:roleLabels.coach},
+    {value:"staff",label:roleLabels.staff}
+  ];
+
+  async function loadAcademies(){
+    if(!organizationId||!supabase){setLoading(false);setNotice("لا توجد مؤسسة مرتبطة بهذه المساحة.");return;}
+    setLoading(true);
+    const {data,error}=await supabase.from("academies").select("id,name,status").eq("organization_id",organizationId).eq("status","active").order("name");
+    if(error){setAcademies([]);setNotice("تعذر تحميل الأكاديميات: "+error.message);}
+    else {const rows=data||[];setAcademies(rows);setAcademyId(current=>rows.some(x=>x.id===current)?current:(rows[0]?.id||""));setNotice(rows.length?"":"لا توجد أكاديميات نشطة داخل هذه المؤسسة.");}
+    setLoading(false);
+  }
+  async function loadMembers(){
+    if(!academyId){setMembers([]);return;}
+    setLoading(true);
+    const {data,error}=await supabase.rpc("list_academy_members",{p_academy_id:academyId});
+    if(error){setMembers([]);setNotice("تعذر عرض الأعضاء: "+error.message+" — يجب أن تكون مالك LIORVEN أو مالك هذه الأكاديمية.");}
+    else {setMembers(data||[]);setNotice("");}
+    setLoading(false);
+  }
+  useEffect(()=>{loadAcademies();},[organizationId]);
+  useEffect(()=>{loadMembers();},[academyId]);
+
+  async function addMember(event){
+    event.preventDefault();
+    if(!academyId||!email.trim())return;
+    setBusy(true);setNotice("جارٍ إضافة العضو...");
+    const {error}=await supabase.rpc("manage_academy_member_by_email",{
+      p_academy_id:academyId,p_email:email.trim(),p_role:memberRole,p_status:"active"
+    });
+    setBusy(false);
+    if(error){setNotice("لم تتم إضافة العضو: "+error.message);return;}
+    setEmail("");setNotice("تمت إضافة العضو وتفعيل صلاحياته داخل الأكاديمية.");await loadMembers();
+  }
+  async function updateMember(member,nextRole,nextStatus){
+    if(!academyId||busy)return;
+    if(member.role==="academy_owner"&&!isPlatformOwner){setNotice("تغيير مالك الأكاديمية من اختصاص مالك LIORVEN فقط.");return;}
+    setBusy(true);setNotice("جارٍ تحديث الصلاحيات...");
+    const {error}=await supabase.rpc("manage_academy_member",{
+      p_academy_id:academyId,p_user_id:member.user_id,p_role:nextRole||member.role,p_status:nextStatus||member.status
+    });
+    setBusy(false);
+    if(error){setNotice("لم يتم تحديث العضو: "+error.message);return;}
+    setNotice("تم تحديث صلاحيات العضو.");await loadMembers();
+  }
+
+  return <section className="panel">
+    <div className="panel-head"><div><h2>إدارة أعضاء الأكاديميات</h2><p>إضافة المستخدمين الموجودين بالفعل في LIORVEN وتحديد أدوارهم داخل الأكاديمية فقط.</p></div></div>
+    <div className="form-grid">
+      <div className="form-field"><label>الأكاديمية</label><select value={academyId} onChange={e=>setAcademyId(e.target.value)}><option value="">اختر الأكاديمية</option>{academies.map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select></div>
+    </div>
+    {academyId&&<form className="form-grid" onSubmit={addMember}>
+      <div className="form-field"><label>البريد الإلكتروني لحساب LIORVEN</label><input type="email" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="name@example.com"/></div>
+      <div className="form-field"><label>الدور داخل الأكاديمية</label><select value={memberRole} onChange={e=>setMemberRole(e.target.value)}>{assignableRoles.map(r=><option key={r.value} value={r.value}>{r.label}</option>)}</select></div>
+      <div className="form-field"><button className="btn primary" type="submit" disabled={busy||!email.trim()}>{busy?"جارٍ الحفظ...":"إضافة العضو"}</button></div>
+    </form>}
+    <p className="security-muted">يشترط أن يكون للشخص حساب LIORVEN مسجل بهذا البريد. هذه الخطوة لا تنشئ حسابًا جديدًا ولا تفتح التسجيل الإداري للعامة.</p>
+    {notice&&<p className="auth-notice" role="status">{notice}</p>}
+    {academyId&&<div className="table-wrap"><table><thead><tr><th>العضو</th><th>الدور</th><th>الحالة</th><th>الإجراء</th></tr></thead><tbody>
+      {members.map(member=><tr key={member.user_id}>
+        <td>{member.display_name||"مستخدم LIORVEN"}</td>
+        <td><select value={member.role} disabled={busy||(member.role==="academy_owner"&&!isPlatformOwner)} onChange={e=>updateMember(member,e.target.value,member.status)}>{assignableRoles.map(r=><option key={r.value} value={r.value}>{r.label}</option>)}</select></td>
+        <td>{member.status==="active"?"نشط":"موقوف"}</td>
+        <td><button className="btn secondary" type="button" disabled={busy||member.role==="academy_owner"&&!isPlatformOwner} onClick={()=>updateMember(member,member.role,member.status==="active"?"inactive":"active")}>{member.status==="active"?"إيقاف الصلاحية":"إعادة التفعيل"}</button></td>
+      </tr>)}
+      {!members.length&&!loading&&<tr><td colSpan="4">لا يوجد أعضاء مسجلون بهذه الأكاديمية حتى الآن.</td></tr>}
+    </tbody></table></div>}
+    {loading&&<p>جارٍ تحميل البيانات...</p>}
+  </section>;
+}
+
 
 function DashboardApp({ workspace = null }) {
   const auth = useContext(AuthContext);
@@ -144,7 +245,7 @@ function DashboardApp({ workspace = null }) {
     return () => { alive = false; };
   }, [organizationId]);
 
-  const visibleNavItems = navItems.filter(x => !hiddenNonCoreNavIds.has(x.id) && (!x.ownerOnly || workspace?.role === "platform_owner") && (!organizationManagementNavIds.has(x.id) || Boolean(organizationId)) && (x.id !== "access_control" || ["platform_owner","org_admin","branch_manager"].includes(workspace?.role)) && (x.id !== "branch_reports" || ["platform_owner","org_admin"].includes(workspace?.role)) && (x.id !== "branch_scopes" || ["platform_owner","org_admin","branch_manager"].includes(workspace?.role)));
+  const visibleNavItems = navItems.filter(x => !hiddenNonCoreNavIds.has(x.id) && (!x.ownerOnly || workspace?.role === "platform_owner") && (!organizationManagementNavIds.has(x.id) || Boolean(organizationId)) && (x.id !== "academy_members" || ["platform_owner","org_admin"].includes(workspace?.role)) && (x.id !== "access_control" || ["platform_owner","org_admin","branch_manager"].includes(workspace?.role)) && (x.id !== "branch_reports" || ["platform_owner","org_admin"].includes(workspace?.role)) && (x.id !== "branch_scopes" || ["platform_owner","org_admin","branch_manager"].includes(workspace?.role)));
   const activeItem = visibleNavItems.find(x => x.id === active) || navItems.find(x => x.id === active);
   useEffect(() => { if (hiddenNonCoreNavIds.has(active) || (active === "platform_admin" && workspace?.role !== "platform_owner") || (!organizationId && organizationManagementNavIds.has(active))) setActive("dashboard"); }, [active, workspace?.role, organizationId]);
   const counts = useMemo(() => ({
@@ -323,7 +424,7 @@ function DashboardApp({ workspace = null }) {
         <UniversalMediaUpload user={auth?.user} />
         <PlatformAdBanner surface="main" />
         {cloudNotice && <div className={`notice ${cloudNotice.startsWith("تعذر") ? "cloud-error" : "cloud-ok"}`} role="status"><div className="notice-icon"><ShieldCheck size={18}/></div><div><b>{organizationId ? "حالة قاعدة البيانات" : "وضع التخزين المحلي"}</b><p>{cloudNotice}</p></div></div>}
-        {cloudLoading ? <div className="panel coming-soon"><h2>جارٍ تحميل بيانات المؤسسة...</h2><p>لن نعرض بيانات تجريبية بدلًا من بيانات حسابك أثناء المزامنة.</p></div> : active === "platform_admin" && workspace?.role === "platform_owner" ? <PlatformAdminDashboard /> : active === "pages_network" ? <ClubNewsPagesCenter user={auth?.user} isOwner={workspace?.role === "platform_owner"}/> : active === "ads" && workspace?.role === "platform_owner" ? <AdvertisingCenter /> : active === "commercial_network" ? <CommercialNetwork isOwner={workspace?.role === "platform_owner"} /> : active === "doctors" ? <DoctorsNetwork isOwner={workspace?.role === "platform_owner"} /> : active === "physiotherapy" ? (workspace?.role === "platform_owner" ? <PhysiotherapyNetwork /> : <PhysiotherapyPublicNetwork />) : active === "behavioral_support" ? <SupportPublicNetwork networkType="behavioral" user={auth?.user} /> : active === "mental_health" ? <SupportPublicNetwork networkType="mental_health" user={auth?.user} /> : active === "support_network_admin" && workspace?.role === "platform_owner" ? <SupportNetworkAdmin /> : active === "support_promotion" ? <SupportPromotionCenter user={auth?.user} isOwner={workspace?.role === "platform_owner"}/> : active === "security" ? <AccountSecurityCenter user={auth?.user}/> : active === "social" ? <SocialCommunicationCenter user={auth?.user} isPlatformOwner={workspace?.role === "platform_owner"}/> : active === "notifications" ? <NotificationsCenter organizationId={organizationId} user={auth?.user} /> : active === "finance" ? <FinanceCenter organizationId={organizationId} role={workspace?.role} players={data.players} /> : active === "payroll" ? <PayrollCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "staff_attendance" ? <StaffAttendanceCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "staff_reviews" ? <StaffPerformanceReviews organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "branch_reports" ? <BranchDepartmentReports organizationId={organizationId} role={workspace?.role} /> : active === "staff_contracts" ? <StaffContractsCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "staff_profiles" ? <StaffProfessionalProfiles organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "recruitment" ? <RecruitmentCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "org_structure" ? <OrganizationStructureCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "branch_scopes" ? <BranchManagerScopesCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "access_control" ? <AccessGovernanceCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "dashboard" ? <Dashboard counts={counts} data={data} onNavigate={setActive} onBackup={exportBackup} cloudConnected={Boolean(organizationId)}/> :
+        {cloudLoading ? <div className="panel coming-soon"><h2>جارٍ تحميل بيانات المؤسسة...</h2><p>لن نعرض بيانات تجريبية بدلًا من بيانات حسابك أثناء المزامنة.</p></div> : active === "platform_admin" && workspace?.role === "platform_owner" ? <PlatformAdminDashboard /> : active === "pages_network" ? <ClubNewsPagesCenter user={auth?.user} isOwner={workspace?.role === "platform_owner"}/> : active === "ads" && workspace?.role === "platform_owner" ? <AdvertisingCenter /> : active === "commercial_network" ? <CommercialNetwork isOwner={workspace?.role === "platform_owner"} /> : active === "doctors" ? <DoctorsNetwork isOwner={workspace?.role === "platform_owner"} /> : active === "physiotherapy" ? (workspace?.role === "platform_owner" ? <PhysiotherapyNetwork /> : <PhysiotherapyPublicNetwork />) : active === "behavioral_support" ? <SupportPublicNetwork networkType="behavioral" user={auth?.user} /> : active === "mental_health" ? <SupportPublicNetwork networkType="mental_health" user={auth?.user} /> : active === "support_network_admin" && workspace?.role === "platform_owner" ? <SupportNetworkAdmin /> : active === "support_promotion" ? <SupportPromotionCenter user={auth?.user} isOwner={workspace?.role === "platform_owner"}/> : active === "security" ? <AccountSecurityCenter user={auth?.user}/> : active === "social" ? <SocialCommunicationCenter user={auth?.user} isPlatformOwner={workspace?.role === "platform_owner"}/> : active === "notifications" ? <NotificationsCenter organizationId={organizationId} user={auth?.user} /> : active === "finance" ? <FinanceCenter organizationId={organizationId} role={workspace?.role} players={data.players} /> : active === "payroll" ? <PayrollCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "staff_attendance" ? <StaffAttendanceCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "staff_reviews" ? <StaffPerformanceReviews organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "branch_reports" ? <BranchDepartmentReports organizationId={organizationId} role={workspace?.role} /> : active === "staff_contracts" ? <StaffContractsCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "staff_profiles" ? <StaffProfessionalProfiles organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "recruitment" ? <RecruitmentCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "org_structure" ? <OrganizationStructureCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "branch_scopes" ? <BranchManagerScopesCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "access_control" ? <AccessGovernanceCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "academy_members" ? <AcademyMembersCenter organizationId={organizationId} role={workspace?.role} /> : active === "dashboard" ? <Dashboard counts={counts} data={data} onNavigate={setActive} onBackup={exportBackup} cloudConnected={Boolean(organizationId)}/> :
           active === "attendance" ? <PlayerAttendanceCenter organizationId={organizationId} /> :
           active === "matches" ? <MatchesTournamentsCenter organizationId={organizationId} /> :
           active === "player_media" ? <PlayerMediaLibrary players={data.players} organizationId={organizationId} /> :
