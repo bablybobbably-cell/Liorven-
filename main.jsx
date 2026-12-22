@@ -93,7 +93,7 @@ function AcademyMembersCenter({ organizationId, role }) {
   const [notice,setNotice]=useState("");
   const isPlatformOwner=role==="platform_owner";
   const roleLabels={
-    academy_owner:"مالك الأكاديمية",
+    academy_owner:"القائم بالأعمال",
     org_admin:"إداري الأكاديمية",
     branch_manager:"مدير فرع",
     team_manager:"مدير فريق",
