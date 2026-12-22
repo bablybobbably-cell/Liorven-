@@ -835,7 +835,7 @@ function CommercialNetwork({ isOwner = false }) {
     try{
       if(isOwner){ await supabase.rpc("process_platform_commercial_lifecycle"); }
       const [{data:p,error:pe},{data:c,error:ce},{data:v,error:ve}]=await Promise.all([
-        supabase.from("platform_commercial_profiles").select(isOwner?"*":"id,business_type,name,description,city,address,contact_phone,website_url,logo_url,cover_url,status,last_ad_activity_at").order("created_at",{ascending:false}),
+        supabase.from("platform_commercial_profiles").select(isOwner?"*":"id,business_type,name,description,city,address,contact_phone,website_url,logo_url,cover_url,status,last_ad_activity_at,hidden_at").order("created_at",{ascending:false}),
         isOwner ? supabase.from("platform_commercial_contracts").select("*").order("created_at",{ascending:false}) : Promise.resolve({data:[],error:null}),
         isOwner ? supabase.from("platform_commercial_videos").select("*").order("created_at",{ascending:false}).limit(100) : supabase.from("platform_commercial_videos").select("id,profile_id,title,caption,video_url,duration_seconds,created_at").eq("status","approved").order("created_at",{ascending:false}).limit(100)
       ]);
@@ -873,10 +873,10 @@ function CommercialNetwork({ isOwner = false }) {
       setVideoDraft({profile_id:"",title:"",caption:"",video_url:"",duration_seconds:"",extra_fee:""});await load();setNotice("تم تسجيل الفيديو للمراجعة. إذا تجاوز الفيديوهين الأسبوعيين فسيُسجل كترويج إضافي وفق قيمة الفيديو.");
     }catch(err){setNotice("تعذر تسجيل الفيديو: "+(err.message||"خطأ"));}finally{setBusy(false);}
   }
-  async function updateProfile(profile,patch){setBusy(true);const {error}=await supabase.from("platform_commercial_profiles").update(patch).eq("id",profile.id);await load();setNotice(error?"تعذر تحديث الصفحة: "+error.message:"تم تحديث الصفحة.");setBusy(false);}
+  async function updateProfile(profile,patch){setBusy(true);const nextPatch=patch.status==="approved"?{...patch,hidden_at:null}:patch;const {error}=await supabase.from("platform_commercial_profiles").update(nextPatch).eq("id",profile.id);await load();setNotice(error?"تعذر تحديث الصفحة: "+error.message:"تم تحديث الصفحة.");setBusy(false);}
   async function updateVideo(video,patch){setBusy(true);const {error}=await supabase.from("platform_commercial_videos").update(patch).eq("id",video.id);await load();setNotice(error?"تعذر تحديث الفيديو: "+error.message:"تم تحديث حالة الفيديو.");setBusy(false);}
   const ownerProfiles=profiles;
-  const publicProfiles=profiles.filter(p=>p.status==="approved" && p.last_ad_activity_at && new Date(p.last_ad_activity_at).getTime()>Date.now()-30*86400000);
+  const publicProfiles=profiles.filter(p=>p.status==="approved" && !p.hidden_at);
   const shownProfiles=(isOwner?ownerProfiles:publicProfiles).filter(p=>filter==="all"||p.business_type===filter);
   const profileName=id=>profiles.find(p=>p.id===id)?.name||"صفحة غير معروفة";
   const mondayStart=()=>{const d=new Date();const day=(d.getDay()+6)%7;d.setDate(d.getDate()-day);d.setHours(0,0,0,0);return d;};
