@@ -1,0 +1,23 @@
+{
+  "id": "/",
+  "name": "LIORVEN Global Sports Academy",
+  "short_name": "LIORVEN",
+  "description": "منصة ليورڤن الرياضية العالمية",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#101827",
+  "theme_color": "#101827",
+  "lang": "ar",
+  "dir": "rtl",
+  "categories": ["sports", "productivity"],
+  "icons": [
+    {
+      "src": "/icons/liorven.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
