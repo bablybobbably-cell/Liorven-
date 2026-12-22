@@ -112,7 +112,7 @@ function DashboardApp({ workspace = null }) {
       const [academiesRes, teamsRes, playersRes, coachesRes, branchesRes] = await Promise.all([
         supabase.from("academies").select("id,name,city,status").eq("organization_id", organizationId).order("created_at", { ascending: false }),
         supabase.from("teams").select("id,name,branch_id,age_group,sports(name)").eq("organization_id", organizationId).order("created_at", { ascending: false }),
-        supabase.from("players").select("id,full_name,branch_id,status,birth_date,primary_position,secondary_position,jersey_number,nationality,height_cm,weight_kg,dominant_foot,profile_summary,sports(name),team_memberships(team_id,joined_on,left_on,teams(name))").eq("organization_id", organizationId).order("created_at", { ascending: false }),
+        supabase.from("players").select("id,full_name,branch_id,status,birth_date,primary_position,secondary_position,jersey_number,nationality,height_cm,weight_kg,dominant_foot,profile_summary,sports(name),team_memberships!team_memberships_player_id_fkey(team_id,joined_on,left_on,teams(name))").eq("organization_id", organizationId).order("created_at", { ascending: false }),
         supabase.from("coaches").select("id,full_name,specialty").eq("organization_id", organizationId).order("created_at", { ascending: false }),
         supabase.from("branches").select("id,name,academy_id").eq("organization_id", organizationId).order("name")
       ]);
