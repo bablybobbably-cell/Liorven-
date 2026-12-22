@@ -3696,7 +3696,6 @@ function AuthScreen({ configured, onDemo }) {
   const [mode, setMode] = useState("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [displayName, setDisplayName] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const submit = async (event) => {
@@ -3707,17 +3706,16 @@ function AuthScreen({ configured, onDemo }) {
     try {
       let result;
       if (mode === "login") result = await supabase.auth.signInWithPassword({ email: email.trim(), password });
-      else if (mode === "signup") result = await supabase.auth.signUp({ email: email.trim(), password, options: { data: { display_name: displayName.trim() } } });
       else result = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: window.location.origin });
       if (result.error) throw result.error;
-      setNotice(mode === "signup" ? "تم إرسال طلب إنشاء الحساب. إذا كان تأكيد البريد مفعّلًا، راجع بريدك لإكمال التسجيل." : mode === "reset" ? "إذا كان البريد مسجلًا، ستصلك رسالة لاستعادة كلمة المرور." : "تم تسجيل الدخول.");
+      setNotice(mode === "reset" ? "إذا كان البريد مسجلًا، ستصلك رسالة لاستعادة كلمة المرور." : "تم تسجيل الدخول.");
     } catch (error) { setNotice(error.message || "تعذر إكمال الطلب. راجع إعدادات Supabase."); }
     finally { setBusy(false); }
   };
-  return <div className="auth-screen" dir="rtl"><div className="auth-card"><div className="auth-brand"><div className="brand-mark">L</div><div><b>LIORVEN</b><small>SPORTS MANAGEMENT</small></div></div><h1>{mode === "login" ? "تسجيل الدخول" : mode === "signup" ? "إنشاء حساب جديد" : "استعادة كلمة المرور"}</h1><p className="auth-sub">{configured ? "ادخل إلى مساحة عملك الرياضية بأمان." : "نظام الحسابات جاهز للربط، لكنه لا يتصل بخادم بعد."}</p>
+  return <div className="auth-screen" dir="rtl"><div className="auth-card"><div className="auth-brand"><div className="brand-mark">L</div><div><b>LIORVEN</b><small>SPORTS MANAGEMENT</small></div></div><h1>{mode === "login" ? "تسجيل الدخول" : "استعادة كلمة المرور"}</h1><p className="auth-sub">{configured ? "ادخل إلى مساحة عملك الرياضية بأمان." : "نظام الحسابات جاهز للربط، لكنه لا يتصل بخادم بعد."}</p>
     {!configured && <div className="auth-alert">لا يمكن إنشاء حساب أو تسجيل الدخول قبل إعداد Supabase. لم يتم تخزين أي كلمة مرور.</div>}
-    <form onSubmit={submit} className="auth-form">{mode === "signup" && <label>الاسم الظاهر<input value={displayName} onChange={e=>setDisplayName(e.target.value)} placeholder="الاسم" required/></label>}<label>البريد الإلكتروني<input type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="name@example.com" required autoComplete="email"/></label>{mode !== "reset" && <label>كلمة المرور<input type="password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="8 أحرف على الأقل" required minLength={8} autoComplete={mode === "login" ? "current-password" : "new-password"}/></label>}<button className="btn primary auth-submit" disabled={busy}>{busy ? "جارٍ التنفيذ..." : mode === "login" ? "دخول" : mode === "signup" ? "إنشاء الحساب" : "إرسال رابط الاستعادة"}</button></form>
-    {notice && <p className="auth-notice" role="status">{notice}</p>}{!configured && <button type="button" className="btn secondary auth-submit" onClick={onDemo}>استعراض النسخة التجريبية بدون حساب</button>}<div className="auth-links">{mode !== "login" && <button onClick={()=>{setMode("login");setNotice("")}}>العودة لتسجيل الدخول</button>}{mode === "login" && <><button onClick={()=>setMode("reset")}>نسيت كلمة المرور؟</button><button onClick={()=>setMode("signup")}>إنشاء حساب جديد</button></>}</div><p className="auth-foot">الأدوار الإدارية لا يختارها المستخدم بنفسه؛ تُحدد من خلال إجراءات الخادم والدعوات المعتمدة.</p></div></div>;
+    <form onSubmit={submit} className="auth-form"><label>البريد الإلكتروني<input type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="name@example.com" required autoComplete="email"/></label>{mode !== "reset" && <label>كلمة المرور<input type="password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="8 أحرف على الأقل" required minLength={8} autoComplete={mode === "login" ? "current-password" : "new-password"}/></label>}<button className="btn primary auth-submit" disabled={busy}>{busy ? "جارٍ التنفيذ..." : mode === "login" ? "دخول" : "إرسال رابط الاستعادة"}</button></form>
+    {notice && <p className="auth-notice" role="status">{notice}</p>}{!configured && <button type="button" className="btn secondary auth-submit" onClick={onDemo}>استعراض النسخة التجريبية بدون حساب</button>}<div className="auth-links">{mode !== "login" && <button onClick={()=>{setMode("login");setNotice("")}}>العودة لتسجيل الدخول</button>}{mode === "login" && <button onClick={()=>setMode("reset")}>نسيت كلمة المرور؟</button>}</div><p className="auth-foot">الأدوار الإدارية لا يختارها المستخدم بنفسه؛ تُحدد من خلال إجراءات الخادم والدعوات المعتمدة.</p></div></div>;
 }
 
 function App() { return <AuthGate/>; }
