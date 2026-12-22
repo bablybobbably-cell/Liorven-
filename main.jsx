@@ -324,7 +324,7 @@ function DashboardApp({ workspace = null }) {
           active === "player_media" ? <PlayerMediaLibrary players={data.players} organizationId={organizationId} /> :
           active === "official_docs" ? <OfficialDocuments players={data.players} coaches={data.coaches} /> :
           active === "highlight_reels" ? <HighlightReels players={data.players} /> :
-          active === "photographers" ? <PhotographersNetwork teams={data.teams} players={data.players} /> :
+          active === "photographers" ? <PhotographersNetwork teams={data.teams} players={data.players} isOwner={workspace?.role === "platform_owner"} /> :
           active === "updates" ? <UpdatesSection /> :
           active === "accounts" ? <AccountsSection workspace={workspace} /> :
           <Section active={active} title={activeItem.label} rows={rows} search={search} setSearch={setSearch}
@@ -615,104 +615,117 @@ function PlayerMediaLibrary({ players, organizationId }) {
 }
 
 
-function PhotographersNetwork({ teams = [], players = [] }) {
-  const [photographers, setPhotographers] = useState(() => {
-    try { return JSON.parse(localStorage.getItem("liorven-photographers") || "[]"); } catch { return []; }
-  });
-  const [requests, setRequests] = useState(() => {
-    try { return JSON.parse(localStorage.getItem("liorven-photo-requests") || "[]"); } catch { return []; }
-  });
-  const [tab, setTab] = useState("requests");
-  const [activePhotographerId, setActivePhotographerId] = useState("");
-  const [deliveryFiles, setDeliveryFiles] = useState({});
-  const [notice, setNotice] = useState("إدارة المصورين وطلبات التصوير في نسخة العمل المحلية. لا يتم إرسال تكليف أو حجز فعلي قبل ربط الخدمة بالخادم.");
-  const [photographerForm, setPhotographerForm] = useState({ name:"", phone:"", city:"", areas:"", equipment:"", experience:"", type:"independent" });
-  const [requestForm, setRequestForm] = useState({ team:"", sport:"كرة القدم", venue:"", city:"", date:"", time:"", service:"filming_analysis", notes:"" });
-  const savePhotographers = next => { setPhotographers(next); localStorage.setItem("liorven-photographers", JSON.stringify(next)); };
-  const saveRequests = next => { setRequests(next); localStorage.setItem("liorven-photo-requests", JSON.stringify(next)); };
-  function addPhotographer(e) {
-    e.preventDefault();
-    if (!photographerForm.name.trim() || !photographerForm.phone.trim() || !photographerForm.city.trim()) { setNotice("أدخل اسم المصور ورقم التواصل والمحافظة."); return; }
-    const item = { ...photographerForm, type:"independent", id:`PH-${Date.now().toString(36).toUpperCase()}`, status:"pending", createdAt:new Date().toISOString() };
-    savePhotographers([item, ...photographers]); setPhotographerForm({ name:"", phone:"", city:"", areas:"", equipment:"", experience:"", type:"independent" });
-    setNotice("تمت إضافة المصور إلى قائمة المراجعة المحلية. لن يظهر كمصور معتمد قبل مراجعة الإدارة."); setTab("directory");
+function PhotographersNetwork({teams=[],players=[],isOwner=false}) {
+  const [photographers,setPhotographers]=useState([]);
+  const [requests,setRequests]=useState([]);
+  const [tab,setTab]=useState("requests");
+  const [loading,setLoading]=useState(false);
+  const [busy,setBusy]=useState(false);
+  const [notice,setNotice]=useState("");
+  const [uploadingRequest,setUploadingRequest]=useState("");
+  const [photographerForm,setPhotographerForm]=useState({full_name:"",contact_phone:"",city:"",work_areas:"",equipment:"",experience:""});
+  const [requestForm,setRequestForm]=useState({team_name:"",sport:"كرة القدم",venue:"",city:"",match_date:"",match_time:"",service:"filming_analysis",notes:"",consent:false});
+  async function load(){
+    if(!supabase||!isOwner){setNotice("إدارة شبكة المصورين متاحة لمالك المنصة فقط.");return;}
+    setLoading(true);
+    const [p,r]=await Promise.all([
+      supabase.from("platform_photographers").select("*").order("created_at",{ascending:false}).limit(300),
+      supabase.from("platform_photo_requests").select("*").order("match_date",{ascending:false}).limit(300)
+    ]);
+    if(p.error||r.error)setNotice("تعذر تحميل شبكة المصورين: "+(p.error?.message||r.error?.message));
+    else{setPhotographers(p.data||[]);setRequests(r.data||[]);setNotice("");}
+    setLoading(false);
   }
-  function addRequest(e) {
-    e.preventDefault();
-    if (!requestForm.team.trim() || !requestForm.city.trim() || !requestForm.venue.trim() || !requestForm.date) { setNotice("أكمل اسم الفريق والمحافظة والملعب وتاريخ المباراة."); return; }
-    const item = { ...requestForm, id:`CAM-${Date.now().toString(36).toUpperCase()}`, status:"new", assignedPhotographer:"", createdAt:new Date().toISOString() };
-    saveRequests([item, ...requests]); setRequestForm({ team:"", sport:"كرة القدم", venue:"", city:"", date:"", time:"", service:"filming_analysis", notes:"" });
-    setNotice("تم تسجيل طلب التصوير محليًا. راجع حقوق التصوير وموافقة الفريق قبل تكليف المصور."); setTab("requests");
+  useEffect(()=>{load();},[isOwner]);
+  async function addPhotographer(e){
+    e.preventDefault();if(!isOwner||busy)return;
+    setBusy(true);
+    const payload={full_name:photographerForm.full_name.trim(),contact_phone:photographerForm.contact_phone.trim(),city:photographerForm.city.trim(),work_areas:photographerForm.work_areas.trim()||null,equipment:photographerForm.equipment.trim()||null,experience:photographerForm.experience.trim()||null,status:"pending"};
+    const {error}=await supabase.from("platform_photographers").insert(payload);
+    setBusy(false);
+    if(error){setNotice("تعذر حفظ المصور: "+error.message);return;}
+    setPhotographerForm({full_name:"",contact_phone:"",city:"",work_areas:"",equipment:"",experience:""});
+    setNotice("تم حفظ المصور في قاعدة البيانات بانتظار مراجعة الإدارة.");setTab("directory");await load();
   }
-  function updateRequest(id, patch) { saveRequests(requests.map(x=>x.id===id?{...x,...patch,updatedAt:new Date().toISOString()}:x)); }
-  function updatePhotographer(id, patch) { savePhotographers(photographers.map(x=>x.id===id?{...x,...patch}:x)); }
-  function selectDeliveryFiles(requestId, event) {
-    const files = Array.from(event.target.files || []).filter(file => file.type.startsWith("video/"));
-    event.target.value = "";
-    if (!files.length) { setNotice("اختر ملف فيديو صالحًا."); return; }
-    setDeliveryFiles(old => ({...old, [requestId]: files.map(f => ({name:f.name,size:f.size,lastModified:f.lastModified}))}));
-    setNotice("تم اختيار ملفات الفيديو محليًا للمعاينة فقط. لم يتم رفعها أو تسليمها إلى الإدارة.");
+  async function addRequest(e){
+    e.preventDefault();if(!isOwner||busy)return;
+    if(!requestForm.consent){setNotice("أكد مراجعة موافقات التصوير وحقوق استخدام الفيديو قبل تسجيل الطلب.");return;}
+    setBusy(true);
+    const payload={team_name:requestForm.team_name.trim(),sport:"كرة القدم",venue:requestForm.venue.trim(),city:requestForm.city.trim(),match_date:requestForm.match_date,match_time:requestForm.match_time||null,service:requestForm.service,notes:requestForm.notes.trim()||null,status:"new"};
+    const {error}=await supabase.from("platform_photo_requests").insert(payload);
+    setBusy(false);
+    if(error){setNotice("تعذر تسجيل طلب التصوير: "+error.message);return;}
+    setRequestForm({team_name:"",sport:"كرة القدم",venue:"",city:"",match_date:"",match_time:"",service:"filming_analysis",notes:"",consent:false});
+    setNotice("تم تسجيل طلب التصوير في قاعدة البيانات.");setTab("requests");await load();
   }
-  function markDeliveryPrepared(requestId) {
-    const files = deliveryFiles[requestId] || [];
-    if (!files.length) { setNotice("اختر فيديو واحدًا على الأقل قبل تجهيز التسليم."); return; }
-    updateRequest(requestId, { deliveryFiles: files, deliveryStatus:"local_prepared", photographerStatus:"filming_complete", deliveredAt:new Date().toISOString() });
-    setNotice("تم تسجيل بيانات تسليم محلية على هذا الجهاز فقط. الإدارة لم تستلم ملفات الفيديو فعليًا.");
+  async function updatePhotographer(id,patch){
+    setBusy(true);const {error}=await supabase.from("platform_photographers").update(patch).eq("id",id);setBusy(false);
+    setNotice(error?"تعذر تحديث حالة المصور: "+error.message:"تم تحديث حالة المصور.");if(!error)await load();
   }
-  const statusLabel = { pending:"بانتظار المراجعة", approved:"مصور معتمد", paused:"موقوف مؤقتًا" };
-  const requestStatus = { new:"طلب جديد", review:"قيد المراجعة", assigned:"تم ترشيح مصور", confirmed:"تم تأكيد التكليف", filming:"جاري التصوير", delivered:"تم تسليم الفيديو", cancelled:"ملغي" };
-  const approvedPhotographers = photographers.filter(x=>x.status==="approved");
-  return <div className="photographers-page">
-    <div className="page-heading"><div><div className="eyebrow">LIORVEN PHOTOGRAPHERS NETWORK</div><h1>شبكة المصورين الرياضيين</h1><p>إدارة المصورين، استقبال طلبات تصوير المباريات، ثم تحويل الفيديوهات إلى خدمات تحليل الأداء وفيديوهات اللاعبين.</p></div><span className="local-tag">إدارة المدير</span></div>
-    <section className="photo-network-stats">
-      <div className="panel"><Camera/><b>{photographers.length}</b><small>مصور مسجل</small></div>
-      <div className="panel"><ShieldCheck/><b>{approvedPhotographers.length}</b><small>مصور معتمد</small></div>
-      <div className="panel"><CalendarCheck/><b>{requests.length}</b><small>طلب تصوير</small></div>
-    </section>
-    <div className="photo-tabs"><button className={tab==="requests"?"active":""} onClick={()=>setTab("requests")}>طلبات التصوير</button><button className={tab==="directory"?"active":""} onClick={()=>setTab("directory")}>دليل المصورين</button><button className={tab==="add"?"active":""} onClick={()=>setTab("add")}>إضافة مصور</button><button className={tab==="newrequest"?"active":""} onClick={()=>setTab("newrequest")}>طلب تصوير جديد</button><button className={tab==="photographer"?"active":""} onClick={()=>setTab("photographer")}>بوابة المصور</button></div>
-    {tab==="add" && <form className="panel photo-form" onSubmit={addPhotographer}><div className="panel-head"><div><h2>تسجيل مصور</h2><p>المصور لا يصبح معتمدًا إلا بعد مراجعة الإدارة.</p></div><Camera/></div><div className="photo-form-grid">
-      <label>اسم المصور<input value={photographerForm.name} onChange={e=>setPhotographerForm({...photographerForm,name:e.target.value})} placeholder="الاسم بالكامل"/></label>
-      <label>رقم التواصل<input value={photographerForm.phone} onChange={e=>setPhotographerForm({...photographerForm,phone:e.target.value})} placeholder="رقم الهاتف"/></label>
-      <label>المحافظة<input value={photographerForm.city} onChange={e=>setPhotographerForm({...photographerForm,city:e.target.value})} placeholder="مثال: الإسكندرية"/></label>
-      <label>مناطق العمل<input value={photographerForm.areas} onChange={e=>setPhotographerForm({...photographerForm,areas:e.target.value})} placeholder="الأحياء أو المحافظات"/></label>
-      <label>المعدات والكاميرات<input value={photographerForm.equipment} onChange={e=>setPhotographerForm({...photographerForm,equipment:e.target.value})} placeholder="نوع الكاميرا والعدسات"/></label>
-      <label>الخبرة<input value={photographerForm.experience} onChange={e=>setPhotographerForm({...photographerForm,experience:e.target.value})} placeholder="سنوات الخبرة / نماذج أعمال"/></label>
-    </div><button className="btn primary" type="submit"><Plus size={16}/> حفظ المصور للمراجعة</button></form>}
-    {tab==="newrequest" && <form className="panel photo-form" onSubmit={addRequest}><div className="panel-head"><div><h2>طلب تصوير مباراة</h2><p>يسجل الطلب ثم تختار الإدارة مصورًا مناسبًا حسب المنطقة والتوافر.</p></div><CalendarCheck/></div><div className="photo-form-grid">
-      <label>اسم الفريق / الأكاديمية<input value={requestForm.team} onChange={e=>setRequestForm({...requestForm,team:e.target.value})} placeholder="اسم الفريق"/></label>
-      <label>اللعبة<select value={requestForm.sport} onChange={e=>setRequestForm({...requestForm,sport:e.target.value})}><option>كرة القدم</option><option>كرة السلة</option><option>كرة اليد</option><option>الكرة الطائرة</option><option>أخرى</option></select></label>
-      <label>المحافظة<input value={requestForm.city} onChange={e=>setRequestForm({...requestForm,city:e.target.value})} placeholder="المحافظة"/></label>
-      <label>الملعب / العنوان<input value={requestForm.venue} onChange={e=>setRequestForm({...requestForm,venue:e.target.value})} placeholder="اسم الملعب والعنوان"/></label>
-      <label>تاريخ المباراة<input type="date" value={requestForm.date} onChange={e=>setRequestForm({...requestForm,date:e.target.value})}/></label>
-      <label>موعد المباراة<input type="time" value={requestForm.time} onChange={e=>setRequestForm({...requestForm,time:e.target.value})}/></label>
-      <label>الخدمة المطلوبة<select value={requestForm.service} onChange={e=>setRequestForm({...requestForm,service:e.target.value})}><option value="filming">تصوير المباراة كاملة</option><option value="filming_analysis">تصوير وتحليل أداء</option><option value="player_reels">تصوير وفيديوهات للاعبين CD/DVD</option><option value="all">الباقة الكاملة: تصوير وتحليل وفيديوهات</option></select></label>
-      <label className="photo-wide">ملاحظات<textarea rows="2" value={requestForm.notes} onChange={e=>setRequestForm({...requestForm,notes:e.target.value})} placeholder="عدد الكاميرات، مدة المباراة، متطلبات خاصة..."/></label>
-    </div><div className="photo-consent-note"><ShieldCheck size={17}/> قبل تأكيد التكليف يجب التحقق من موافقة الفريق على التصوير وحقوق استخدام التسجيل، وموافقات اللاعبين وأولياء الأمور عند الحاجة.</div><button className="btn primary" type="submit"><Plus size={16}/> تسجيل طلب التصوير</button></form>}
-    {tab==="directory" && <section className="panel"><div className="panel-head"><div><h2>دليل المصورين</h2><p>اعتماد المصور وتحديد حالته يتمان من الإدارة.</p></div><Users/></div>{photographers.length===0?<div className="empty-state">لا يوجد مصورون مسجلون بعد. أضف أول مصور إلى الشبكة.</div>:<div className="photographer-cards">{photographers.map(p=><article className="photographer-card" key={p.id}><div className="photographer-avatar"><Camera/></div><div className="photographer-details"><b>{p.name}</b><small><MapPin size={12}/> {p.city} {p.areas?`· ${p.areas}`:""}</small><small>التواصل: {p.phone}</small><small>المعدات: {p.equipment||"لم تحدد"} · الخبرة: {p.experience||"لم تحدد"}</small><small>مصور ضمن شبكة المتعاونين</small></div><div className="photographer-controls"><span className={`photo-approval ${p.status}`}>{statusLabel[p.status]}</span><select aria-label="حالة اعتماد المصور" value={p.status} onChange={e=>updatePhotographer(p.id,{status:e.target.value})}><option value="pending">بانتظار المراجعة</option><option value="approved">اعتماد المصور</option><option value="paused">إيقاف مؤقت</option></select></div></article>)}</div>}</section>}
-    {tab==="requests" && <section className="panel"><div className="panel-head"><div><h2>طلبات تصوير المباريات</h2><p>تعيين المصور ومتابعة التصوير وتسليم المواد.</p></div><Video/></div>{requests.length===0?<div className="empty-state">لا توجد طلبات تصوير حتى الآن. يمكنك إنشاء طلب تجريبي لمباراة.</div>:<div className="photo-request-list">{requests.map(r=><article className="photo-request" key={r.id}><div className="photo-request-top"><div><b>{r.team}</b><small>{r.sport} · {r.city} · {r.venue}</small><small>{r.date}{r.time?` · ${r.time}`:""} · {r.id}</small></div><span className="photo-request-status">{requestStatus[r.status]||r.status}</span></div><p>{({filming:"تصوير المباراة كاملة",filming_analysis:"تصوير وتحليل أداء",player_reels:"تصوير وفيديوهات للاعبين CD/DVD",all:"الباقة الكاملة"})[r.service]||r.service}</p><div className="photo-request-controls"><label>المصور<select value={r.assignedPhotographer||""} onChange={e=>updateRequest(r.id,{assignedPhotographer:e.target.value,status:e.target.value?"assigned":"review"})}><option value="">لم يتم التعيين</option>{approvedPhotographers.filter(p=>!p.city||p.city.trim()===r.city.trim()).map(p=><option key={p.id} value={p.id}>{p.name} · {p.city}</option>)}{approvedPhotographers.filter(p=>p.city?.trim()!==r.city.trim()).map(p=><option key={p.id} value={p.id}>{p.name} · {p.city}</option>)}</select></label><label>حالة الطلب<select value={r.status} onChange={e=>updateRequest(r.id,{status:e.target.value})}>{Object.entries(requestStatus).map(([v,l])=><option value={v} key={v}>{l}</option>)}</select></label></div>{r.assignedPhotographer && <small>المصور المكلف: {photographers.find(p=>p.id===r.assignedPhotographer)?.name||"غير متاح"}</small>}</article>)}</div>}</section>}
-    {tab==="photographer" && <section className="panel photographer-portal">
-      <div className="panel-head"><div><h2>بوابة المصور — تكليفاتي</h2><p>واجهة تشغيل تجريبية للمصور لمتابعة التكليفات وتحديث حالة التصوير.</p></div><Camera/></div>
-      <div className="photo-form-grid"><label>اختيار حساب المصور التجريبي<select value={activePhotographerId} onChange={e=>setActivePhotographerId(e.target.value)}><option value="">اختر مصورًا</option>{approvedPhotographers.map(p=><option key={p.id} value={p.id}>{p.name} · {p.city}</option>)}</select></label></div>
-      {!activePhotographerId ? <div className="empty-state">اختر مصورًا معتمدًا لعرض التكليفات المرتبطة به. هذه ليست شاشة دخول أو تحقق هوية حقيقيًا.</div> :
-      <div className="photo-request-list">{requests.filter(r=>r.assignedPhotographer===activePhotographerId).length===0 ? <div className="empty-state">لا توجد تكليفات مسندة لهذا المصور حاليًا.</div> : requests.filter(r=>r.assignedPhotographer===activePhotographerId).map(r=><article className="photo-request photographer-assignment" key={r.id}>
-        <div className="photo-request-top"><div><b>{r.team}</b><small>{r.sport} · {r.city} · {r.venue}</small><small>{r.date}{r.time?` · ${r.time}`:""} · {r.id}</small></div><span className="photo-request-status">{r.photographerResponse==="declined"?"اعتذر عن التكليف":r.photographerResponse==="accepted"?"قبل التكليف":"بانتظار رد المصور"}</span></div>
-        <p>{({filming:"تصوير المباراة كاملة",filming_analysis:"تصوير وتحليل أداء",player_reels:"تصوير وفيديوهات للاعبين CD/DVD",all:"الباقة الكاملة"})[r.service]||r.service}</p>
-        {r.notes && <small>ملاحظات الإدارة: {r.notes}</small>}
-        <div className="photo-request-controls"><label>حالة التنفيذ<select value={r.photographerStatus||"assigned"} onChange={e=>updateAssignment(r.id,{photographerStatus:e.target.value})}><option value="assigned">تم استلام التكليف</option><option value="on_the_way">في الطريق</option><option value="arrived">وصلت إلى الملعب</option><option value="filming">جاري التصوير</option><option value="filming_complete">اكتمل التصوير</option></select></label></div>
-        <div className="document-actions"><button className="btn secondary" onClick={()=>updateAssignment(r.id,{photographerResponse:"accepted",status:"confirmed"})}>قبول التكليف</button><button className="btn secondary" onClick={()=>updateAssignment(r.id,{photographerResponse:"declined",status:"review"})}>الاعتذار عن التكليف</button></div>
-        <div className="photo-form-grid"><label className="photo-wide">اختيار فيديوهات للتسليم الخاص (محلي فقط)<input type="file" accept="video/*,.mp4,.mov,.m4v,.webm" multiple onChange={e=>selectDeliveryFiles(r.id,e)}/></label></div>
-        {(deliveryFiles[r.id]||[]).length>0 && <small>ملفات مختارة: {deliveryFiles[r.id].map(f=>f.name).join(" · ")}</small>}
-        {r.deliveryFiles?.length>0 && <p className="photo-consent-note">بيانات ملفات مسجلة محليًا: {r.deliveryFiles.map(f=>f.name).join(" · ")} — لم تصل الملفات إلى جهاز المدير.</p>}
-        <button className="btn primary" onClick={()=>markDeliveryPrepared(r.id)}>تجهيز بيانات التسليم للمدير</button>
-      </article>)}</div>}
-      <div className="photo-consent-note"><ShieldCheck size={17}/> لا ترفع فيديوهات تحتوي على لاعبين إلا بعد التأكد من حقوق التصوير وموافقات الفريق واللاعبين وأولياء الأمور عند الحاجة. لا تنشر أو تعِد استخدام أي تسجيل.</div>
-    </section>}
-    {tab==="requests" && requests.some(r=>r.deliveryFiles?.length) && <section className="panel"><h2>متابعة التسليمات للمراجعة الإدارية</h2>{requests.filter(r=>r.deliveryFiles?.length).map(r=><article className="photo-request" key={`delivery-${r.id}`}><b>{r.team}</b><p>{r.deliveryFiles.map(f=>f.name).join(" · ")}</p><small>المصور: {photographers.find(p=>p.id===r.assignedPhotographer)?.name||"غير محدد"} · حالة التسليم: بيانات محلية مجهزة — لم يتم استلام الملفات</small><label>مراجعة المدير<select value={r.adminDeliveryReview||"pending"} onChange={e=>updateRequest(r.id,{adminDeliveryReview:e.target.value})}><option value="pending">بانتظار المراجعة</option><option value="accepted">تمت مراجعة البيانات</option><option value="rejected">مرفوض — اطلب إعادة التسليم</option></select></label></article>)}</section>}
-    {notice && <p className="photo-network-notice" role="status">{notice}</p>}
-    <section className="panel photo-network-rules"><h2>سياسة العمل وحماية الحقوق</h2><ul><li>لا يُعتمد المصور تلقائيًا؛ الإدارة تراجع بياناته وأعماله قبل اعتماده.</li><li>لا يحق للمصور نشر الفيديوهات أو إعادة استخدامها دون إذن مكتوب وصلاحية واضحة.</li><li>يجب توثيق موافقة الفريق وحقوق التصوير وموافقات اللاعبين والقاصرين.</li><li>يتم تسليم الفيديوهات إلى الإدارة عبر قناة خاصة، ثم تُحدد صلاحيات التحليل وإنتاج فيديو كل لاعب.</li><li>الأسعار والعمولات غير محددة حاليًا، ولا توجد حجوزات أو مدفوعات فعلية في هذه النسخة.</li></ul></section>
+  async function updateRequest(id,patch){
+    setBusy(true);const {error}=await supabase.from("platform_photo_requests").update(patch).eq("id",id);setBusy(false);
+    setNotice(error?"تعذر تحديث طلب التصوير: "+error.message:"تم تحديث طلب التصوير.");if(!error)await load();
+  }
+  async function uploadDelivery(requestId,event){
+    const files=Array.from(event.target.files||[]);event.target.value="";
+    if(!files.length)return;
+    const invalid=files.find(file=>!file.type.startsWith("video/")||!["video/mp4","video/webm","video/quicktime"].includes(file.type));
+    if(invalid){setNotice("الصيغ المسموحة حاليًا MP4 وWebM وMOV.");return;}
+    if(files.some(file=>file.size>500*1024*1024)){setNotice("حجم الملف الواحد يتجاوز الحد التشغيلي المؤقت 500 ميجابايت.");return;}
+    setUploadingRequest(requestId);setNotice("");
+    const existing=requests.find(x=>x.id===requestId)?.delivery_files||[];
+    const uploaded=[];
+    for(const file of files){
+      const safeName=file.name.normalize("NFKC").replace(/[^\\p{L}\\p{N}._-]+/gu,"_").slice(-100);
+      const path=`photographers/${requestId}/${Date.now()}-${safeName}`;
+      const {error}=await supabase.storage.from("liorven-media").upload(path,file,{contentType:file.type,upsert:false});
+      if(error){setNotice("تعذر رفع الملف "+file.name+": "+error.message);setUploadingRequest("");return;}
+      uploaded.push({path,name:file.name,size:file.size,content_type:file.type,uploaded_at:new Date().toISOString()});
+    }
+    const {error}=await supabase.from("platform_photo_requests").update({delivery_files:[...existing,...uploaded],delivery_status:"uploaded",status:"delivered",delivered_at:new Date().toISOString()}).eq("id",requestId);
+    setUploadingRequest("");
+    setNotice(error?"تم رفع الملفات لكن تعذر تحديث سجل التسليم: "+error.message:"تم رفع الفيديوهات فعليًا إلى التخزين الخاص وتسجيل التسليم.");
+    if(!error)await load();
+  }
+  async function openDeliveryFile(file){
+    const {data,error}=await supabase.storage.from("liorven-media").createSignedUrl(file.path,300);
+    if(error){setNotice("تعذر فتح الفيديو: "+error.message);return;}
+    window.open(data.signedUrl,"_blank","noopener,noreferrer");
+  }
+  const statusLabel={pending:"بانتظار المراجعة",approved:"مصور معتمد",paused:"موقوف مؤقتًا"};
+  const requestStatus={new:"طلب جديد",review:"قيد المراجعة",assigned:"تم ترشيح مصور",confirmed:"تم تأكيد التكليف",filming:"جاري التصوير",delivered:"تم تسليم الفيديو",cancelled:"ملغي"};
+  const serviceLabel={filming:"تصوير المباراة كاملة",filming_analysis:"تصوير وتحليل أداء",player_reels:"فيديوهات للاعبين",all:"تصوير وتحليل وفيديوهات"};
+  const approved=photographers.filter(x=>x.status==="approved");
+  if(!isOwner)return <div className="panel"><h2>شبكة المصورين الرياضيين</h2><p>خدمات التصوير تُدار مركزيًا بعد مراجعة المصورين وموافقات التصوير وحقوق استخدام الفيديو.</p></div>;
+  return <div className="photographers-page" dir="rtl">
+    <div className="page-heading"><div><div className="eyebrow">LIORVEN PHOTOGRAPHERS NETWORK</div><h1>شبكة المصورين الرياضيين</h1><p>إدارة ملفات المصورين وطلبات التصوير ورفع الفيديوهات إلى مساحة تخزين خاصة.</p></div><button className="btn secondary" onClick={load} disabled={loading||busy}><RefreshCw size={16}/>تحديث</button></div>
+    <section className="photo-network-stats"><div className="panel"><Camera/><b>{photographers.length}</b><small>مصور مسجل</small></div><div className="panel"><ShieldCheck/><b>{approved.length}</b><small>مصور معتمد</small></div><div className="panel"><CalendarCheck/><b>{requests.length}</b><small>طلب تصوير</small></div></section>
+    <div className="photo-tabs"><button className={tab==="requests"?"active":""} onClick={()=>setTab("requests")}>طلبات التصوير</button><button className={tab==="directory"?"active":""} onClick={()=>setTab("directory")}>دليل المصورين</button><button className={tab==="add"?"active":""} onClick={()=>setTab("add")}>إضافة مصور</button><button className={tab==="newrequest"?"active":""} onClick={()=>setTab("newrequest")}>طلب تصوير جديد</button></div>
+    {notice&&<p className="photo-network-notice" role="status">{notice}</p>}
+    {loading?<section className="panel empty-state">جارٍ تحميل بيانات الشبكة...</section>:null}
+    {tab==="add"&&<form className="panel photo-form" onSubmit={addPhotographer}><div className="panel-head"><div><h2>تسجيل مصور</h2><p>يبدأ كل مصور بانتظار المراجعة ولا يُعتمد تلقائيًا.</p></div><Camera/></div><div className="photo-form-grid">
+      <label>اسم المصور *<input required maxLength="120" value={photographerForm.full_name} onChange={e=>setPhotographerForm({...photographerForm,full_name:e.target.value})}/></label>
+      <label>رقم التواصل *<input required maxLength="40" value={photographerForm.contact_phone} onChange={e=>setPhotographerForm({...photographerForm,contact_phone:e.target.value})}/></label>
+      <label>المحافظة *<input required maxLength="100" value={photographerForm.city} onChange={e=>setPhotographerForm({...photographerForm,city:e.target.value})}/></label>
+      <label>مناطق العمل<input maxLength="300" value={photographerForm.work_areas} onChange={e=>setPhotographerForm({...photographerForm,work_areas:e.target.value})}/></label>
+      <label>المعدات والكاميرات<input maxLength="500" value={photographerForm.equipment} onChange={e=>setPhotographerForm({...photographerForm,equipment:e.target.value})}/></label>
+      <label>الخبرة<input maxLength="300" value={photographerForm.experience} onChange={e=>setPhotographerForm({...photographerForm,experience:e.target.value})}/></label>
+    </div><button className="btn primary" disabled={busy}>حفظ المصور للمراجعة</button></form>}
+    {tab==="newrequest"&&<form className="panel photo-form" onSubmit={addRequest}><div className="panel-head"><div><h2>طلب تصوير مباراة</h2><p>لا يُسند الطلب إلا إلى مصور معتمد.</p></div><CalendarCheck/></div><div className="photo-form-grid">
+      <label>اسم الفريق / الأكاديمية *<input required maxLength="160" value={requestForm.team_name} onChange={e=>setRequestForm({...requestForm,team_name:e.target.value})}/></label>
+      <label>اللعبة<input value="كرة القدم" readOnly/></label>
+      <label>المحافظة *<input required maxLength="100" value={requestForm.city} onChange={e=>setRequestForm({...requestForm,city:e.target.value})}/></label>
+      <label>الملعب / العنوان *<input required maxLength="200" value={requestForm.venue} onChange={e=>setRequestForm({...requestForm,venue:e.target.value})}/></label>
+      <label>تاريخ المباراة *<input type="date" required value={requestForm.match_date} onChange={e=>setRequestForm({...requestForm,match_date:e.target.value})}/></label>
+      <label>موعد المباراة<input type="time" value={requestForm.match_time} onChange={e=>setRequestForm({...requestForm,match_time:e.target.value})}/></label>
+      <label>الخدمة المطلوبة<select value={requestForm.service} onChange={e=>setRequestForm({...requestForm,service:e.target.value})}><option value="filming">تصوير المباراة كاملة</option><option value="filming_analysis">تصوير وتحليل أداء</option><option value="player_reels">فيديوهات للاعبين</option><option value="all">تصوير وتحليل وفيديوهات</option></select></label>
+      <label className="photo-wide">ملاحظات<textarea rows="2" maxLength="1500" value={requestForm.notes} onChange={e=>setRequestForm({...requestForm,notes:e.target.value})}/></label>
+    </div><label className="check-row"><input type="checkbox" checked={requestForm.consent} onChange={e=>setRequestForm({...requestForm,consent:e.target.checked})}/> أؤكد مراجعة موافقات الفريق واللاعبين وأولياء الأمور عند الحاجة وحقوق التصوير واستخدام التسجيل.</label><button className="btn primary" disabled={busy}>تسجيل طلب التصوير</button></form>}
+    {tab==="directory"&&<section className="panel"><div className="panel-head"><div><h2>دليل المصورين</h2><p>البيانات الإدارية لا تظهر خارج إدارة المنصة.</p></div><Users/></div>{photographers.length===0?<div className="empty-state">لا يوجد مصورون مسجلون.</div>:<div className="photographer-cards">{photographers.map(p=><article className="photographer-card" key={p.id}><div className="photographer-avatar"><Camera/></div><div className="photographer-details"><b>{p.full_name}</b><small><MapPin size={12}/> {p.city} {p.work_areas?"· "+p.work_areas:""}</small><small>التواصل الإداري: {p.contact_phone}</small><small>المعدات: {p.equipment||"لم تحدد"} · الخبرة: {p.experience||"لم تحدد"}</small></div><div className="photographer-controls"><span className={`photo-approval ${p.status}`}>{statusLabel[p.status]}</span><select value={p.status} disabled={busy} onChange={e=>updatePhotographer(p.id,{status:e.target.value})}><option value="pending">بانتظار المراجعة</option><option value="approved">اعتماد المصور</option><option value="paused">إيقاف مؤقت</option></select></div></article>)}</div>}</section>}
+    {tab==="requests"&&<section className="panel"><div className="panel-head"><div><h2>طلبات تصوير المباريات</h2><p>التكليف والمتابعة والتسليم الفعلي للملفات.</p></div><Video/></div>{requests.length===0?<div className="empty-state">لا توجد طلبات تصوير مسجلة.</div>:<div className="photo-request-list">{requests.map(r=><article className="photo-request" key={r.id}><div className="photo-request-top"><div><b>{r.team_name}</b><small>كرة القدم · {r.city} · {r.venue}</small><small>{r.match_date}{r.match_time?" · "+r.match_time:""} · {r.id.slice(0,8)}</small></div><span className="photo-request-status">{requestStatus[r.status]||r.status}</span></div><p>{serviceLabel[r.service]||r.service}</p>{r.notes&&<small>{r.notes}</small>}<div className="photo-request-controls"><label>المصور<select value={r.assigned_photographer_id||""} disabled={busy} onChange={e=>updateRequest(r.id,{assigned_photographer_id:e.target.value||null,status:e.target.value?"assigned":"review"})}><option value="">لم يتم التعيين</option>{approved.map(p=><option key={p.id} value={p.id}>{p.full_name} · {p.city}</option>)}</select></label><label>حالة الطلب<select value={r.status} disabled={busy} onChange={e=>updateRequest(r.id,{status:e.target.value})}>{Object.entries(requestStatus).map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label></div><small>المصور المكلف: {photographers.find(p=>p.id===r.assigned_photographer_id)?.full_name||"لم يتم التعيين"}</small><div className="photo-form-grid"><label className="photo-wide">رفع فيديوهات التسليم إلى التخزين الخاص<input type="file" accept="video/mp4,video/webm,video/quicktime" multiple disabled={uploadingRequest===r.id} onChange={e=>uploadDelivery(r.id,e)}/></label></div>{uploadingRequest===r.id&&<p>جارٍ رفع الفيديوهات...</p>}{(r.delivery_files||[]).map((file,i)=><div className="document-actions" key={file.path}><span>{file.name} · {(file.size/1048576).toFixed(1)} MB</span><button className="btn secondary small" onClick={()=>openDeliveryFile(file)}>فتح الملف الخاص</button></div>)}<label>مراجعة المدير<select value={r.admin_delivery_review||"pending"} disabled={busy} onChange={e=>updateRequest(r.id,{admin_delivery_review:e.target.value})}><option value="pending">بانتظار المراجعة</option><option value="accepted">تمت المراجعة</option><option value="rejected">مرفوض — طلب إعادة التسليم</option></select></label></article>)}</div>}</section>}
+    <section className="panel photo-network-rules"><h2>سياسة العمل وحماية الحقوق</h2><ul><li>لا يُعتمد المصور تلقائيًا؛ الإدارة تراجع بياناته قبل الاعتماد.</li><li>لا يجوز نشر الفيديوهات أو إعادة استخدامها دون إذن مكتوب وصلاحية واضحة.</li><li>يجب توثيق موافقات الفريق واللاعبين والقاصرين عند الحاجة.</li><li>الفيديوهات المرفوعة تحفظ في مساحة خاصة ولا تُنشر تلقائيًا.</li><li>تحليل الفيديو وإنتاج المقاطع النهائية لا يتم تلقائيًا حتى توصيل خدمة التحليل والمونتاج.</li></ul></section>
   </div>;
 }
-
 function HighlightReels({ players }) {
   const [selectedPlayer, setSelectedPlayer] = useState(String(players[0]?.id || ""));
   const [taskType, setTaskType] = useState("performance");
