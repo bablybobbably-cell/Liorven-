@@ -1239,6 +1239,17 @@ function SupportPromotionCenter({user,isOwner=false}) {
 function DoctorsNetwork({isOwner=false}) {
   const [directory,setDirectory]=useState([]);
   const [managed,setManaged]=useState([]);
+  const [players,setPlayers]=useState([]);
+  const [delegatedDoctors,setDelegatedDoctors]=useState([]);
+  const [inquiries,setInquiries]=useState([]);
+  const [assigned,setAssigned]=useState([]);
+  const [drafts,setDrafts]=useState({});
+  const [playerId,setPlayerId]=useState("");
+  const [professionalId,setProfessionalId]=useState("");
+  const [subject,setSubject]=useState("");
+  const [message,setMessage]=useState("");
+  const [consent,setConsent]=useState(false);
+  const [guardianConsent,setGuardianConsent]=useState(false);
   const [loading,setLoading]=useState(true);
   const [busy,setBusy]=useState(false);
   const [notice,setNotice]=useState("");
@@ -1247,9 +1258,21 @@ function DoctorsNetwork({isOwner=false}) {
   async function load(){
     if(!supabase){setNotice("يلزم تسجيل الدخول والاتصال الآمن لعرض دليل الأطباء.");setLoading(false);return;}
     setLoading(true);
-    const publicResult=await supabase.rpc("get_public_medical_professionals");
+    const [publicResult,playersResult,delegatedResult,inquiriesResult,assignedResult]=await Promise.all([
+      supabase.rpc("get_public_medical_professionals"),
+      supabase.rpc("get_my_physiotherapy_players"),
+      supabase.rpc("get_delegated_medical_professionals"),
+      supabase.rpc("get_my_medical_inquiries"),
+      supabase.rpc("get_my_assigned_medical_inquiries")
+    ]);
     if(publicResult.error){setNotice("تعذر تحميل دليل الأطباء: "+publicResult.error.message);setLoading(false);return;}
     setDirectory(publicResult.data||[]);
+    setPlayers(playersResult.error?[]:(playersResult.data||[]));
+    setDelegatedDoctors(delegatedResult.error?[]:(delegatedResult.data||[]));
+    setInquiries(inquiriesResult.error?[]:(inquiriesResult.data||[]));
+    setAssigned(assignedResult.error?[]:(assignedResult.data||[]));
+    if(!playerId&&playersResult.data?.length)setPlayerId(playersResult.data[0].player_id);
+    if(!professionalId&&delegatedResult.data?.length)setProfessionalId(delegatedResult.data[0].id);
     if(isOwner){
       const adminResult=await supabase.from("platform_medical_professionals").select("id,user_id,full_name,specialty,city,qualifications,license_number,experience_years,services,bio,contact_phone,contact_email,verification_status,is_published,response_delegated,created_at").order("created_at",{ascending:false}).limit(300);
       if(adminResult.error)setNotice("تعذر تحميل ملفات الإدارة: "+adminResult.error.message);
@@ -1260,27 +1283,24 @@ function DoctorsNetwork({isOwner=false}) {
   useEffect(()=>{load();},[isOwner]);
   async function addDoctor(e){
     e.preventDefault();if(!isOwner||busy)return;
-    if(!draft.full_name.trim()||!draft.specialty.trim()){setNotice("الاسم والتخصص مطلوبان.");return;}
+    if(!draft.full_name.trim()||!draft.specialty.trim()||!draft.license_number.trim()){setNotice("الاسم والتخصص ورقم الترخيص مطلوبون.");return;}
     setBusy(true);setNotice("");
     const payload={...draft,full_name:draft.full_name.trim(),specialty:draft.specialty.trim(),city:draft.city.trim()||null,qualifications:draft.qualifications.trim()||null,license_number:draft.license_number.trim()||null,experience_years:draft.experience_years===""?null:Number(draft.experience_years),services:draft.services.trim()||null,bio:draft.bio.trim()||null,contact_phone:draft.contact_phone.trim()||null,contact_email:draft.contact_email.trim()||null,verification_status:"pending",is_published:false};
     const {error}=await supabase.from("platform_medical_professionals").insert(payload);
     setBusy(false);
     if(error){setNotice("تعذر حفظ ملف الطبيب: "+error.message);return;}
     setDraft({full_name:"",specialty:"",city:"",qualifications:"",license_number:"",experience_years:"",services:"",bio:"",contact_phone:"",contact_email:""});
-    setNotice("تم حفظ الملف بانتظار مراجعة الترخيص والمؤهلات. لن يظهر في الدليل قبل الاعتماد والنشر.");
-    await load();
+    setNotice("تم حفظ الملف بانتظار مراجعة الترخيص والمؤهلات. لن يظهر في الدليل قبل الاعتماد والنشر.");await load();
   }
   async function setDoctorStatus(row,status){
     if(!isOwner)return;setBusy(true);
     const {error}=await supabase.from("platform_medical_professionals").update({verification_status:status,is_published:status==="verified"&&row.is_published}).eq("id",row.id);
-    setBusy(false);setNotice(error?"تعذر تحديث حالة الطبيب: "+error.message:"تم تحديث حالة الملف.");
-    if(!error)await load();
+    setBusy(false);setNotice(error?"تعذر تحديث حالة الطبيب: "+error.message:"تم تحديث حالة الملف.");if(!error)await load();
   }
   async function togglePublish(row){
     if(!isOwner||row.verification_status!=="verified")return;setBusy(true);
     const {error}=await supabase.from("platform_medical_professionals").update({is_published:!row.is_published}).eq("id",row.id);
-    setBusy(false);setNotice(error?"تعذر تحديث النشر: "+error.message:(!row.is_published?"تم نشر الطبيب في الدليل العام.":"تم إخفاء الطبيب من الدليل."));
-    if(!error)await load();
+    setBusy(false);setNotice(error?"تعذر تحديث النشر: "+error.message:(!row.is_published?"تم نشر الطبيب في الدليل العام.":"تم إخفاء الطبيب من الدليل."));if(!error)await load();
   }
   async function linkAccount(row){
     const email=window.prompt("اكتب البريد الإلكتروني المؤكد لحساب LIORVEN الخاص بالطبيب:");
@@ -1292,16 +1312,45 @@ function DoctorsNetwork({isOwner=false}) {
     setBusy(true);const {error}=await supabase.rpc("set_medical_professional_response_delegation",{p_profile_id:row.id,p_enabled:!row.response_delegated});setBusy(false);
     setNotice(error?"تعذر تغيير صلاحية الرد: "+error.message:(!row.response_delegated?"تم تفويض الطبيب للرد ضمن الحد المعتمد.":"تم إلغاء تفويض الرد."));if(!error)await load();
   }
+  async function submitInquiry(e){
+    e.preventDefault();
+    if(!playerId||!professionalId){setNotice("اختر ملف اللاعب والطبيب المفوض.");return;}
+    if(!consent){setNotice("أكد موافقتك على إرسال الاستفسار الخاص إلى الطبيب المختار.");return;}
+    const selected=players.find(p=>p.player_id===playerId);
+    if(selected?.is_minor&&!guardianConsent){setNotice("يلزم تأكيد موافقة ولي الأمر للقاصر.");return;}
+    setBusy(true);const {error}=await supabase.rpc("submit_medical_inquiry",{p_player_id:playerId,p_professional_id:professionalId,p_subject:subject.trim(),p_message:message.trim(),p_guardian_consent:guardianConsent});setBusy(false);
+    if(error){setNotice("تعذر إرسال الاستفسار: "+error.message);return;}
+    setSubject("");setMessage("");setConsent(false);setGuardianConsent(false);setNotice("تم إرسال الاستفسار بسرية إلى الطبيب الذي اخترته.");await load();
+  }
+  async function respondToInquiry(id){
+    const response=(drafts[id]||"").trim();if(response.length<10){setNotice("اكتب ردًا مهنيًا لا يقل عن 10 أحرف.");return;}
+    setBusy(true);const {error}=await supabase.rpc("respond_to_medical_inquiry",{p_inquiry_id:id,p_response:response});setBusy(false);
+    setNotice(error?"تعذر إرسال الرد: "+error.message:"تم إرسال الرد الطبي.");if(!error){setDrafts(x=>({...x,[id]:""}));await load();}
+  }
   const filtered=directory.filter(x=>`${x.full_name} ${x.specialty} ${x.city||""}`.toLowerCase().includes(search.toLowerCase()));
   const statusLabel={pending:"بانتظار التحقق",verified:"تم التحقق",suspended:"موقوف"};
   return <div className="physio-page" dir="rtl">
-    <div className="page-heading"><div><div className="eyebrow">LIORVEN MEDICAL NETWORK</div><h1>شبكة الأطباء</h1><p>دليل الأطباء والمهنيين الطبيين المعتمدين لدى LIORVEN.</p></div><button className="btn secondary" onClick={load} disabled={loading||busy}><RefreshCw size={16}/>تحديث</button></div>
-    <div className="physio-notice"><ShieldCheck size={19}/><div><b>اعتماد مهني قبل الظهور</b><p>لا يظهر أي طبيب في الدليل العام إلا بعد مراجعة المؤهلات والترخيص واعتماد الملف ونشره. بيانات الاتصال والترخيص التفصيلية خاصة بإدارة المنصة.</p></div></div>
+    <div className="page-heading"><div><div className="eyebrow">LIORVEN MEDICAL NETWORK</div><h1>شبكة الأطباء</h1><p>دليل الأطباء والمهنيين الطبيين المعتمدين والاستفسارات الخاصة.</p></div><button className="btn secondary" onClick={load} disabled={loading||busy}><RefreshCw size={16}/>تحديث</button></div>
+    <div className="physio-notice"><ShieldCheck size={19}/><div><b>اعتماد مهني وخصوصية طبية</b><p>لا يظهر أي طبيب في الدليل العام إلا بعد مراجعة الترخيص والمؤهلات واعتماد الملف ونشره. بيانات الاتصال والترخيص التفصيلية خاصة بإدارة المنصة، والاستفسار الخاص لا يصل إلا للطبيب الذي تختاره.</p></div></div>
     {notice&&<div className="notice" role="status">{notice}</div>}
     <section className="panel"><div className="panel-head"><div><h2>دليل الأطباء المعتمدين</h2><p>تظهر البيانات المهنية العامة فقط؛ لا تظهر أرقام الهواتف أو البريد أو أرقام التراخيص.</p></div><Stethoscope/></div>
       <input className="physio-search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="ابحث باسم الطبيب أو التخصص أو المحافظة"/>
       {loading?<div className="empty-state">جارٍ تحميل دليل الأطباء...</div>:filtered.length===0?<div className="empty-state">لا توجد ملفات أطباء معتمدة ومنشورة حاليًا.</div>:<div className="physio-doctor-directory">{filtered.map(p=><article className="physio-doctor-card" key={p.id}><div><b>{p.full_name}</b><small>{p.specialty}{p.city?" · "+p.city:""}</small>{p.qualifications&&<small>المؤهلات: {p.qualifications}</small>}{p.experience_years!==null&&<small>الخبرة: {p.experience_years} سنة</small>}{p.services&&<p>{p.services}</p>}{p.bio&&<p>{p.bio}</p>}</div><span className="physio-status verified">طبيب معتمد</span></article>)}</div>}
     </section>
+    {!isOwner&&<><section className="panel"><div className="panel-head"><div><h2>إرسال استفسار طبي خاص</h2><p>اختر الطبيب بنفسك، ولن يرى الاستفسار بقية الأطباء أو اللاعبين.</p></div><LockKeyhole/></div>
+      {!players.length?<div className="empty-state">لا يوجد ملف لاعب معتمد مرتبط بحسابك أو بحساب ولي الأمر المخوّل.</div>:!delegatedDoctors.length?<div className="empty-state">لا يوجد أطباء مفوضون لاستقبال الاستفسارات حاليًا.</div>:<form className="physio-form" onSubmit={submitInquiry}><div className="physio-grid">
+        <label>ملف اللاعب<select value={playerId} onChange={e=>setPlayerId(e.target.value)}>{players.map(p=><option key={p.player_id} value={p.player_id}>{p.full_name}{p.is_minor?" — قاصر":""}</option>)}</select></label>
+        <label>الطبيب المختار<select value={professionalId} onChange={e=>setProfessionalId(e.target.value)}>{delegatedDoctors.map(p=><option key={p.id} value={p.id}>{p.full_name} — {p.specialty}{p.city?" · "+p.city:""}</option>)}</select></label>
+        <label className="full">موضوع الاستفسار<input required minLength="3" maxLength="160" value={subject} onChange={e=>setSubject(e.target.value)}/></label>
+        <label className="full">تفاصيل الاستفسار<textarea required minLength="10" maxLength="4000" rows="4" value={message} onChange={e=>setMessage(e.target.value)}/></label>
+      </div><label className="check-row"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/> أوافق على إرسال الاستفسار الخاص إلى الطبيب المختار فقط.</label>
+      {players.find(p=>p.player_id===playerId)?.is_minor&&<label className="check-row"><input type="checkbox" checked={guardianConsent} onChange={e=>setGuardianConsent(e.target.checked)}/> أؤكد بصفتي ولي الأمر موافقتي على استفسار اللاعب القاصر.</label>}
+      <button className="btn primary" disabled={busy||loading}>{busy?"جارٍ الإرسال...":"إرسال الاستفسار بسرية"}</button></form>}
+    </section>
+    {inquiries.length>0&&<section className="panel"><div className="panel-head"><div><h2>استفساراتي وردود الأطباء</h2><p>لا تظهر هذه الردود لبقية اللاعبين.</p></div><LockKeyhole/></div>{inquiries.map(q=><article className="support-inquiry" key={q.id}><b>{q.subject}</b><small>{q.status==="answered"?"تم الرد":q.status==="closed"?"مغلق":"قيد المتابعة"} · {new Date(q.created_at).toLocaleString("ar-EG")}</small>{q.response&&<p>{q.response}</p>}</article>)}</section>}
+    <section className="panel"><div className="panel-head"><div><h2>الطلبات المسندة إلى حساب الطبيب</h2><p>لا يستطيع الطبيب رؤية إلا الاستفسارات التي اختاره أصحابها وأُسندت إلى حسابه.</p></div><LockKeyhole/></div>
+      {assigned.length===0?<div className="empty-state">لا توجد استفسارات مسندة إلى حسابك.</div>:assigned.map(q=><article className="support-inquiry" key={q.id}><b>{q.subject}</b><small>{q.status==="answered"?"تم الرد":"بانتظار الرد"} · {new Date(q.created_at).toLocaleString("ar-EG")}</small><p>{q.message}</p><textarea rows="3" maxLength="5000" value={drafts[q.id]||""} onChange={e=>setDrafts(x=>({...x,[q.id]:e.target.value}))} placeholder="اكتب ردًا مهنيًا..."/><button className="btn primary small" disabled={busy} onClick={()=>respondToInquiry(q.id)}>إرسال الرد</button></article>)}
+    </section>}
     {isOwner&&<><section className="panel"><div className="panel-head"><div><h2>إدارة ملفات الأطباء</h2><p>التحقق والنشر وتفويض عدد محدود من الأطباء للرد.</p></div><ShieldCheck/></div>
       {managed.length===0?<div className="empty-state">لا توجد ملفات مسجلة بعد.</div>:managed.map(row=><article className="physio-row" key={row.id}><div><b>{row.full_name} — {row.specialty}</b><small>{[row.city,row.qualifications].filter(Boolean).join(" · ")}</small><small>الترخيص: {row.license_number||"غير مسجل"} · الحساب: {row.user_id?"مرتبط":"غير مرتبط"}</small><small>الحالة: {statusLabel[row.verification_status]||row.verification_status} · الدليل: {row.is_published?"منشور":"مخفي"} · الرد: {row.response_delegated?"مفوّض":"غير مفوّض"}</small><small>تواصل الإدارة: {row.contact_phone||"—"} · {row.contact_email||"—"}</small></div><div className="physio-row-actions"><button className="btn secondary small" disabled={busy||Boolean(row.user_id)} onClick={()=>linkAccount(row)}>{row.user_id?"الحساب مرتبط":"ربط الحساب"}</button><select value={row.verification_status} disabled={busy} onChange={e=>setDoctorStatus(row,e.target.value)}><option value="pending">بانتظار التحقق</option><option value="verified">تم التحقق</option><option value="suspended">إيقاف</option></select><button className="btn secondary small" disabled={busy||row.verification_status!=="verified"} onClick={()=>togglePublish(row)}>{row.is_published?"إخفاء من الدليل":"نشر في الدليل"}</button><button className={`btn small ${row.response_delegated?"danger":"secondary"}`} disabled={busy||(!row.response_delegated&&(row.verification_status!=="verified"||!row.is_published||!row.user_id))} onClick={()=>toggleDelegation(row)}>{row.response_delegated?"إلغاء تفويض الرد":"تفويض الرد"}</button></div></article>)}
     </section>
@@ -1317,10 +1366,8 @@ function DoctorsNetwork({isOwner=false}) {
       <label className="full">الخدمات المقدمة<input maxLength="1200" value={draft.services} onChange={e=>setDraft({...draft,services:e.target.value})}/></label>
       <label className="full">نبذة مهنية<textarea rows="3" maxLength="1800" value={draft.bio} onChange={e=>setDraft({...draft,bio:e.target.value})}/></label>
     </div><button className="btn primary" disabled={busy}>{busy?"جارٍ الحفظ...":"حفظ ملف الطبيب للمراجعة"}</button></form></>}
-    {!isOwner&&<div className="panel"><p>للاستفسارات الطبية، استخدم قنوات التواصل المعتمدة داخل حساب LIORVEN عند إتاحتها. لا تُرسل بيانات صحية حساسة عبر الدليل العام.</p></div>}
   </div>;
 }
-
 
 function PhysiotherapyPublicNetwork(){
   const [players,setPlayers]=useState([]);
