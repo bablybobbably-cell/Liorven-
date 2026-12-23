@@ -422,3 +422,7 @@
 .public-passport-footer{border-top:1px solid #e6dfd1;margin-top:24px;padding-top:18px;color:#657084;font-size:13px;line-height:1.9}
 .public-passport-powered{color:#d7c18f;font-size:12px;margin:16px 0 0;text-align:center}
 @media(max-width:520px){.public-passport-shell{padding:18px 12px}.public-passport-title{flex-direction:column}.public-passport-grid>div{padding:14px 12px}.public-passport-grid b{font-size:14px}}
+
+.passport-share{display:flex;flex-direction:column;align-items:flex-start;gap:10px}
+.passport-qr{width:180px;height:180px;object-fit:contain;background:#fff;border:8px solid #fff;border-radius:8px}
+.passport-share small{font-size:12px;color:var(--muted,#64748b)}
