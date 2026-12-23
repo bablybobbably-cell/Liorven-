@@ -376,3 +376,16 @@
   .auth-screen:has(.auth-card):not(:has(.workspace-card)) .auth-brand .brand-mark{width:48px;height:48px}
   .auth-screen:has(.auth-card):not(:has(.workspace-card)) .auth-form input{min-height:48px;font-size:16px}
 }
+
+
+/* LIORVEN club opportunities */
+.opportunity-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
+.opportunity-form-grid label{display:flex;flex-direction:column;gap:6px;color:#526075;font-size:11px;font-weight:700}
+.opportunity-form-grid input,.opportunity-form-grid select,.opportunity-form-grid textarea{width:100%;min-width:0;border:1px solid #dfe5ed;border-radius:8px;padding:10px 11px;background:#fff;color:#344054;font:inherit;font-size:12px;outline:0}
+.opportunity-form-grid input:focus,.opportunity-form-grid select:focus,.opportunity-form-grid textarea:focus{border-color:#b7954b;box-shadow:0 0 0 3px #b7954b18}
+.opportunity-form-grid textarea{resize:vertical;line-height:1.7}
+.opportunity-wide{grid-column:1/-1}
+.opportunity-actions{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
+.opportunities-page .panel{margin-bottom:15px}
+.opportunities-page .table-wrap td{vertical-align:middle}
+@media(max-width:760px){.opportunity-form-grid{grid-template-columns:1fr}.opportunity-wide{grid-column:auto}.opportunity-actions .btn{font-size:10px;padding:7px 9px}}
