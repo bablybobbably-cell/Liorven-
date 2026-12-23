@@ -34,6 +34,7 @@ begin
   return v_flags;
 end;
 $function$;
+revoke all on function private.screen_club_opportunity_text(text,text,text,jsonb) from public,anon,authenticated;
 
 create or replace function private.gate_club_opportunity_publication()
 returns trigger
