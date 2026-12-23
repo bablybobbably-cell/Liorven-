@@ -25,7 +25,8 @@ with check (
     where pr.user_id = nullif((storage.foldername(name))[3], '')::uuid
       and pr.registration_status = 'approved'
       and (
-        pr.user_id = auth.uid()
+        (pr.user_id = auth.uid()
+          and pr.date_of_birth <= (current_date - interval '18 years')::date)
         or private.guardian_has_player_permission(pr.user_id, auth.uid(), 'assist_registration')
       )
   )
@@ -104,6 +105,11 @@ begin
     and registration_status = 'approved';
   if not found then
     raise exception 'approved_player_record_required' using errcode='P0002';
+  end if;
+
+  if v_birth > (current_date - interval '18 years')::date
+     and p_player_user_id = v_uid then
+    raise exception 'guardian_must_submit_for_minor' using errcode='42501';
   end if;
 
   if not (
@@ -226,6 +232,15 @@ begin
   end if;
   if v_request.submitted_by = v_uid then
     raise exception 'submitter_cannot_review_own_request' using errcode='42501';
+  end if;
+
+  if not exists (
+    select 1 from public.organizations o
+    where o.id = v_request.organization_id
+      and o.status = 'active'
+      and o.organization_type in ('club','academy')
+  ) then
+    raise exception 'active_club_or_academy_required' using errcode='42501';
   end if;
 
   v_is_owner := private.is_platform_owner();
