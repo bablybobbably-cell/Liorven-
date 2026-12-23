@@ -140,6 +140,14 @@ begin
   -- Serialize limit changes with enable/disable operations.
   perform pg_advisory_xact_lock(714201, 2);
 
+  if (
+    select count(*)
+    from public.platform_physiotherapist_profiles
+    where response_delegated
+  ) > p_limit then
+    raise exception 'limit_below_current_delegated_count';
+  end if;
+
   update public.platform_physiotherapy_settings
      set max_delegated_responders=p_limit,
          updated_at=now()
