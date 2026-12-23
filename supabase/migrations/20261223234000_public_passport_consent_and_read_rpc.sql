@@ -46,17 +46,13 @@ begin
 
   v_minor := v_birth > (current_date - interval '18 years')::date;
   if v_minor then
-    -- A minor cannot grant or withdraw public disclosure consent on their own behalf.
-    v_allowed := v_uid <> p_player_user_id and exists (
-      select 1 from public.guardian_links gl
-      where gl.player_user_id=p_player_user_id
-        and gl.guardian_user_id=v_uid
-        and gl.status='active'
-    );
+    -- A minor may withdraw public sharing, but only an authorized guardian may enable it.
+    v_allowed := (not p_enabled and v_uid=p_player_user_id)
+      or private.guardian_has_player_permission(p_player_user_id,v_uid,'assist_registration');
   else
-    -- Once the player is an adult, only the player or a guardian with explicit adult delegation may act.
+    -- After adulthood, only the player or a guardian with explicit delegated permission may act.
     v_allowed := v_uid=p_player_user_id
-      or private.guardian_has_player_permission(p_player_user_id,v_uid,'view_progress');
+      or private.guardian_has_player_permission(p_player_user_id,v_uid,'assist_registration');
   end if;
 
   if not v_allowed then
