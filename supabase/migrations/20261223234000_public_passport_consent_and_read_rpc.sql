@@ -46,7 +46,8 @@ begin
     raise exception 'player_record_not_found' using errcode='P0002';
   end if;
 
-  v_minor := v_birth > (current_date - interval '18 years')::date;
+  -- Treat an unknown birth date as a minor for consent purposes: the player may still withdraw sharing, but cannot self-enable a public passport.
+  v_minor := coalesce(v_birth > (current_date - interval '18 years')::date, true);
   if v_minor then
     -- A minor may withdraw public sharing, but only an authorized guardian may enable it.
     v_allowed := (not p_enabled and v_uid=p_player_user_id)
