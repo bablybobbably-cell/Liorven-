@@ -290,14 +290,16 @@ begin
     raise exception 'review_message_too_long' using errcode='22023';
   end if;
 
-  select a,o.organization_id into v_application,v_organization_id
+  select a.* into v_application
   from public.opportunity_applications a
-  join public.club_opportunities o on o.id=a.opportunity_id
   where a.id=p_application_id
-  for update of a;
+  for update;
   if not found then
     raise exception 'application_not_found' using errcode='P0002';
   end if;
+  select o.organization_id into v_organization_id
+  from public.club_opportunities o
+  where o.id=v_application.opportunity_id;
   if v_application.status not in ('submitted','shortlisted','invited','trial_scheduled') then
     raise exception 'application_not_open_for_review' using errcode='55000';
   end if;
