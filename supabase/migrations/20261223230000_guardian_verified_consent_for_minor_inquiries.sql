@@ -71,7 +71,7 @@ begin
   where user_id=p_player_id and registration_status='approved';
   if not found then raise exception 'approved_player_record_required'; end if;
 
-  v_minor := v_birth > (current_date - interval '18 years')::date;
+  v_minor := coalesce(v_birth > (current_date - interval '18 years')::date, true);
   if v_minor then
     if p_player_id=auth.uid() then raise exception 'guardian_must_submit_for_minor'; end if;
     if not private.guardian_has_player_permission(p_player_id,auth.uid(),'assist_registration') then
@@ -124,7 +124,7 @@ begin
   where user_id=p_player_id and registration_status='approved';
   if not found then raise exception 'approved_player_record_required'; end if;
 
-  v_minor := v_birth > (current_date - interval '18 years')::date;
+  v_minor := coalesce(v_birth > (current_date - interval '18 years')::date, true);
   if v_minor then
     if p_player_id=auth.uid() then raise exception 'guardian_must_submit_for_minor'; end if;
     if not private.guardian_has_player_permission(p_player_id,auth.uid(),'assist_registration') then
@@ -181,7 +181,7 @@ begin
   where user_id=p_player_id and registration_status='approved';
   if not found then raise exception 'approved_player_record_required'; end if;
 
-  v_minor := v_birth > (current_date - interval '18 years')::date;
+  v_minor := coalesce(v_birth > (current_date - interval '18 years')::date, true);
   if v_minor then
     if p_player_id=auth.uid() then raise exception 'guardian_must_submit_for_minor'; end if;
     if not private.guardian_has_player_permission(p_player_id,auth.uid(),'assist_registration') then
@@ -238,7 +238,7 @@ begin
   where user_id=p_player_id and registration_status='approved';
   if not found then raise exception 'approved_player_record_required'; end if;
 
-  v_minor := v_birth > (current_date - interval '18 years')::date;
+  v_minor := coalesce(v_birth > (current_date - interval '18 years')::date, true);
   if v_minor then
     if p_player_id=auth.uid() then raise exception 'guardian_must_submit_for_minor'; end if;
     if not private.guardian_has_player_permission(p_player_id,auth.uid(),'assist_registration') then
