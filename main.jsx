@@ -3852,6 +3852,7 @@ function WorkspaceGate({ user }) {
   const [socialEligible, setSocialEligible] = useState(false);
   const [physioProfile, setPhysioProfile] = useState(null);
   const [physioPlayers, setPhysioPlayers] = useState([]);
+  const [guardianPassportPlayers, setGuardianPassportPlayers] = useState([]);
   const [supportProfiles, setSupportProfiles] = useState([]);
   const [loadingWorkspace, setLoadingWorkspace] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -3873,9 +3874,10 @@ function WorkspaceGate({ user }) {
     const rows = data || [];
     const activeMembership = rows.find(row => row.role === "platform_owner") || rows[0] || null;
     setMembership(activeMembership);
-    const [playerRows,supportRows] = await Promise.all([supabase.rpc("get_my_physiotherapy_players"),supabase.rpc("get_my_support_promotion_profiles")]);
+    const [playerRows,supportRows,guardianRows] = await Promise.all([supabase.rpc("get_my_physiotherapy_players"),supabase.rpc("get_my_support_promotion_profiles"),supabase.rpc("list_guardian_passport_players")]);
     setPhysioPlayers(!playerRows.error && Array.isArray(playerRows.data) ? playerRows.data : []);
     setSupportProfiles(!supportRows.error && Array.isArray(supportRows.data) ? supportRows.data : []);
+    setGuardianPassportPlayers(!guardianRows.error && Array.isArray(guardianRows.data) ? guardianRows.data : []);
     if (!activeMembership) {
       const physio = await supabase.from("platform_physiotherapist_profiles").select("id,full_name,specialty,verification_status,response_delegated").eq("user_id",user.id).maybeSingle();
       if (!physio.error && physio.data) setPhysioProfile(physio.data);
@@ -3912,10 +3914,11 @@ function WorkspaceGate({ user }) {
         setPlayerAccount(!player.error || user.user_metadata?.account_type === "player");
       } else setPlayerAccount(false);
       setMembership(activeMembership);
-      const [playerRows,supportRows] = await Promise.all([supabase.rpc("get_my_physiotherapy_players"),supabase.rpc("get_my_support_promotion_profiles")]);
+      const [playerRows,supportRows,guardianRows] = await Promise.all([supabase.rpc("get_my_physiotherapy_players"),supabase.rpc("get_my_support_promotion_profiles"),supabase.rpc("list_guardian_passport_players")]);
       if (!alive) return;
       setPhysioPlayers(!playerRows.error && Array.isArray(playerRows.data) ? playerRows.data : []);
       setSupportProfiles(!supportRows.error && Array.isArray(supportRows.data) ? supportRows.data : []);
+      setGuardianPassportPlayers(!guardianRows.error && Array.isArray(guardianRows.data) ? guardianRows.data : []);
       if (!activeMembership) {
         const physio = await supabase.from("platform_physiotherapist_profiles").select("id,full_name,specialty,verification_status,response_delegated").eq("user_id",user.id).maybeSingle();
         if (!alive) return;
@@ -3946,6 +3949,7 @@ function WorkspaceGate({ user }) {
 
   if (loadingWorkspace) return <div className="auth-screen" dir="rtl"><div className="auth-card"><div className="brand-mark">L</div><h1>LIORVEN</h1><p>جارٍ تحميل مساحة العمل والصلاحيات...</p></div></div>;
   if (membership?.role === "platform_owner") return <DashboardApp workspace={membership}/>;
+  if (guardianPassportPlayers.length && (membership?.role === "guardian" || !playerAccount)) return <GuardianPassportPortal user={user} players={guardianPassportPlayers}/>;
   if (!membership && playerAccount) return <PlayerSelfRegistrationStart user={user}/>;
   if (physioPlayers.length && (!membership || ["player","guardian"].includes(membership.role))) return <PlayerPhysiotherapyPortal user={user} players={physioPlayers}/>;
   if (membership) return <DashboardApp workspace={membership}/>;
@@ -3970,7 +3974,114 @@ function WorkspaceGate({ user }) {
 }
 
 
-function PlayerPhysiotherapyPortal({user,players}) {
+
+function GuardianPassportPortal({user,players}) {
+  const [playerId,setPlayerId]=useState(players[0]?.player_user_id||"");
+  const [settings,setSettings]=useState(null);
+  const [requests,setRequests]=useState([]);
+  const [affiliations,setAffiliations]=useState([]);
+  const [organizationId,setOrganizationId]=useState("");
+  const [files,setFiles]=useState([]);
+  const [loading,setLoading]=useState(false);
+  const [busy,setBusy]=useState(false);
+  const [notice,setNotice]=useState("");
+  const selected=players.find(p=>p.player_user_id===playerId)||null;
+
+  async function refresh(){
+    if(!playerId)return;
+    setLoading(true);setNotice("");
+    const [s,v,a]=await Promise.all([
+      supabase.rpc("get_player_passport_settings",{p_player_user_id:playerId}),
+      supabase.rpc("get_player_passport_verification_status",{p_player_user_id:playerId}),
+      supabase.rpc("list_guardian_passport_affiliations",{p_player_user_id:playerId})
+    ]);
+    if(s.error)setNotice("تعذر تحميل إعدادات الجواز: "+s.error.message);
+    else setSettings(Array.isArray(s.data)?(s.data[0]||null):s.data||null);
+    if(v.error)setNotice("تعذر تحميل حالة التوثيق: "+v.error.message);
+    else setRequests(v.data||[]);
+    if(a.error)setNotice("تعذر تحميل ارتباطات اللاعب: "+a.error.message);
+    else {setAffiliations(a.data||[]);if(!a.data?.some(x=>x.organization_id===organizationId))setOrganizationId(a.data?.[0]?.organization_id||"");}
+    setLoading(false);
+  }
+  useEffect(()=>{refresh();},[playerId]);
+
+  async function updateConsent(enabled){
+    setBusy(true);setNotice("");
+    const {data,error}=await supabase.rpc("set_player_public_passport_consent",{p_player_user_id:playerId,p_enabled:enabled});
+    setBusy(false);
+    if(error){setNotice("تعذر تحديث موافقة الجواز: "+error.message);return;}
+    setSettings(current=>({...current,public_passport_enabled:enabled,public_passport_slug:enabled?(data||current?.public_passport_slug):current?.public_passport_slug}));
+    setNotice(enabled?"تم تفعيل الجواز العام بموافقة ولي الأمر المسجلة.":"تم سحب موافقة النشر وإيقاف الجواز العام.");
+  }
+
+  async function submitVerified(event){
+    event.preventDefault();
+    if(!organizationId){setNotice("لا توجد جهة رياضية نشطة مرتبطة باللاعب.");return;}
+    if(files.length<1||files.length>8){setNotice("اختر من ملف واحد إلى 8 ملفات إثبات.");return;}
+    const allowed=["application/pdf","image/jpeg","image/png"];
+    for(const file of files){
+      if(file.size>10*1024*1024){setNotice("كل ملف يجب ألا يتجاوز 10 ميجابايت.");return;}
+      if(!allowed.includes(file.type)){setNotice("الصيغ المسموحة PDF أو JPG أو PNG فقط.");return;}
+    }
+    setBusy(true);setNotice("");
+    const paths=[];
+    for(const file of files){
+      const ext=file.name.split(".").pop()?.toLowerCase()||"file";
+      const path=user.id+"/passport/"+playerId+"/"+crypto.randomUUID()+"."+ext;
+      const uploaded=await supabase.storage.from("liorven-player-verification").upload(path,file,{upsert:false,contentType:file.type});
+      if(uploaded.error){
+        if(paths.length)await supabase.storage.from("liorven-player-verification").remove(paths);
+        setBusy(false);setNotice("تعذر رفع مستندات التوثيق: "+uploaded.error.message);return;
+      }
+      paths.push(path);
+    }
+    const {error}=await supabase.rpc("request_player_passport_verification",{p_player_user_id:playerId,p_organization_id:organizationId,p_evidence_paths:paths});
+    if(error){
+      await supabase.storage.from("liorven-player-verification").remove(paths);
+      setBusy(false);setNotice("تعذر إرسال طلب التوثيق: "+error.message);return;
+    }
+    setFiles([]);setBusy(false);setNotice("تم إرسال طلب LIORVEN Verified إلى الجهة المختارة.");await refresh();
+  }
+
+  const passportUrl=settings?.public_passport_slug?window.location.origin+"/passport/"+settings.public_passport_slug:"";
+  return <main className="app-shell" dir="rtl">
+    <header className="topbar"><div className="brand"><div className="brand-mark">L</div><div><b>LIORVEN</b><small>إدارة جوازات اللاعبين القُصّر</small></div></div><div className="top-actions"><button className="btn secondary small" onClick={refresh} disabled={loading}>تحديث</button><button className="btn secondary small" onClick={()=>supabase.auth.signOut()}>تسجيل الخروج</button></div></header>
+    <div className="content">
+      <div className="page-heading"><div><div className="eyebrow">GUARDIAN PASSPORT ACCESS</div><h1>جواز اللاعب</h1><p>تظهر هنا الملفات التي لديك تفويض صريح بإدارتها. يتم التحقق من الصلاحية عند كل إجراء من الخادم.</p></div></div>
+      <section className="panel">
+        <label>اختر اللاعب
+          <select value={playerId} onChange={e=>setPlayerId(e.target.value)}>
+            {players.map(p=><option key={p.player_user_id} value={p.player_user_id}>{p.display_name}</option>)}
+          </select>
+        </label>
+        {selected&&<p className="muted">الملف المحدد: {selected.display_name}</p>}
+        {loading?<p>جارٍ تحميل بيانات الجواز...</p>:settings&&<>
+          <div className="panel-head"><div><h2>الجواز العام</h2><p>لا يتم نشر أي بيانات إلا بعد تسجيل الموافقة، ويمكن سحبها في أي وقت.</p></div><span className="status-pill">{settings.public_passport_enabled?"منشور":"غير منشور"}</span></div>
+          <button className="btn primary" disabled={busy} onClick={()=>updateConsent(!settings.public_passport_enabled)}>{settings.public_passport_enabled?"سحب الموافقة وإيقاف الجواز":"الموافقة على تفعيل الجواز العام"}</button>
+          {settings.public_passport_enabled&&passportUrl&&<div className="passport-share"><a href={passportUrl} target="_blank" rel="noreferrer">فتح الجواز العام</a><img alt="QR للجواز العام" src={"https://api.qrserver.com/v1/create-qr-code/?size=180x180&data="+encodeURIComponent(passportUrl)}/></div>}
+          <div className="divider"/>
+          <h2>LIORVEN Verified</h2>
+          <p>ارفع مستندات الإثبات لإرسالها إلى النادي أو الأكاديمية المرتبطة باللاعب للمراجعة.</p>
+          <form className="auth-form" onSubmit={submitVerified}>
+            <label>النادي أو الأكاديمية
+              <select value={organizationId} onChange={e=>setOrganizationId(e.target.value)} required>
+                {affiliations.map(a=><option key={a.organization_id} value={a.organization_id}>{a.organization_name}</option>)}
+              </select>
+            </label>
+            <label>مستندات الإثبات (PDF / JPG / PNG، حتى 8 ملفات، 10MB لكل ملف)
+              <input type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" multiple onChange={e=>setFiles(Array.from(e.target.files||[]))}/>
+            </label>
+            <button className="btn primary" disabled={busy||!affiliations.length}>{busy?"جارٍ الإرسال...":"إرسال طلب التوثيق"}</button>
+          </form>
+          {requests.map(r=><article className="support-inquiry" key={r.verification_id}><b>{r.organization_name}</b><small>{r.verification_status} · {r.submitted_at?new Date(r.submitted_at).toLocaleDateString("ar-EG"):""}</small>{r.review_reason&&<p>{r.review_reason}</p>}</article>)}
+        </>}
+        {notice&&<p className="auth-notice" role="status">{notice}</p>}
+      </section>
+    </div>
+  </main>;
+}
+
+\nfunction PlayerPhysiotherapyPortal({user,players}) {
   const [serviceTab,setServiceTab]=useState("physio");
   const [requestMode,setRequestMode]=useState("private");
   const [playerId,setPlayerId]=useState(players[0]?.player_id||"");
@@ -4263,7 +4374,7 @@ function PlayerSelfRegistrationStart({user}) {
   useEffect(()=>{refresh();},[user.id]);
   const eligible = record?.registration_status === "approved" && Boolean(record?.verified_at);
   const ageCutoff = new Date(); ageCutoff.setFullYear(ageCutoff.getFullYear()-18);
-  const isMinor = Boolean(record?.date_of_birth && new Date(record.date_of_birth+"T00:00:00") > ageCutoff);
+  const isMinor = !record?.date_of_birth || new Date(record.date_of_birth+"T00:00:00") > ageCutoff;
   const opportunityStatusLabels={submitted:"قيد المراجعة",shortlisted:"مرشح",invited:"تمت الدعوة",trial_scheduled:"تم تحديد اختبار",accepted:"مقبول",rejected:"مرفوض",withdrawn:"تم سحب الطلب"};
   async function loadOpportunityData(){
     if(!supabase||!eligible)return;
