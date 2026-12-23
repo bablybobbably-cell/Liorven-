@@ -11,7 +11,7 @@ create or replace function public.create_organization_with_owner(
 ) returns uuid
 language plpgsql
 security definer
-set search_path to 'pg_catalog', 'public', 'auth'
+set search_path to 'pg_catalog', 'public', 'private', 'auth'
 as $function$
 declare
   v_user_id uuid := auth.uid();
