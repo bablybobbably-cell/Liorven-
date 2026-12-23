@@ -259,8 +259,8 @@ function DashboardApp({ workspace = null }) {
   async function addRecord() {
     const map = {
       academies: { name: form.name, city: form.city || "غير محدد", branches: Number(form.branches || 0), status: "نشطة" },
-      teams: { name: form.name, branch_id:form.branch_id || "", branch:branchOptions.find(b=>b.id===form.branch_id)?.name || "بدون فرع", sport: form.sport || "غير محدد", age: form.age || "غير محدد", players: 0 },
-      players: { name: form.name, branch_id:form.branch_id || "", branch:branchOptions.find(b=>b.id===form.branch_id)?.name || "بدون فرع", team: form.team || "بدون فريق", sport: form.sport || "غير محدد", status: "نشط" },
+      teams: { name: form.name, branch_id:form.branch_id || "", branch:branchOptions.find(b=>b.id===form.branch_id)?.name || "بدون فرع", sport: "كرة القدم", age: form.age || "غير محدد", players: 0 },
+      players: { name: form.name, branch_id:form.branch_id || "", branch:branchOptions.find(b=>b.id===form.branch_id)?.name || "بدون فرع", team: form.team || "بدون فريق", sport: "كرة القدم", status: "نشط" },
       coaches: { name: form.name, specialty: form.specialty || "غير محدد", teams: 0 }
     };
     const record = map[active];
@@ -281,7 +281,7 @@ function DashboardApp({ workspace = null }) {
           }
         }
       } else if (active === "teams") {
-        const sport = await supabase.from("sports").select("id").eq("name", form.sport || "غير محدد").maybeSingle();
+        const sport = await supabase.from("sports").select("id").eq("name", "كرة القدم").maybeSingle();
         result = await supabase.from("teams").insert({ organization_id:organizationId, name:form.name.trim(), branch_id:form.branch_id || null, age_group:form.age || null, sport_id:sport.data?.id || null }).select("id").single();
         if (!result.error) record.id = result.data.id;
       } else if (active === "players") {
@@ -292,7 +292,7 @@ function DashboardApp({ workspace = null }) {
           selectedTeam = teamLookup.data;
           if ((selectedTeam.branch_id || null) !== (form.branch_id || null)) { setCloudNotice("لم يتم إنشاء اللاعب: يجب أن يكون اللاعب والفريق في الفرع نفسه."); return; }
         }
-        const sport = await supabase.from("sports").select("id").eq("name", form.sport || "غير محدد").maybeSingle();
+        const sport = await supabase.from("sports").select("id").eq("name", "كرة القدم").maybeSingle();
         result = await supabase.from("players").insert({ organization_id:organizationId, branch_id:form.branch_id || null, full_name:form.name.trim(), sport_id:sport.data?.id || null, gender:"male", status:"active" }).select("id").single();
         if (!result.error) {
           record.id = result.data.id;
@@ -484,8 +484,8 @@ function DashboardApp({ workspace = null }) {
         <div className="modal-head"><div><h3>إضافة سجل جديد</h3><p>أدخل البيانات الأساسية ثم احفظ.</p></div><button className="icon-btn" onClick={() => setModal(null)}><X/></button></div>
         <label>الاسم *</label><input autoFocus value={form.name || ""} onChange={e => setForm({...form, name:e.target.value})} placeholder="اكتب الاسم"/>
         {active === "academies" && <><label>المدينة</label><input value={form.city || ""} onChange={e=>setForm({...form,city:e.target.value})} placeholder="مثال: الإسكندرية"/><label>عدد الفروع</label><input type="number" min="1" value={form.branches || ""} onChange={e=>setForm({...form,branches:e.target.value})}/></>}
-        {active === "teams" && <>{organizationId && supabase && <><label>الفرع {workspace?.role === "branch_manager" ? "*" : "(اختياري)"}</label><select value={form.branch_id || ""} onChange={e=>setForm({...form,branch_id:e.target.value})}><option value="">{workspace?.role === "branch_manager" ? "اختر فرعًا من نطاقك" : "بدون فرع محدد"}</option>{branchOptions.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></>}<label>اللعبة الرياضية</label><input value={form.sport || ""} onChange={e=>setForm({...form,sport:e.target.value})} placeholder="مثال: كرة السلة"/><label>الفئة العمرية</label><input value={form.age || ""} onChange={e=>setForm({...form,age:e.target.value})} placeholder="مثال: تحت 15 سنة"/></>}
-        {active === "players" && <>{organizationId && supabase && <><label>الفرع {workspace?.role === "branch_manager" ? "*" : "(اختياري)"}</label><select value={form.branch_id || ""} onChange={e=>setForm({...form,branch_id:e.target.value})}><option value="">{workspace?.role === "branch_manager" ? "اختر فرعًا من نطاقك" : "بدون فرع محدد"}</option>{branchOptions.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></>}<label>الفريق</label><input value={form.team || ""} onChange={e=>setForm({...form,team:e.target.value})} placeholder="اسم الفريق"/><label>اللعبة الرياضية</label><input value={form.sport || ""} onChange={e=>setForm({...form,sport:e.target.value})} placeholder="اللعبة"/></>}
+        {active === "teams" && <>{organizationId && supabase && <><label>الفرع {workspace?.role === "branch_manager" ? "*" : "(اختياري)"}</label><select value={form.branch_id || ""} onChange={e=>setForm({...form,branch_id:e.target.value})}><option value="">{workspace?.role === "branch_manager" ? "اختر فرعًا من نطاقك" : "بدون فرع محدد"}</option>{branchOptions.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></>}<label>اللعبة الرياضية</label><input value="كرة القدم" readOnly aria-label="اللعبة الرياضية: كرة القدم"/><label>الفئة العمرية</label><input value={form.age || ""} onChange={e=>setForm({...form,age:e.target.value})} placeholder="مثال: تحت 15 سنة"/></>}
+        {active === "players" && <>{organizationId && supabase && <><label>الفرع {workspace?.role === "branch_manager" ? "*" : "(اختياري)"}</label><select value={form.branch_id || ""} onChange={e=>setForm({...form,branch_id:e.target.value})}><option value="">{workspace?.role === "branch_manager" ? "اختر فرعًا من نطاقك" : "بدون فرع محدد"}</option>{branchOptions.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></>}<label>الفريق</label><input value={form.team || ""} onChange={e=>setForm({...form,team:e.target.value})} placeholder="اسم الفريق"/><label>اللعبة الرياضية</label><input value="كرة القدم" readOnly aria-label="اللعبة الرياضية: كرة القدم"/></>}
         {active === "coaches" && <><label>التخصص</label><input value={form.specialty || ""} onChange={e=>setForm({...form,specialty:e.target.value})} placeholder="التخصص الرياضي"/></>}
         <div className="modal-actions"><button className="btn secondary" onClick={() => setModal(null)}>إلغاء</button><button className="btn primary" onClick={addRecord} disabled={!form.name?.trim() || (organizationId && supabase && workspace?.role === "branch_manager" && ["teams","players"].includes(active) && !form.branch_id)}>حفظ السجل</button></div>
       </div>
@@ -3964,7 +3964,7 @@ function WorkspaceGate({ user }) {
     <form className="auth-form" onSubmit={createWorkspace}>
       <label>نوع المؤسسة<select value={organizationType} onChange={e=>setOrganizationType(e.target.value)}><option value="global_platform">منصة رياضية عالمية</option></select></label>
       <label>اسم المنصة<input value={orgName} onChange={e=>setOrgName(e.target.value)} placeholder="LIORVEN Global Sports Academy" required minLength={2}/></label>
-      <label>النشاط الرياضي الأساسي<select value={sportFocus} onChange={e=>setSportFocus(e.target.value)}><option>كرة القدم</option><option>كرة السلة</option><option>كرة اليد</option><option>الكرة الطائرة</option><option>السباحة</option><option>التنس</option><option>ألعاب القوى</option><option>متعدد الرياضات</option></select></label>
+      <label>النشاط الرياضي الأساسي<input value="كرة القدم" readOnly aria-label="النشاط الرياضي الأساسي: كرة القدم"/></label>
       <button className="btn primary auth-submit" disabled={busy}>{busy ? "جارٍ إنشاء المؤسسة..." : "إنشاء مساحة العمل"}</button>
     </form>
     {notice && <p className="auth-notice" role="status">{notice}</p>}
