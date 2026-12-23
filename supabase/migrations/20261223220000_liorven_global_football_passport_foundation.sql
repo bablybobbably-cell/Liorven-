@@ -5,59 +5,26 @@
 
 begin;
 
-alter table public.player_records
-  add column if not exists public_passport_slug text,
-  add column if not exists public_passport_enabled boolean not null default false,
-  add column if not exists public_passport_consent_at timestamptz,
-  add column if not exists verified_passport_status text not null default 'not_requested',
-  add column if not exists verified_passport_at timestamptz;
-
-do $$
-begin
-  if not exists (
-    select 1 from pg_constraint
-    where conrelid = 'public.player_records'::regclass
-      and conname = 'player_records_verified_passport_status_check'
-  ) then
-    alter table public.player_records
-      add constraint player_records_verified_passport_status_check
-      check (verified_passport_status in
-        ('not_requested','requested','under_review','verified','rejected','suspended'));
-  end if;
-end $;
-
--- Keep public visibility and verification states internally consistent.
-do $
-begin
-  if not exists (
-    select 1 from pg_constraint
-    where conrelid = 'public.player_records'::regclass
-      and conname = 'player_records_public_passport_consent_check'
-  ) then
-    alter table public.player_records
-      add constraint player_records_public_passport_consent_check
-      check (not public_passport_enabled or public_passport_consent_at is not null);
-  end if;
-  if not exists (
-    select 1 from pg_constraint
-    where conrelid = 'public.player_records'::regclass
-      and conname = 'player_records_verified_passport_timestamp_check'
-  ) then
-    alter table public.player_records
-      add constraint player_records_verified_passport_timestamp_check
-      check (verified_passport_status <> 'verified' or verified_passport_at is not null);
-  end if;
-  if not exists (
-    select 1 from pg_constraint
-    where conrelid = 'public.player_records'::regclass
-      and conname = 'player_records_public_passport_slug_format_check'
-  ) then
-    alter table public.player_records
-      add constraint player_records_public_passport_slug_format_check
-      check (public_passport_slug is null or
-        (char_length(public_passport_slug) between 3 and 80 and
-         public_passport_slug ~ '^[a-z0-9]+(-[a-z0-9]+)*
-  on public.player_records(public_passport_slug)
+-- Isolate passport publication and verification state from player-editable profile fields.
+-- Direct client access stays revoked until dedicated consent/verification RPCs exist.
+create table if not exists public.player_passport_profiles (
+  player_user_id uuid primary key references public.player_records(user_id) on delete cascade,
+  public_passport_slug text,
+  public_passport_enabled boolean not null default false,
+  public_passport_consent_at timestamptz,
+  verified_passport_status text not null default 'not_requested'
+    check (verified_passport_status in ('not_requested','requested','under_review','verified','rejected','suspended')),
+  verified_passport_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  check (not public_passport_enabled or public_passport_consent_at is not null),
+  check (verified_passport_status <> 'verified' or verified_passport_at is not null),
+  check (public_passport_slug is null or
+    (char_length(public_passport_slug) between 3 and 80 and
+     public_passport_slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'))
+);
+create unique index if not exists player_passport_profiles_public_slug_uidx
+  on public.player_passport_profiles(public_passport_slug)
   where public_passport_slug is not null;
 
 create table if not exists public.player_passport_verifications (
@@ -281,7 +248,7 @@ declare
   t text;
 begin
   foreach t in array array[
-    'player_passport_verifications',
+    'player_passport_profiles',\n    'player_passport_verifications',
     'club_opportunities',
     'opportunity_applications',
     'agent_profiles',
@@ -300,10 +267,8 @@ begin
   end loop;
 end $$;
 
-comment on column public.player_records.public_passport_enabled is
-  'Explicit player/guardian consent required before any public passport rendering.';
-comment on column public.player_records.verified_passport_status is
-  'Separate verification state; self-registration never grants verified status.';
+comment on table public.player_passport_profiles is
+  'Private passport publication consent and verified status; direct client access is intentionally revoked.';
 
 commit;
 ));
