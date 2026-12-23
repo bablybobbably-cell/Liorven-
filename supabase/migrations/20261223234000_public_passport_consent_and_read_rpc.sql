@@ -126,6 +126,7 @@ as $function$
     pr.weight_kg,
     pr.country_code::text,
     case
+      when pr.date_of_birth is null then 'Not specified'
       when pr.date_of_birth > (current_date - interval '13 years')::date then 'U13'
       when pr.date_of_birth > (current_date - interval '15 years')::date then 'U15'
       when pr.date_of_birth > (current_date - interval '17 years')::date then 'U17'
