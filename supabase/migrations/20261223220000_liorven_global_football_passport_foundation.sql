@@ -500,6 +500,7 @@ declare
   t text;
 begin
   foreach t in array array[
+    'player_passport_profiles',
     'player_passport_verifications',
     'club_opportunities',
     'opportunity_applications',
@@ -519,9 +520,7 @@ begin
   end loop;
 end $$;
 
-comment on column public.player_records.public_passport_enabled is
-  'Explicit player/guardian consent required before any public passport rendering.';
-comment on column public.player_records.verified_passport_status is
-  'Separate verification state; self-registration never grants verified status.';
+comment on table public.player_passport_profiles is
+  'Private passport publication consent and verified status; direct client access is intentionally revoked.';
 
 commit;
