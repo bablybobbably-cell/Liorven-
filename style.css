@@ -405,3 +405,20 @@
 .player-opportunity-card details{margin:8px 0;color:#526075;font-size:11px}
 .player-opportunity-card pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f7f8fa;padding:9px;border-radius:7px;font-size:10px}
 .player-opportunity-card .auth-alert{margin-top:10px}
+
+/* Public LIORVEN football passport */
+.public-passport-shell{min-height:100vh;padding:32px 16px;background:linear-gradient(145deg,#07172f,#102b4d 58%,#07172f);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#f8f5ed}
+.public-passport-card{width:min(760px,100%);background:#fbfaf6;color:#17243a;border:1px solid rgba(202,166,91,.75);border-radius:22px;padding:clamp(22px,5vw,42px);box-shadow:0 24px 70px rgba(0,0,0,.28)}
+.public-passport-header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-bottom:20px;border-bottom:1px solid #e6dfd1;color:#9b7938;font-size:12px;letter-spacing:2px;font-weight:800}
+.public-passport-brand{font-size:24px;font-weight:900;letter-spacing:3px;color:#102b4d}
+.public-passport-title{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin:28px 0}
+.public-passport-title small,.public-passport-grid small{display:block;color:#687387;font-size:13px;margin-bottom:7px}
+.public-passport-title h1{font-size:clamp(25px,5vw,38px);margin:0;color:#102b4d}
+.public-passport-verified{display:inline-flex;align-items:center;gap:6px;padding:8px 11px;border-radius:20px;background:#e9f2eb;color:#23633b;font-size:12px;font-weight:800;white-space:nowrap}
+.public-passport-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:#e5dfd3;border:1px solid #e5dfd3;border-radius:14px;overflow:hidden}
+.public-passport-grid>div{background:#fff;padding:17px 18px;min-height:82px}
+.public-passport-grid b{font-size:16px;color:#1b2d48}
+.public-passport-verification-date{font-size:13px;color:#5c6879;margin:18px 0 0}
+.public-passport-footer{border-top:1px solid #e6dfd1;margin-top:24px;padding-top:18px;color:#657084;font-size:13px;line-height:1.9}
+.public-passport-powered{color:#d7c18f;font-size:12px;margin:16px 0 0;text-align:center}
+@media(max-width:520px){.public-passport-shell{padding:18px 12px}.public-passport-title{flex-direction:column}.public-passport-grid>div{padding:14px 12px}.public-passport-grid b{font-size:14px}}
