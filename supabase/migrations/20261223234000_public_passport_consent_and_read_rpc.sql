@@ -1,3 +1,5 @@
+begin;
+
 -- Explicit consent controls for public player passports.
 -- Public RPC returns only a narrow, approved set of football-profile fields.
 -- Direct table access remains revoked; no production execution is performed here.
@@ -151,3 +153,5 @@ grant execute on function public.get_public_player_passport(text) to anon, authe
 
 comment on function public.get_public_player_passport(text) is
   'Publicly returns only the consented, approved football-profile subset; never returns biography, DOB, contact, guardian, or private verification documents.';
+
+commit;
