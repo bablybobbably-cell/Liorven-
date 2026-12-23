@@ -4231,6 +4231,10 @@ function PlayerSelfRegistrationStart({user}) {
   const [passportSettings,setPassportSettings] = useState(null);
   const [passportLoading,setPassportLoading] = useState(false);
   const [passportBusy,setPassportBusy] = useState(false);
+  const [verifiedOrganizationId,setVerifiedOrganizationId] = useState("");
+  const [verifiedEvidenceFiles,setVerifiedEvidenceFiles] = useState([]);
+  const [verificationRequests,setVerificationRequests] = useState([]);
+  const [verifiedBusy,setVerifiedBusy] = useState(false);
   const [applicationMessage,setApplicationMessage] = useState("");
   const [opportunitiesLoading,setOpportunitiesLoading] = useState(false);
   const [applyingId,setApplyingId] = useState("");
@@ -4246,7 +4250,7 @@ function PlayerSelfRegistrationStart({user}) {
     const [r,e,a,d] = await Promise.all([
       supabase.from("player_records").select("user_id,date_of_birth,playing_position,registration_status,verified_at,rejection_reason,submitted_at").eq("user_id",user.id).maybeSingle(),
       supabase.rpc("get_joinable_entities"),
-      supabase.from("player_affiliations").select("id,entity_type,organization_id,academy_id,status,joined_at").eq("player_user_id",user.id).order("joined_at",{ascending:false}),
+      supabase.from("player_affiliations").select("id,entity_type,organization_id,academy_id,status,joined_at,ended_at").eq("player_user_id",user.id).order("joined_at",{ascending:false}),
       supabase.from("player_documents").select("id,document_type,review_status,rejection_reason,submitted_at").eq("player_user_id",user.id).order("submitted_at",{ascending:false})
     ]);
     if (r.error) setNotice("تعذر تحميل ملف اللاعب: "+r.error.message);
@@ -4281,9 +4285,46 @@ function PlayerSelfRegistrationStart({user}) {
     const {data,error}=await supabase.rpc("get_player_passport_settings",{p_player_user_id:user.id});
     if(error){setPassportSettings(null);setNotice("تعذر تحميل إعدادات الجواز الكروي: "+error.message);}
     else setPassportSettings(Array.isArray(data)?(data[0]||null):data||null);
+    const {data:requestData,error:requestError}=await supabase.rpc("get_player_passport_verification_status",{p_player_user_id:user.id});
+    if(requestError)setNotice("تعذر تحميل حالة طلب LIORVEN Verified: "+requestError.message);
+    else setVerificationRequests(requestData||[]);
     setPassportLoading(false);
   }
   useEffect(()=>{if(eligible)loadPassportSettings();},[eligible,user.id]);
+  async function submitVerifiedPassportRequest(){
+    if(isMinor){setNotice("طلب LIORVEN Verified للاعب القاصر يجب أن يقدمه ولي الأمر المخوّل من مسار موثّق. هذا المسار غير متاح من حساب اللاعب.");return;}
+    const affiliation=affiliations.find(a=>a.organization_id===verifiedOrganizationId&&a.status==="active"&&!a.ended_at);
+    if(!affiliation){setNotice("اختر ناديًا أو أكاديمية نشطة مرتبطة بملفك.");return;}
+    if(verifiedEvidenceFiles.length<1||verifiedEvidenceFiles.length>8){setNotice("اختر من ملف واحد إلى 8 ملفات إثبات.");return;}
+    const allowed=["application/pdf","image/jpeg","image/png"];
+    for(const f of verifiedEvidenceFiles){
+      if(f.size>10*1024*1024){setNotice("كل ملف يجب ألا يتجاوز 10 ميجابايت.");return;}
+      if(!allowed.includes(f.type)){setNotice("الصيغ المسموحة PDF أو JPG أو PNG فقط.");return;}
+    }
+    setVerifiedBusy(true);setNotice("");
+    const paths=[];
+    for(const f of verifiedEvidenceFiles){
+      const ext=f.name.split(".").pop()?.toLowerCase()||"file";
+      const path=user.id+"/passport/"+user.id+"/"+crypto.randomUUID()+"."+ext;
+      const uploaded=await supabase.storage.from("liorven-player-verification").upload(path,f,{upsert:false,contentType:f.type});
+      if(uploaded.error){
+        if(paths.length)await supabase.storage.from("liorven-player-verification").remove(paths);
+        setVerifiedBusy(false);setNotice("تعذر رفع مستندات التوثيق: "+uploaded.error.message);return;
+      }
+      paths.push(path);
+    }
+    const {error}=await supabase.rpc("request_player_passport_verification",{
+      p_player_user_id:user.id,p_organization_id:verifiedOrganizationId,p_evidence_paths:paths
+    });
+    if(error){
+      await supabase.storage.from("liorven-player-verification").remove(paths);
+      setVerifiedBusy(false);setNotice("تعذر إرسال طلب LIORVEN Verified: "+error.message);return;
+    }
+    setVerifiedEvidenceFiles([]);setVerifiedBusy(false);
+    setNotice("تم إرسال طلب LIORVEN Verified إلى الجهة المرتبطة.");
+    const {data,error:statusError}=await supabase.rpc("get_player_passport_verification_status",{p_player_user_id:user.id});
+    if(!statusError)setVerificationRequests(data||[]);
+  }
   async function updatePublicPassportConsent(enabled){
     if(isMinor&&enabled){setNotice("تفعيل الجواز العام للاعب القاصر يتطلب موافقة ولي الأمر المخوّل.");return;}
     setPassportBusy(true);setNotice("");
@@ -4439,6 +4480,25 @@ function PlayerSelfRegistrationStart({user}) {
             <div className="auth-alert"><b>حالة LIORVEN Verified:</b> {({not_requested:"لم يُطلب التوثيق",requested:"تم إرسال طلب التوثيق",submitted:"تم إرسال الطلب",under_review:"قيد المراجعة",verified:"موثّق",rejected:"مرفوض",suspended:"موقوف"})[passportSettings?.verified_passport_status]||"لم تُحمّل الحالة"}</div>
           </>}
         </section>
+        <section className="player-opportunities verified-passport-request">
+          <h3>LIORVEN Verified – طلب توثيق الجواز</h3>
+          {isMinor?<div className="auth-alert">حساب اللاعب القاصر لا يرسل طلب التوثيق بنفسه. يجب أن يتم ذلك من خلال ولي الأمر المخوّل بعد توفير مسار تحقق مستقل لهويته.</div>:<>
+            <p>اختر جهة رياضية نشطة مرتبطة بملفك، ثم ارفع مستندات الإثبات. الملفات خاصة ولا تظهر في الجواز العام.</p>
+            <label>النادي أو الأكاديمية
+              <select value={verifiedOrganizationId} onChange={e=>setVerifiedOrganizationId(e.target.value)}>
+                <option value="">اختر جهة نشطة</option>
+                {affiliations.filter(a=>a.status==="active"&&!a.ended_at&&a.organization_id).map(a=><option key={a.id} value={a.organization_id}>{a.entity_type==="academy"?"أكاديمية":"نادي"} · {a.organization_id}</option>)}
+              </select>
+            </label>
+            <label>مستندات التوثيق (من 1 إلى 8 ملفات، PDF/JPG/PNG، حتى 10MB للملف)
+              <input type="file" multiple accept=".pdf,image/jpeg,image/png" onChange={e=>setVerifiedEvidenceFiles(Array.from(e.target.files||[]).slice(0,8))}/>
+            </label>
+            {verifiedEvidenceFiles.length>0&&<p className="fine-print">تم اختيار {verifiedEvidenceFiles.length} ملف/ملفات.</p>}
+            <button type="button" className="btn primary auth-submit" disabled={verifiedBusy||!verifiedOrganizationId||!verifiedEvidenceFiles.length} onClick={submitVerifiedPassportRequest}>{verifiedBusy?"جارٍ رفع المستندات وإرسال الطلب...":"إرسال طلب LIORVEN Verified"}</button>
+          </>}
+          {verificationRequests.length>0&&<div className="auth-alert"><b>طلبات التوثيق</b>{verificationRequests.map(v=><p key={v.verification_id}>{v.organization_name} · {({submitted:"تم الإرسال",under_review:"قيد المراجعة",verified:"موثّق",rejected:"مرفوض",revoked:"ملغي"})[v.verification_status]||v.verification_status}{v.review_reason?" — "+v.review_reason:""}</p>)}</div>}
+        </section>
+
         <section className="player-opportunities">
           <h3>فرص الأندية والاختبارات</h3>
           <p>تظهر هنا الفرص المنشورة من الأندية والأكاديميات النشطة.</p>
