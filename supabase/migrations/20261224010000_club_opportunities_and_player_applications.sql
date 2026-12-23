@@ -231,6 +231,7 @@ begin
     and o.status='published'
     and o.published_at is not null
     and org.status='active'
+    and org.organization_type in ('club','academy')
     and (o.closes_at is null or o.closes_at > now())
   for share of o;
   if not found then
