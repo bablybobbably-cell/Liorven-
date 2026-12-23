@@ -262,7 +262,7 @@ begin
     'player_passport_activity'
   ] loop
     execute format('alter table public.%I enable row level security', t);
-    execute format('revoke all on table public.%I from anon, authenticated', t);
+    execute format('revoke all on table public.%I from PUBLIC, anon, authenticated', t);
   end loop;
 end $$;
 
