@@ -108,11 +108,11 @@ begin
   if v_uid is null or not private.is_platform_owner() then
     raise exception 'platform_owner_required' using errcode='42501';
   end if;
-  if p_opportunity_id is null or p_decision not in ('approved','rejected') then
+  if p_opportunity_id is null or p_decision is null or p_decision not in ('approved','rejected') then
     raise exception 'valid_moderation_decision_required' using errcode='22023';
   end if;
-  if p_decision='rejected' and char_length(btrim(coalesce(p_reason,'')))<5 then
-    raise exception 'rejection_reason_required' using errcode='22023';
+  if p_decision='rejected' and char_length(btrim(coalesce(p_reason,''))) not between 5 and 2000 then
+    raise exception 'rejection_reason_must_be_5_to_2000_characters' using errcode='22023';
   end if;
   select * into v_row from private.club_opportunity_moderation
   where opportunity_id=p_opportunity_id for update;
@@ -164,7 +164,7 @@ begin
   select o.organization_id into v_org
   from public.club_opportunities o
   join private.club_opportunity_moderation m on m.opportunity_id=o.id
-  where o.id=p_opportunity_id and m.review_status='rejected'
+  where o.id=p_opportunity_id and o.status='draft' and m.review_status='rejected'
   for update of o,m;
   if not found then
     raise exception 'rejected_opportunity_required_for_appeal' using errcode='55000';
