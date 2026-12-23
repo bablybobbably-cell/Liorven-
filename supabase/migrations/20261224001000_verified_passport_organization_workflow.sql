@@ -254,8 +254,8 @@ begin
   if v_request.status not in ('submitted','under_review') then
     raise exception 'verification_request_not_open' using errcode='55000';
   end if;
-  if v_request.submitted_by = v_uid then
-    raise exception 'submitter_cannot_review_own_request' using errcode='42501';
+  if v_request.submitted_by = v_uid or v_request.player_user_id = v_uid then
+    raise exception 'applicant_or_player_cannot_review_own_request' using errcode='42501';
   end if;
 
   if not exists (
