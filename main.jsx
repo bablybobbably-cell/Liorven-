@@ -4524,6 +4524,50 @@ function PlayerSelfRegistrationStart({user}) {
   </div></div>;
 }
 
-function App() { return <AuthGate/>; }
+
+function PublicPassportPage(){
+  const [passport,setPassport]=useState(null);
+  const [loading,setLoading]=useState(true);
+  const [error,setError]=useState("");
+  const slug=decodeURIComponent(window.location.pathname.split("/").filter(Boolean)[1]||"");
+  useEffect(()=>{
+    let active=true;
+    async function load(){
+      if(!supabase){if(active){setError("خدمة الجواز غير متاحة حاليًا.");setLoading(false);}return;}
+      if(!/^p-[a-z0-9-]{3,77}$/.test(slug)){if(active){setError("رابط الجواز غير صحيح.");setLoading(false);}return;}
+      const {data,error:rpcError}=await supabase.rpc("get_public_player_passport",{p_slug:slug});
+      if(!active)return;
+      const row=Array.isArray(data)?(data[0]||null):data||null;
+      if(rpcError||!row)setError("هذا الجواز غير متاح. قد يكون غير منشور أو تم سحب الموافقة.");
+      else setPassport(row);
+      setLoading(false);
+    }
+    load();
+    return ()=>{active=false;};
+  },[slug]);
+  const positionLabels={goalkeeper:"حارس مرمى",right_back:"ظهير أيمن",left_back:"ظهير أيسر",center_back:"قلب دفاع",defensive_midfielder:"وسط دفاعي",central_midfielder:"وسط ملعب",attacking_midfielder:"وسط هجومي",right_winger:"جناح أيمن",left_winger:"جناح أيسر",forward:"مهاجم"};
+  const footLabels={right:"اليمنى",left:"اليسرى",both:"كلتا القدمين"};
+  if(loading)return <div className="public-passport-shell" dir="rtl"><div className="public-passport-card"><b>LIORVEN</b><p>جارٍ تحميل الجواز الكروي...</p></div></div>;
+  if(error||!passport)return <div className="public-passport-shell" dir="rtl"><div className="public-passport-card"><div className="public-passport-brand">LIORVEN</div><h1>الجواز الكروي غير متاح</h1><p>{error||"تعذر العثور على هذا الجواز."}</p><a href="https://liorven.vercel.app">العودة إلى LIORVEN</a></div></div>;
+  return <main className="public-passport-shell" dir="rtl">
+    <article className="public-passport-card">
+      <header className="public-passport-header"><div className="public-passport-brand">LIORVEN</div><span>FOOTBALL PASSPORT</span></header>
+      <div className="public-passport-title"><div><small>الجواز الكروي الإلكتروني</small><h1>{passport.display_name}</h1></div>{passport.is_verified&&<span className="public-passport-verified"><ShieldCheck size={17}/> موثّق من LIORVEN</span>}</div>
+      <div className="public-passport-grid">
+        <div><small>مركز اللعب</small><b>{positionLabels[passport.playing_position]||"غير محدد"}</b></div>
+        <div><small>القدم المفضلة</small><b>{footLabels[passport.preferred_foot]||"غير محدد"}</b></div>
+        <div><small>الفئة العمرية</small><b>{passport.age_band||"غير محدد"}</b></div>
+        <div><small>الدولة</small><b>{passport.country_code||"غير محددة"}</b></div>
+        <div><small>الطول</small><b>{passport.height_cm?passport.height_cm+" سم":"غير مسجل"}</b></div>
+        <div><small>الوزن</small><b>{passport.weight_kg?passport.weight_kg+" كجم":"غير مسجل"}</b></div>
+      </div>
+      {passport.is_verified&&passport.verified_at&&<p className="public-passport-verification-date">تاريخ التوثيق: {new Date(passport.verified_at).toLocaleDateString("ar-EG")}</p>}
+      <footer className="public-passport-footer">يعرض هذا الجواز البيانات الكروية التي وافق اللاعب أو ولي الأمر المخوّل على نشرها. لا يتضمن بيانات الاتصال أو تاريخ الميلاد الكامل أو المستندات الخاصة.</footer>
+    </article>
+    <p className="public-passport-powered">LIORVEN Global Sports Academy · Football First</p>
+  </main>;
+}
+
+function App() { return window.location.pathname.startsWith("/passport/") ? <PublicPassportPage/> : <AuthGate/>; }
 
 createRoot(document.getElementById("root")).render(<App/>);
