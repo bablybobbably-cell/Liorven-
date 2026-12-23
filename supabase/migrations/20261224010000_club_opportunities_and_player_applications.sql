@@ -153,6 +153,7 @@ create or replace function public.list_public_club_opportunities(
   max_birth_date date,
   country_code text,
   preferred_foot text,
+  criteria jsonb,
   published_at timestamptz,
   closes_at timestamptz
 )
@@ -168,7 +169,7 @@ begin
   return query
   select o.id,o.organization_id,org.name,org.organization_type,o.title,o.description,
     o.playing_position,o.min_birth_date,o.max_birth_date,o.country_code,o.preferred_foot,
-    o.published_at,o.closes_at
+    o.criteria,o.published_at,o.closes_at
   from public.club_opportunities o
   join public.organizations org on org.id=o.organization_id
   where o.status='published'
