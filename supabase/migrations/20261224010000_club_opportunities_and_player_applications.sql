@@ -481,8 +481,63 @@ begin
 end;
 $function$;
 
+create or replace function public.list_organization_club_opportunities(
+  p_organization_id uuid
+) returns table(
+  opportunity_id uuid,
+  title text,
+  description text,
+  playing_position text,
+  min_birth_date date,
+  max_birth_date date,
+  country_code text,
+  preferred_foot text,
+  criteria jsonb,
+  opportunity_status text,
+  published_at timestamptz,
+  closes_at timestamptz,
+  created_at timestamptz
+)
+language plpgsql
+stable
+security definer
+set search_path to 'pg_catalog','public','private'
+as $function$
+declare
+  v_allowed boolean;
+begin
+  if auth.uid() is null then
+    raise exception 'authentication_required' using errcode='28000';
+  end if;
+  select exists (
+    select 1
+    from public.organization_members m
+    join public.organizations org on org.id=m.organization_id
+    where m.organization_id=p_organization_id
+      and m.user_id=auth.uid()
+      and m.status='active'
+      and org.status='active'
+      and org.organization_type in ('club','academy')
+      and m.role in ('org_admin','technical_director','acting_manager')
+  ) into v_allowed;
+  if not private.is_platform_owner() and not v_allowed then
+    raise exception 'authorized_organization_manager_required' using errcode='42501';
+  end if;
+
+  return query
+  select o.id,o.title,o.description,o.playing_position,o.min_birth_date,o.max_birth_date,
+    o.country_code,o.preferred_foot,o.criteria,o.status,o.published_at,o.closes_at,o.created_at
+  from public.club_opportunities o
+  where o.organization_id=p_organization_id
+  order by o.created_at desc;
+end;
+$function$;
+
 revoke all on function public.manage_club_opportunity(uuid,text,text,text,date,date,text,text,jsonb,timestamptz,boolean,uuid) from public, anon, authenticated;
 grant execute on function public.manage_club_opportunity(uuid,text,text,text,date,date,text,text,jsonb,timestamptz,boolean,uuid) to authenticated;
+
+revoke all on function public.list_organization_club_opportunities(uuid) from public, anon, authenticated;
+grant execute on function public.list_organization_club_opportunities(uuid) to authenticated;
 
 revoke all on function public.list_public_club_opportunities(integer) from public, anon, authenticated;
 grant execute on function public.list_public_club_opportunities(integer) to authenticated;
