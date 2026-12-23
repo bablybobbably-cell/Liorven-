@@ -12,7 +12,7 @@ alter table public.player_passport_profiles
   add constraint player_passport_profiles_consent_audit_check
   check (
     not public_passport_enabled
-    or (public_passport_consent_at is not null and public_passport_consent_by_user_id is not null)
+    or public_passport_consent_at is not null
   );
 
 create or replace function public.set_player_public_passport_consent(
