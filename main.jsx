@@ -4097,7 +4097,7 @@ function GuardianPassportPortal({user,players}) {
             </label>
             <button className="btn primary" disabled={busy||!affiliations.length}>{busy?"جارٍ الإرسال...":"إرسال طلب التوثيق"}</button>
           </form>
-          {requests.map(r=><article className="support-inquiry" key={r.verification_id}><b>{r.organization_name}</b><small>{r.verification_status} · {r.submitted_at?new Date(r.submitted_at).toLocaleDateString("ar-EG"):""}</small>{r.review_reason&&<p>{r.review_reason}</p>}</article>}
+          {requests.map(r=><article className="support-inquiry" key={r.verification_id}><b>{r.organization_name}</b><small>{r.verification_status} · {r.submitted_at?new Date(r.submitted_at).toLocaleDateString("ar-EG"):""}</small>{r.review_reason&&<p>{r.review_reason}</p>}</article>)}
           <div className="divider"/>
           <h2>فرص الأندية والاختبارات</h2>
           <p>يمكنك التقديم نيابة عن اللاعب فقط إذا كان تفويضك يشمل إدارة التسجيل. تتحقق المنصة من السن وشروط الفرصة قبل قبول الطلب.</p>
