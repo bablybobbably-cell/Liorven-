@@ -214,6 +214,10 @@ begin
     raise exception 'approved_player_record_required' using errcode='P0002';
   end if;
 
+  if v_birth is null then
+    raise exception 'player_birth_date_required_for_opportunity' using errcode='22023';
+  end if;
+
   if v_birth > (current_date - interval '18 years')::date
      and p_player_user_id=v_uid then
     raise exception 'guardian_must_apply_for_minor' using errcode='42501';
