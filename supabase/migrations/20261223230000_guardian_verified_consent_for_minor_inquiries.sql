@@ -25,28 +25,28 @@ alter table public.platform_medical_inquiries
 alter table public.platform_medical_inquiries
   add constraint medical_minor_guardian_consent_audit_check
   check (not requester_is_minor or
-    (guardian_consent_confirmed and guardian_consent_by_user_id is not null and guardian_consent_at is not null));
+    (guardian_consent_confirmed and guardian_consent_at is not null));
 
 alter table public.platform_physiotherapy_inquiries
   drop constraint if exists physiotherapy_minor_guardian_consent_audit_check;
 alter table public.platform_physiotherapy_inquiries
   add constraint physiotherapy_minor_guardian_consent_audit_check
   check (not requester_is_minor or
-    (guardian_consent_confirmed and guardian_consent_by_user_id is not null and guardian_consent_at is not null));
+    (guardian_consent_confirmed and guardian_consent_at is not null));
 
 alter table public.platform_support_private_inquiries
   drop constraint if exists private_support_minor_guardian_consent_audit_check;
 alter table public.platform_support_private_inquiries
   add constraint private_support_minor_guardian_consent_audit_check
   check (not requester_is_minor or
-    (guardian_consent_confirmed and guardian_consent_by_user_id is not null and guardian_consent_at is not null));
+    (guardian_consent_confirmed and guardian_consent_at is not null));
 
 alter table public.platform_support_public_posts
   drop constraint if exists public_support_minor_guardian_consent_audit_check;
 alter table public.platform_support_public_posts
   add constraint public_support_minor_guardian_consent_audit_check
   check (not requester_is_minor or
-    (guardian_consent_confirmed and guardian_consent_by_user_id is not null and guardian_consent_at is not null));
+    (guardian_consent_confirmed and guardian_consent_at is not null));
 
 create or replace function public.submit_medical_inquiry(
   p_player_id uuid, p_professional_id uuid, p_subject text, p_message text, p_guardian_consent boolean
