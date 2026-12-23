@@ -2462,7 +2462,7 @@ function ClubOpportunitiesCenter({ organizationId, role }) {
   const canManage=["platform_owner","org_admin","technical_director","acting_manager"].includes(role);
   const [items,setItems]=useState([]);
   const [applications,setApplications]=useState([]);
-  const [selectedId,setSelectedId]=useState("");
+  const [applicationOpportunityId,setSelectedId]=useState("");
   const [loading,setLoading]=useState(true);
   const [busy,setBusy]=useState(false);
   const [notice,setNotice]=useState("");
@@ -2527,7 +2527,7 @@ function ClubOpportunitiesCenter({ organizationId, role }) {
     setBusy(false);
     if(error){setNotice("تعذر تحديث الطلب: "+error.message);return;}
     setNotice("تم تحديث حالة طلب اللاعب.");
-    if(selectedId)await loadApplications(selectedId);
+    if(applicationOpportunityId)await loadApplications(applicationOpportunityId);
   }
 
   const statusLabels={draft:"مسودة",published:"منشورة",paused:"متوقفة",closed:"مغلقة",cancelled:"ملغاة"};
@@ -2557,7 +2557,7 @@ function ClubOpportunitiesCenter({ organizationId, role }) {
     <section className="panel"><div className="panel-head"><div><h2>فرص المؤسسة</h2><p>المسودات والمنشور والمغلق.</p></div></div>
       {loading?<div className="empty-state">جارٍ تحميل الفرص...</div>:items.length===0?<div className="empty-state">لا توجد فرص مسجلة حتى الآن.</div>:<div className="table-wrap"><table><thead><tr><th>الفرصة</th><th>المركز</th><th>الحالة</th><th>آخر موعد</th><th>الإجراءات</th></tr></thead><tbody>{items.map(row=><tr key={row.opportunity_id}><td>{row.title}</td><td>{row.playing_position}</td><td><span className="status">{statusLabels[row.opportunity_status]||row.opportunity_status}</span></td><td>{row.closes_at?new Date(row.closes_at).toLocaleString("ar-EG"):"مفتوح"}</td><td><div className="opportunity-actions"><button className="btn secondary small" disabled={busy} onClick={()=>editOpportunity(row)}>تعديل</button><button className="btn secondary small" disabled={busy} onClick={()=>loadApplications(row.opportunity_id)}>طلبات اللاعبين</button></div></td></tr>)}</tbody></table></div>}
     </section>
-    {selectedId&&<section className="panel"><div className="panel-head"><div><h2>طلبات اللاعبين</h2><p>بيانات رياضية أساسية فقط؛ لا تظهر بيانات الاتصال الخاصة.</p></div></div>
+    {applicationOpportunityId&&<section className="panel"><div className="panel-head"><div><h2>طلبات اللاعبين</h2><p>بيانات رياضية أساسية فقط؛ لا تظهر بيانات الاتصال الخاصة.</p></div></div>
       {applications.length===0?<div className="empty-state">لا توجد طلبات ظاهرة لهذه الفرصة.</div>:<div className="table-wrap"><table><thead><tr><th>اللاعب</th><th>المركز</th><th>رسالة التقديم</th><th>الحالة</th><th>الإجراء</th></tr></thead><tbody>{applications.map(a=><tr key={a.application_id}><td>{a.player_display_name}</td><td>{a.playing_position}</td><td>{a.application_message||"—"}</td><td>{applicationLabels[a.application_status]||a.application_status}</td><td><div className="opportunity-actions">{a.application_status!=="accepted"&&a.application_status!=="rejected"&&a.application_status!=="withdrawn"&&<><button className="btn secondary small" disabled={busy} onClick={()=>decideApplication(a.application_id,"shortlisted")}>ترشيح</button><button className="btn secondary small" disabled={busy} onClick={()=>decideApplication(a.application_id,"invited")}>دعوة</button><button className="btn secondary small" disabled={busy} onClick={()=>decideApplication(a.application_id,"trial_scheduled")}>اختبار</button><button className="btn primary small" disabled={busy} onClick={()=>decideApplication(a.application_id,"accepted")}>قبول</button><button className="btn danger small" disabled={busy} onClick={()=>decideApplication(a.application_id,"rejected")}>رفض</button></>}</div></td></tr>)}</tbody></table></div>}
     </section>}
   </div>;
