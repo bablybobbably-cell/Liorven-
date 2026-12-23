@@ -51,7 +51,7 @@ as $function$
       join public.organizations o
         on o.id = v.organization_id
        and o.status = 'active'
-      where v.status in ('submitted','under_review','verified')
+      where v.status in ('submitted','under_review','verified','rejected','revoked')
         and v.evidence @> jsonb_build_array(jsonb_build_object('path', p_object_name))
     )
     or exists (
@@ -183,14 +183,20 @@ begin
     now(), now(), now()
   ) returning id into v_request_id;
 
-  insert into public.player_passport_profiles(
+  insert into public.player_passport_profiles as current_profile(
     player_user_id, verified_passport_status, verified_passport_at, created_at, updated_at
   ) values (
     p_player_user_id, 'requested', null, now(), now()
   )
   on conflict (player_user_id) do update
-    set verified_passport_status = 'requested',
-        verified_passport_at = null,
+    set verified_passport_status = case
+          when current_profile.verified_passport_status = 'verified' then 'verified'
+          else 'requested'
+        end,
+        verified_passport_at = case
+          when current_profile.verified_passport_status = 'verified' then current_profile.verified_passport_at
+          else null
+        end,
         updated_at = now();
 
   insert into private.audit_events(
@@ -309,8 +315,15 @@ begin
   where id = p_verification_id;
 
   update public.player_passport_profiles
-  set verified_passport_status = p_decision,
-      verified_passport_at = case when p_decision = 'verified' then now() else null end,
+  set verified_passport_status = case
+        when verified_passport_status = 'verified' and p_decision <> 'verified' then 'verified'
+        else p_decision
+      end,
+      verified_passport_at = case
+        when p_decision = 'verified' then now()
+        when verified_passport_status = 'verified' then verified_passport_at
+        else null
+      end,
       updated_at = now()
   where player_user_id = v_request.player_user_id;
 
