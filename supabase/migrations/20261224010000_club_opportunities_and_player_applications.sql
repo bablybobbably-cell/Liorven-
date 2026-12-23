@@ -4,7 +4,9 @@
 begin;
 
 alter table public.opportunity_applications
-  add column if not exists review_message text;
+  add column if not exists review_message text,
+  add column if not exists withdrawn_at timestamptz,
+  add column if not exists withdrawn_by uuid references auth.users(id) on delete set null;
 
 create or replace function public.manage_club_opportunity(
   p_organization_id uuid,
@@ -172,6 +174,7 @@ begin
   where o.status='published'
     and o.published_at is not null
     and org.status='active'
+    and org.organization_type in ('club','academy')
     and (o.closes_at is null or o.closes_at > now())
   order by o.published_at desc
   limit greatest(1,least(coalesce(p_limit,50),100));
@@ -221,7 +224,7 @@ begin
     raise exception 'player_or_authorized_guardian_required' using errcode='42501';
   end if;
 
-  select * into v_opportunity
+  select o.* into v_opportunity
   from public.club_opportunities o
   join public.organizations org on org.id=o.organization_id
   where o.id=p_opportunity_id
@@ -285,7 +288,7 @@ begin
     raise exception 'review_message_too_long' using errcode='22023';
   end if;
 
-  select a.*,o.organization_id into v_application,v_organization_id
+  select a,o.organization_id into v_application,v_organization_id
   from public.opportunity_applications a
   join public.club_opportunities o on o.id=a.opportunity_id
   where a.id=p_application_id
@@ -295,6 +298,9 @@ begin
   end if;
   if v_application.status not in ('submitted','shortlisted','invited','trial_scheduled') then
     raise exception 'application_not_open_for_review' using errcode='55000';
+  end if;
+  if v_application.submitted_by = v_uid or v_application.player_user_id = v_uid then
+    raise exception 'applicant_cannot_review_own_application' using errcode='42501';
   end if;
 
   select exists (
@@ -363,7 +369,7 @@ begin
   end if;
 
   update public.opportunity_applications
-  set status='withdrawn',reviewed_at=now(),reviewed_by=v_uid
+  set status='withdrawn',withdrawn_at=now(),withdrawn_by=v_uid
   where id=p_application_id;
 
   insert into private.audit_events(
