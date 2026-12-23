@@ -4226,6 +4226,11 @@ function PlayerSelfRegistrationStart({user}) {
   const [phoneCodeSent,setPhoneCodeSent] = useState(false);
   const [documentFile,setDocumentFile] = useState(null);
   const [documentType,setDocumentType] = useState("identity");
+  const [opportunities,setOpportunities] = useState([]);
+  const [applications,setApplications] = useState([]);
+  const [applicationMessage,setApplicationMessage] = useState("");
+  const [opportunitiesLoading,setOpportunitiesLoading] = useState(false);
+  const [applyingId,setApplyingId] = useState("");
   const [busy,setBusy] = useState(true);
   const [notice,setNotice] = useState("");
   const positions = [
@@ -4250,6 +4255,41 @@ function PlayerSelfRegistrationStart({user}) {
   }
   useEffect(()=>{refresh();},[user.id]);
   const eligible = record?.registration_status === "approved" && Boolean(record?.verified_at);
+  const ageCutoff = new Date(); ageCutoff.setFullYear(ageCutoff.getFullYear()-18);
+  const isMinor = Boolean(record?.date_of_birth && new Date(record.date_of_birth+"T00:00:00") > ageCutoff);
+  const opportunityStatusLabels={submitted:"قيد المراجعة",shortlisted:"مرشح",invited:"تمت الدعوة",trial_scheduled:"تم تحديد اختبار",accepted:"مقبول",rejected:"مرفوض",withdrawn:"تم سحب الطلب"};
+  async function loadOpportunityData(){
+    if(!supabase||!eligible)return;
+    setOpportunitiesLoading(true);
+    const [o,a]=await Promise.all([
+      supabase.rpc("list_public_club_opportunities",{p_limit:100}),
+      supabase.rpc("list_player_opportunity_applications",{p_player_user_id:user.id})
+    ]);
+    if(o.error)setNotice("تعذر تحميل فرص الأندية: "+o.error.message);
+    else setOpportunities(o.data||[]);
+    if(a.error)setNotice("تعذر تحميل طلباتك السابقة: "+a.error.message);
+    else setApplications(a.data||[]);
+    setOpportunitiesLoading(false);
+  }
+  useEffect(()=>{if(eligible)loadOpportunityData();},[eligible,user.id]);
+  async function applyToOpportunity(opportunityId){
+    if(isMinor){setNotice("التقديم للاعب القاصر يجب أن يتم من حساب ولي الأمر المرتبط والمخوّل، وليس من حساب اللاعب نفسه.");return;}
+    setApplyingId(opportunityId);setNotice("");
+    const {error}=await supabase.rpc("apply_to_club_opportunity",{
+      p_opportunity_id:opportunityId,p_player_user_id:user.id,p_message:applicationMessage.trim()||null
+    });
+    setApplyingId("");
+    if(error){setNotice("تعذر إرسال طلب التقديم: "+error.message);return;}
+    setApplicationMessage("");setNotice("تم إرسال طلبك إلى الجهة صاحبة الفرصة.");
+    await loadOpportunityData();
+  }
+  async function withdrawOpportunityApplication(applicationId){
+    setApplyingId(applicationId);setNotice("");
+    const {error}=await supabase.rpc("withdraw_opportunity_application",{p_application_id:applicationId});
+    setApplyingId("");
+    if(error){setNotice("تعذر سحب الطلب: "+error.message);return;}
+    setNotice("تم سحب طلب التقديم.");await loadOpportunityData();
+  }
   const filteredEntities = entities.filter(x=>x.entity_type===entityType);
   async function chooseEntity(nextId) {
     setEntityId(nextId);setBranchId("");setBranchOptions([]);setNotice("");
@@ -4365,6 +4405,24 @@ function PlayerSelfRegistrationStart({user}) {
           <button className="btn primary auth-submit" disabled={busy}>انضمام مباشر دون موافقة الجهة</button>
         </form>
         {affiliations.length>0&&<div className="auth-alert"><b>انتماءاتك المسجلة</b>{affiliations.map(x=><p key={x.id}>{x.entity_type==="academy"?"أكاديمية":"نادي"} · {new Date(x.joined_at).toLocaleDateString("ar-EG")}</p>)}</div>}
+        <section className="player-opportunities">
+          <h3>فرص الأندية والاختبارات</h3>
+          <p>تظهر هنا الفرص المنشورة من الأندية والأكاديميات النشطة.</p>
+          {isMinor&&<div className="auth-alert">لحماية القُصّر، يجب أن يرسل ولي الأمر المرتبط والمخوّل طلب التقديم من حسابه المعتمد.</div>}
+          <label>رسالة التقديم (اختياري)<textarea rows={2} value={applicationMessage} onChange={e=>setApplicationMessage(e.target.value)} maxLength={2000} placeholder="اكتب نبذة قصيرة للجهة."/></label>
+          {opportunitiesLoading?<div className="empty-state">جارٍ تحميل الفرص...</div>:opportunities.length===0?<div className="empty-state">لا توجد فرص منشورة حاليًا.</div>:opportunities.map(o=>{
+            const existing=applications.find(a=>a.opportunity_id===o.opportunity_id);
+            return <article className="player-opportunity-card" key={o.opportunity_id}>
+              <div className="player-opportunity-heading"><b>{o.title}</b><span>{o.organization_name}</span></div>
+              <p>{o.description||"لا يوجد وصف إضافي."}</p>
+              <div className="player-opportunity-meta"><span>المركز: {o.playing_position}</span><span>القدم: {o.preferred_foot==="right"?"اليمنى":o.preferred_foot==="left"?"اليسرى":o.preferred_foot==="both"?"كلتا القدمين":"غير محدد"}</span><span>الدولة: {o.country_code||"مفتوح"}</span></div>
+              {(o.min_birth_date||o.max_birth_date)&&<small>نطاق الميلاد: {o.min_birth_date||"غير محدد"} – {o.max_birth_date||"غير محدد"}</small>}
+              {o.criteria&&Object.keys(o.criteria).length>0&&<details><summary>معايير الاختبار</summary><pre>{JSON.stringify(o.criteria,null,2)}</pre></details>}
+              {existing?<div className="auth-alert">حالة طلبك: <b>{opportunityStatusLabels[existing.application_status]||existing.application_status}</b>{!["accepted","rejected","withdrawn"].includes(existing.application_status)&&<button type="button" className="btn secondary small" disabled={Boolean(applyingId)} onClick={()=>withdrawOpportunityApplication(existing.application_id)}>سحب الطلب</button>}</div>:<button type="button" className="btn primary auth-submit" disabled={isMinor||Boolean(applyingId)} onClick={()=>applyToOpportunity(o.opportunity_id)}>{applyingId===o.opportunity_id?"جارٍ الإرسال...":"التقديم على الفرصة"}</button>}
+            </article>;
+          })}
+          {applications.length>0&&<div className="auth-alert"><b>طلبات التقديم السابقة</b>{applications.map(a=><p key={a.application_id}>{a.opportunity_title} · {a.organization_name} · {opportunityStatusLabels[a.application_status]||a.application_status}</p>)}</div>}
+        </section>
       </>}
     </>}
     {notice&&<p className="auth-notice" role="status">{notice}</p>}
