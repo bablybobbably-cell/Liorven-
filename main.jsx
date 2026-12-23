@@ -2,13 +2,13 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import { createClient } from "@supabase/supabase-js";
 import { createRoot } from "react-dom/client";
 import {
-  Activity, Bell, Building2, CalendarDays, LockKeyhole, ChevronLeft, CircleHelp, Camera, MapPin, Star, CalendarCheck, Banknote, Stethoscope, Store, Brain, HeartHandshake, Newspaper,
+  Activity, Bell, Building2, CalendarDays, LockKeyhole, ChevronLeft, CircleHelp, Camera, MapPin, Star, CalendarCheck, Banknote, Stethoscope, Store, Brain, HeartHandshake, Newspaper, BookOpen,
   ClipboardList, LayoutDashboard, Menu, Search, Settings, ShieldCheck,
   Trophy, UserRound, Users, Wallet, X, Plus, Download, Trash2, Gift, Megaphone, CheckCircle2, Facebook, MessageCircle, Share2, Copy, Check, RefreshCw, ShieldCheck as ShieldIcon, Clock3, AlertCircle, Images, Upload, FileText, Video, Mail, MessageSquare, Send, Mic, Square, Play, Inbox, UsersRound, Receipt
 } from "lucide-react";
 import "./style.css";
 
-const APP_VERSION = "1.10.6";
+const APP_VERSION = "1.11.0";
 
 const AuthContext = createContext(null);
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || "";
@@ -21,6 +21,7 @@ const hiddenNonCoreNavIds = new Set(["finance", "payroll", "staff_attendance", "
 
 const navItems = [
   { id: "dashboard", label: "لوحة التحكم", icon: LayoutDashboard },
+  { id: "e_academy", label: "الأكاديمية الإلكترونية", icon: BookOpen },
   { id: "platform_admin", label: "إدارة LIORVEN المركزية", icon: ShieldCheck, ownerOnly: true },
   { id: "pages_network", label: "صفحات الأندية والأخبار", icon: Newspaper },
   { id: "ads", label: "الإعلانات والرعاية", icon: Megaphone, ownerOnly: true },
@@ -424,7 +425,7 @@ function DashboardApp({ workspace = null }) {
         <UniversalMediaUpload user={auth?.user} />
         <PlatformAdBanner surface="main" />
         {cloudNotice && <div className={`notice ${cloudNotice.startsWith("تعذر") ? "cloud-error" : "cloud-ok"}`} role="status"><div className="notice-icon"><ShieldCheck size={18}/></div><div><b>{organizationId ? "حالة قاعدة البيانات" : "وضع التخزين المحلي"}</b><p>{cloudNotice}</p></div></div>}
-        {cloudLoading ? <div className="panel coming-soon"><h2>جارٍ تحميل بيانات المؤسسة...</h2><p>لن نعرض بيانات تجريبية بدلًا من بيانات حسابك أثناء المزامنة.</p></div> : active === "platform_admin" && workspace?.role === "platform_owner" ? <PlatformAdminDashboard /> : active === "pages_network" ? <ClubNewsPagesCenter user={auth?.user} isOwner={workspace?.role === "platform_owner"}/> : active === "ads" && workspace?.role === "platform_owner" ? <AdvertisingCenter /> : active === "commercial_network" ? <CommercialNetwork isOwner={workspace?.role === "platform_owner"} /> : active === "doctors" ? <DoctorsNetwork isOwner={workspace?.role === "platform_owner"} /> : active === "physiotherapy" ? (workspace?.role === "platform_owner" ? <PhysiotherapyNetwork /> : <PhysiotherapyPublicNetwork />) : active === "behavioral_support" ? <SupportPublicNetwork networkType="behavioral" user={auth?.user} /> : active === "mental_health" ? <SupportPublicNetwork networkType="mental_health" user={auth?.user} /> : active === "support_network_admin" && workspace?.role === "platform_owner" ? <SupportNetworkAdmin /> : active === "support_promotion" ? <SupportPromotionCenter user={auth?.user} isOwner={workspace?.role === "platform_owner"}/> : active === "security" ? <AccountSecurityCenter user={auth?.user}/> : active === "social" ? <SocialCommunicationCenter user={auth?.user} isPlatformOwner={workspace?.role === "platform_owner"}/> : active === "notifications" ? <NotificationsCenter organizationId={organizationId} user={auth?.user} /> : active === "finance" ? <FinanceCenter organizationId={organizationId} role={workspace?.role} players={data.players} /> : active === "payroll" ? <PayrollCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "staff_attendance" ? <StaffAttendanceCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "staff_reviews" ? <StaffPerformanceReviews organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "branch_reports" ? <BranchDepartmentReports organizationId={organizationId} role={workspace?.role} /> : active === "staff_contracts" ? <StaffContractsCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "staff_profiles" ? <StaffProfessionalProfiles organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "recruitment" ? <RecruitmentCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "org_structure" ? <OrganizationStructureCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "branch_scopes" ? <BranchManagerScopesCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "access_control" ? <AccessGovernanceCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "academy_members" ? <AcademyMembersCenter organizationId={organizationId} role={workspace?.role} /> : active === "dashboard" ? <Dashboard counts={counts} data={data} onNavigate={setActive} onBackup={exportBackup} cloudConnected={Boolean(organizationId)}/> :
+        {cloudLoading ? <div className="panel coming-soon"><h2>جارٍ تحميل بيانات المؤسسة...</h2><p>لن نعرض بيانات تجريبية بدلًا من بيانات حسابك أثناء المزامنة.</p></div> : active === "platform_admin" && workspace?.role === "platform_owner" ? <PlatformAdminDashboard /> : active === "pages_network" ? <ClubNewsPagesCenter user={auth?.user} isOwner={workspace?.role === "platform_owner"}/> : active === "ads" && workspace?.role === "platform_owner" ? <AdvertisingCenter /> : active === "commercial_network" ? <CommercialNetwork isOwner={workspace?.role === "platform_owner"} /> : active === "doctors" ? <DoctorsNetwork isOwner={workspace?.role === "platform_owner"} /> : active === "physiotherapy" ? (workspace?.role === "platform_owner" ? <PhysiotherapyNetwork /> : <PhysiotherapyPublicNetwork />) : active === "behavioral_support" ? <SupportPublicNetwork networkType="behavioral" user={auth?.user} /> : active === "mental_health" ? <SupportPublicNetwork networkType="mental_health" user={auth?.user} /> : active === "support_network_admin" && workspace?.role === "platform_owner" ? <SupportNetworkAdmin /> : active === "support_promotion" ? <SupportPromotionCenter user={auth?.user} isOwner={workspace?.role === "platform_owner"}/> : active === "security" ? <AccountSecurityCenter user={auth?.user}/> : active === "social" ? <SocialCommunicationCenter user={auth?.user} isPlatformOwner={workspace?.role === "platform_owner"}/> : active === "notifications" ? <NotificationsCenter organizationId={organizationId} user={auth?.user} /> : active === "finance" ? <FinanceCenter organizationId={organizationId} role={workspace?.role} players={data.players} /> : active === "payroll" ? <PayrollCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "staff_attendance" ? <StaffAttendanceCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "staff_reviews" ? <StaffPerformanceReviews organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "branch_reports" ? <BranchDepartmentReports organizationId={organizationId} role={workspace?.role} /> : active === "staff_contracts" ? <StaffContractsCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "staff_profiles" ? <StaffProfessionalProfiles organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "recruitment" ? <RecruitmentCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "org_structure" ? <OrganizationStructureCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "branch_scopes" ? <BranchManagerScopesCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "access_control" ? <AccessGovernanceCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "academy_members" ? <AcademyMembersCenter organizationId={organizationId} role={workspace?.role} /> : active === "e_academy" ? <LIORVENOnlineAcademy /> : active === "dashboard" ? <Dashboard counts={counts} data={data} onNavigate={setActive} onBackup={exportBackup} cloudConnected={Boolean(organizationId)}/> :
           active === "attendance" ? <PlayerAttendanceCenter organizationId={organizationId} /> :
           active === "matches" ? <MatchesTournamentsCenter organizationId={organizationId} /> :
           active === "player_media" ? <PlayerMediaLibrary players={data.players} organizationId={organizationId} /> :
@@ -492,6 +493,75 @@ function DashboardApp({ workspace = null }) {
   </div>;
 }
 
+
+
+function LIORVENOnlineAcademy() {
+  const tracks = [
+    {id:"technical",title:"المهارات الفنية",level:"كل المستويات",description:"التحكم بالكرة، التمرير، الاستلام، المراوغة والتسديد.",lessons:["أساسيات التحكم بالكرة","التمرير والاستلام الصحيح","المراوغة وتغيير الاتجاه","أساسيات التسديد"]},
+    {id:"tactical",title:"الفهم التكتيكي",level:"متوسط ومتقدم",description:"فهم الملعب، التحرك بدون كرة، التمركز واتخاذ القرار.",lessons:["قراءة الملعب قبل استلام الكرة","التحرك بدون كرة","المبادئ الدفاعية والهجومية","اتخاذ القرار تحت الضغط"]},
+    {id:"physical",title:"الإعداد البدني",level:"كل المستويات",description:"السرعة، الرشاقة، التوازن، التحمل والتعافي.",lessons:["الرشاقة والتوازن","أساسيات السرعة","التحمل للاعب كرة القدم","الإحماء والتعافي"]},
+    {id:"positions",title:"التخصص حسب مركز اللعب",level:"كل المراكز",description:"مسارات تعليمية لحارس المرمى والمدافع والوسط والمهاجم.",lessons:["مهام حارس المرمى","أساسيات المدافع","لاعب الوسط وصناعة اللعب","المهاجم والتحرك داخل المنطقة"]},
+    {id:"mindset",title:"الاستعداد الذهني",level:"كل المستويات",description:"التركيز، الانضباط، الثقة والتعامل مع ضغط المنافسة.",lessons:["التركيز أثناء المباراة","الانضباط الرياضي","التعامل مع الأخطاء","الثقة والعمل الجماعي"]},
+    {id:"nutrition",title:"التغذية الرياضية",level:"كل المستويات",description:"مبادئ التغذية والترطيب والاستشفاء للاعب كرة القدم.",lessons:["وجبة اللاعب المتوازنة","الترطيب أثناء النشاط","التغذية قبل وبعد التدريب","متى تستشير مختص التغذية"]},
+  ];
+  const [trackId,setTrackId]=useState("technical");
+  const [lessonIndex,setLessonIndex]=useState(0);
+  const [completed,setCompleted]=useState(()=>{
+    try{return JSON.parse(localStorage.getItem("liorven-eacademy-progress")||"[]");}catch{return [];}
+  });
+  const [audience,setAudience]=useState("هاوٍ");
+  const track=tracks.find(x=>x.id===trackId)||tracks[0];
+  const lessonKey=(id,index)=>id+":"+index;
+  const doneCount=completed.length;
+  function toggleLesson(){
+    const key=lessonKey(track.id,lessonIndex);
+    const next=completed.includes(key)?completed.filter(x=>x!==key):[...completed,key];
+    setCompleted(next);
+    try{localStorage.setItem("liorven-eacademy-progress",JSON.stringify(next));}catch{}
+  }
+  return <div className="eacademy-page" dir="rtl">
+    <section className="eacademy-hero">
+      <div className="eacademy-kicker">LIORVEN GLOBAL SPORTS ACADEMY</div>
+      <h1>الأكاديمية الإلكترونية</h1>
+      <p>تعلم كرة القدم وطوّر فهمك ومهاراتك من أي مكان في العالم.</p>
+      <div className="eacademy-audience" role="group" aria-label="صفة اللاعب">
+        {["هاوٍ","لاعب أكاديمية","لاعب نادٍ"].map(x=><button key={x} className={audience===x?"active":""} onClick={()=>setAudience(x)}>{x}</button>)}
+      </div>
+      <small>التعلم متاح للجميع، ولا يشترط الانضمام إلى نادٍ أو أكاديمية.</small>
+    </section>
+    <div className="eacademy-summary">
+      <div><b>{tracks.length}</b><span>مسارات تعليمية</span></div>
+      <div><b>{doneCount}</b><span>دروس مكتملة على هذا الجهاز</span></div>
+      <div><b>10</b><span>لغات مستهدفة للمنصة</span></div>
+    </div>
+    <div className="eacademy-layout">
+      <section className="panel eacademy-tracks">
+        <div className="panel-head"><div><h2>المسارات التعليمية</h2><p>اختر المجال الذي تريد تطويره.</p></div></div>
+        <div className="eacademy-track-list">
+          {tracks.map(t=><button key={t.id} className={trackId===t.id?"eacademy-track selected":"eacademy-track"} onClick={()=>{setTrackId(t.id);setLessonIndex(0);}}>
+            <span><b>{t.title}</b><small>{t.description}</small></span>
+            <em>{t.lessons.filter((_,i)=>completed.includes(lessonKey(t.id,i))).length}/{t.lessons.length}</em>
+          </button>)}
+        </div>
+      </section>
+      <section className="panel eacademy-lessons">
+        <div className="panel-head"><div><h2>{track.title}</h2><p>{track.level} · {track.lessons.length} دروس</p></div></div>
+        <div className="eacademy-lesson-list">
+          {track.lessons.map((lesson,i)=><button key={lesson} className={lessonIndex===i?"eacademy-lesson active": "eacademy-lesson"} onClick={()=>setLessonIndex(i)}>
+            <span className="eacademy-lesson-number">{i+1}</span><span>{lesson}</span><span className="eacademy-lesson-state">{completed.includes(lessonKey(track.id,i))?"✓":"›"}</span>
+          </button>)}
+        </div>
+        <div className="eacademy-current">
+          <span className="eacademy-kicker">الدرس المحدد</span>
+          <h3>{track.lessons[lessonIndex]}</h3>
+          <p>يُضاف محتوى الدرس المرئي والشرح والتمرين والاختبار عند تجهيز المادة التعليمية المعتمدة. لا تُحتسب مشاهدة الدرس وحدها اجتيازًا تعليميًا.</p>
+          <button className="btn primary" onClick={toggleLesson}>{completed.includes(lessonKey(track.id,lessonIndex))?"إلغاء تحديد الدرس كمكتمل":"تحديد الدرس كمكتمل"}</button>
+        </div>
+      </section>
+    </div>
+    <div className="eacademy-note"><b>ملاحظة:</b> تقدم التعلم في هذه النسخة يُحفظ محليًا على الجهاز فقط. لا تصدر شهادات أو تقييمات معتمدة قبل إضافة المحتوى والاختبارات والمراجعة الرسمية. حسابات القُصّر تخضع لموافقة ولي الأمر وضوابط الخصوصية.</div>
+  </div>;
+}
 
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
