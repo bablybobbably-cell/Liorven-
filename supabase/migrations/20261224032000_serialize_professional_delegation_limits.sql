@@ -9,7 +9,7 @@ create or replace function public.set_medical_professional_response_delegation(
 ) returns void
 language plpgsql
 security definer
-set search_path to 'pg_catalog', 'public'
+set search_path to 'pg_catalog', 'public', 'private'
 as $function$
 declare
   v_limit integer;
@@ -69,7 +69,7 @@ create or replace function public.set_physiotherapist_response_delegation(
 ) returns void
 language plpgsql
 security definer
-set search_path to 'pg_catalog', 'public'
+set search_path to 'pg_catalog', 'public', 'private'
 as $function$
 declare
   v_limit integer;
@@ -126,7 +126,7 @@ create or replace function public.set_physiotherapy_delegation_limit(
 ) returns void
 language plpgsql
 security definer
-set search_path to 'pg_catalog', 'public'
+set search_path to 'pg_catalog', 'public', 'private'
 as $function$
 begin
   if not private.is_platform_owner() then
