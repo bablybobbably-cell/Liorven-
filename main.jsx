@@ -4228,6 +4228,9 @@ function PlayerSelfRegistrationStart({user}) {
   const [documentType,setDocumentType] = useState("identity");
   const [opportunities,setOpportunities] = useState([]);
   const [applications,setApplications] = useState([]);
+  const [passportSettings,setPassportSettings] = useState(null);
+  const [passportLoading,setPassportLoading] = useState(false);
+  const [passportBusy,setPassportBusy] = useState(false);
   const [applicationMessage,setApplicationMessage] = useState("");
   const [opportunitiesLoading,setOpportunitiesLoading] = useState(false);
   const [applyingId,setApplyingId] = useState("");
@@ -4272,6 +4275,24 @@ function PlayerSelfRegistrationStart({user}) {
     setOpportunitiesLoading(false);
   }
   useEffect(()=>{if(eligible)loadOpportunityData();},[eligible,user.id]);
+  async function loadPassportSettings(){
+    if(!supabase||!eligible)return;
+    setPassportLoading(true);
+    const {data,error}=await supabase.rpc("get_player_passport_settings",{p_player_user_id:user.id});
+    if(error){setPassportSettings(null);setNotice("تعذر تحميل إعدادات الجواز الكروي: "+error.message);}
+    else setPassportSettings(Array.isArray(data)?(data[0]||null):data||null);
+    setPassportLoading(false);
+  }
+  useEffect(()=>{if(eligible)loadPassportSettings();},[eligible,user.id]);
+  async function updatePublicPassportConsent(enabled){
+    if(isMinor&&enabled){setNotice("تفعيل الجواز العام للاعب القاصر يتطلب موافقة ولي الأمر المخوّل.");return;}
+    setPassportBusy(true);setNotice("");
+    const {data,error}=await supabase.rpc("set_player_public_passport_consent",{p_player_user_id:user.id,p_enabled:enabled});
+    setPassportBusy(false);
+    if(error){setNotice("تعذر تحديث موافقة الجواز العام: "+error.message);return;}
+    setPassportSettings(current=>({...current,public_passport_enabled:enabled,public_passport_slug:enabled?(data||current?.public_passport_slug):current?.public_passport_slug}));
+    setNotice(enabled?"تم تفعيل موافقة الجواز العام. لن يظهر رابط عام قبل اكتمال صفحة العرض الآمنة.":"تم إيقاف الجواز العام وسحب الموافقة.");
+  }
   async function applyToOpportunity(opportunityId){
     if(isMinor){setNotice("التقديم للاعب القاصر يجب أن يتم من حساب ولي الأمر المرتبط والمخوّل، وليس من حساب اللاعب نفسه.");return;}
     setApplyingId(opportunityId);setNotice("");
@@ -4405,6 +4426,19 @@ function PlayerSelfRegistrationStart({user}) {
           <button className="btn primary auth-submit" disabled={busy}>انضمام مباشر دون موافقة الجهة</button>
         </form>
         {affiliations.length>0&&<div className="auth-alert"><b>انتماءاتك المسجلة</b>{affiliations.map(x=><p key={x.id}>{x.entity_type==="academy"?"أكاديمية":"نادي"} · {new Date(x.joined_at).toLocaleDateString("ar-EG")}</p>)}</div>}
+        <section className="player-opportunities passport-settings">
+          <h3>جواز LIORVEN الكروي العام</h3>
+          <p>تتحكم هنا في السماح بعرض مجموعة محدودة من بياناتك الكروية. لا تظهر بيانات الاتصال أو تاريخ الميلاد الكامل أو مستندات التحقق أو بيانات ولي الأمر.</p>
+          {passportLoading?<div className="empty-state">جارٍ تحميل إعدادات الجواز...</div>:<>
+            <div className="auth-alert">الحالة: <b>{passportSettings?.public_passport_enabled?"مفعّل بموافقة مسجلة":"غير منشور"}</b></div>
+            {passportSettings?.public_passport_enabled&&<div className="auth-alert">الجواز العام مفعّل، لكن رابط العرض وQR لن يظهرا قبل اكتمال صفحة الجواز العامة واختبار صلاحياتها.</div>}
+            {isMinor&&!passportSettings?.public_passport_enabled&&<div className="auth-alert">تفعيل الجواز العام للقاصر يحتاج إلى موافقة ولي الأمر المرتبط والمخوّل. يمكنك سحب الموافقة وإيقاف العرض من حساب اللاعب إذا كان مفعّلًا.</div>}
+            <button type="button" className={passportSettings?.public_passport_enabled?"btn secondary auth-submit":"btn primary auth-submit"} disabled={passportBusy||(isMinor&&!passportSettings?.public_passport_enabled)} onClick={()=>updatePublicPassportConsent(!passportSettings?.public_passport_enabled)}>
+              {passportBusy?"جارٍ الحفظ...":passportSettings?.public_passport_enabled?"إيقاف الجواز العام وسحب الموافقة":"تفعيل الجواز العام"}
+            </button>
+            <div className="auth-alert"><b>حالة LIORVEN Verified:</b> {({not_requested:"لم يُطلب التوثيق",requested:"تم إرسال طلب التوثيق",submitted:"تم إرسال الطلب",under_review:"قيد المراجعة",verified:"موثّق",rejected:"مرفوض",suspended:"موقوف"})[passportSettings?.verified_passport_status]||"لم تُحمّل الحالة"}</div>
+          </>}
+        </section>
         <section className="player-opportunities">
           <h3>فرص الأندية والاختبارات</h3>
           <p>تظهر هنا الفرص المنشورة من الأندية والأكاديميات النشطة.</p>
