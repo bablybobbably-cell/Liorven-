@@ -23,6 +23,7 @@ with check (
     from public.player_records pr
     where pr.user_id::text = (storage.foldername(name))[3]
       and pr.registration_status = 'approved'
+      and pr.date_of_birth is not null
       and (
         (pr.user_id = auth.uid()
           and pr.date_of_birth <= (current_date - interval '18 years')::date)
@@ -112,6 +113,10 @@ begin
     and registration_status = 'approved';
   if not found then
     raise exception 'approved_player_record_required' using errcode='P0002';
+  end if;
+
+  if v_birth is null then
+    raise exception 'player_birth_date_required_for_verification' using errcode='22023';
   end if;
 
   if v_birth > (current_date - interval '18 years')::date
