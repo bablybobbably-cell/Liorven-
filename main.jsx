@@ -3949,7 +3949,7 @@ function WorkspaceGate({ user }) {
 
   if (loadingWorkspace) return <div className="auth-screen" dir="rtl"><div className="auth-card"><div className="brand-mark">L</div><h1>LIORVEN</h1><p>جارٍ تحميل مساحة العمل والصلاحيات...</p></div></div>;
   if (membership?.role === "platform_owner") return <DashboardApp workspace={membership}/>;
-  if (guardianPassportPlayers.length && (membership?.role === "guardian" || !playerAccount)) return <GuardianPassportPortal user={user} players={guardianPassportPlayers}/>;
+  if (guardianPassportPlayers.length && (membership?.role === "guardian" || (!membership && !playerAccount))) return <GuardianPassportPortal user={user} players={guardianPassportPlayers}/>;
   if (!membership && playerAccount) return <PlayerSelfRegistrationStart user={user}/>;
   if (physioPlayers.length && (!membership || ["player","guardian"].includes(membership.role))) return <PlayerPhysiotherapyPortal user={user} players={physioPlayers}/>;
   if (membership) return <DashboardApp workspace={membership}/>;
