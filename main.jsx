@@ -3990,9 +3990,10 @@ function GuardianPassportPortal({user,players}) {
   const [notice,setNotice]=useState("");
   const selected=players.find(p=>p.player_user_id===playerId)||null;
 
-  async function refresh(){
+  async function refresh(preserveNotice=false){
     if(!playerId)return;
-    setLoading(true);setNotice("");
+    setLoading(true);
+    if(!preserveNotice)setNotice("");
     const [s,v,a,o,apps]=await Promise.all([
       supabase.rpc("get_player_passport_settings",{p_player_user_id:playerId}),
       supabase.rpc("get_player_passport_verification_status",{p_player_user_id:playerId}),
@@ -4000,14 +4001,16 @@ function GuardianPassportPortal({user,players}) {
       supabase.rpc("list_public_club_opportunities",{p_limit:100}),
       supabase.rpc("list_player_opportunity_applications",{p_player_user_id:playerId})
     ]);
-    if(s.error)setNotice("تعذر تحميل إعدادات الجواز: "+s.error.message);
+    const errors=[];
+    if(s.error)errors.push("إعدادات الجواز: "+s.error.message);
     else setSettings(Array.isArray(s.data)?(s.data[0]||null):s.data||null);
-    if(v.error)setNotice("تعذر تحميل حالة التوثيق: "+v.error.message);
+    if(v.error)errors.push("حالة التوثيق: "+v.error.message);
     else setRequests(v.data||[]);
-    if(a.error)setNotice("تعذر تحميل ارتباطات اللاعب: "+a.error.message);
+    if(a.error)errors.push("ارتباطات اللاعب: "+a.error.message);
     else {setAffiliations(a.data||[]);if(!a.data?.some(x=>x.organization_id===organizationId))setOrganizationId(a.data?.[0]?.organization_id||"");}
-    if(o.error)setNotice("تعذر تحميل فرص الأندية: "+o.error.message);else setOpportunities(o.data||[]);
-    if(apps.error)setNotice("تعذر تحميل طلبات التقديم: "+apps.error.message);else setApplications(apps.data||[]);
+    if(o.error)errors.push("فرص الأندية: "+o.error.message);else setOpportunities(o.data||[]);
+    if(apps.error)errors.push("طلبات التقديم: "+apps.error.message);else setApplications(apps.data||[]);
+    if(errors.length)setNotice("تعذر تحميل بعض البيانات — "+errors.join(" | "));
     setLoading(false);
   }
   useEffect(()=>{refresh();},[playerId]);
@@ -4047,7 +4050,7 @@ function GuardianPassportPortal({user,players}) {
       await supabase.storage.from("liorven-player-verification").remove(paths);
       setBusy(false);setNotice("تعذر إرسال طلب التوثيق: "+error.message);return;
     }
-    setFiles([]);setBusy(false);setNotice("تم إرسال طلب LIORVEN Verified إلى الجهة المختارة.");await refresh();
+    setFiles([]);setBusy(false);setNotice("تم إرسال طلب LIORVEN Verified إلى الجهة المختارة.");await refresh(true);
   }
 
 
@@ -4057,14 +4060,14 @@ function GuardianPassportPortal({user,players}) {
     const {error}=await supabase.rpc("apply_to_club_opportunity",{p_opportunity_id:opportunityId,p_player_user_id:playerId,p_message:applicationMessage.trim()||null});
     setBusy(false);
     if(error){setNotice("تعذر تقديم اللاعب للفرصة: "+error.message);return;}
-    setApplicationMessage("");setNotice("تم تقديم اللاعب إلى الفرصة بنجاح.");await refresh();
+    setApplicationMessage("");setNotice("تم تقديم اللاعب إلى الفرصة بنجاح.");await refresh(true);
   }
   async function withdrawApplication(applicationId){
     setBusy(true);setNotice("");
     const {error}=await supabase.rpc("withdraw_opportunity_application",{p_application_id:applicationId});
     setBusy(false);
     if(error){setNotice("تعذر سحب طلب التقديم: "+error.message);return;}
-    setNotice("تم سحب طلب التقديم.");await refresh();
+    setNotice("تم سحب طلب التقديم.");await refresh(true);
   }
   const applicationLabels={submitted:"قيد المراجعة",shortlisted:"مرشح",invited:"تمت الدعوة",trial_scheduled:"تم تحديد اختبار",accepted:"مقبول",rejected:"مرفوض",withdrawn:"تم سحب الطلب"};
   const passportUrl=settings?.public_passport_slug?window.location.origin+"/passport/"+settings.public_passport_slug:"";
