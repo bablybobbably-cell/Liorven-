@@ -4472,7 +4472,7 @@ function PlayerSelfRegistrationStart({user}) {
           <p>تتحكم هنا في السماح بعرض مجموعة محدودة من بياناتك الكروية. لا تظهر بيانات الاتصال أو تاريخ الميلاد الكامل أو مستندات التحقق أو بيانات ولي الأمر.</p>
           {passportLoading?<div className="empty-state">جارٍ تحميل إعدادات الجواز...</div>:<>
             <div className="auth-alert">الحالة: <b>{passportSettings?.public_passport_enabled?"مفعّل بموافقة مسجلة":"غير منشور"}</b></div>
-            {passportSettings?.public_passport_enabled&&<div className="auth-alert">الجواز العام مفعّل، لكن رابط العرض وQR لن يظهرا قبل اكتمال صفحة الجواز العامة واختبار صلاحياتها.</div>}
+            {passportSettings?.public_passport_enabled&&<div className="auth-alert">رابط الجواز العام: <a href={`${window.location.origin}/passport/${passportSettings.public_passport_slug}`} target="_blank" rel="noopener noreferrer">فتح الجواز الكروي</a>. لا يعرض الرابط إلا البيانات التي وافقت على نشرها.</div>}
             {isMinor&&!passportSettings?.public_passport_enabled&&<div className="auth-alert">تفعيل الجواز العام للقاصر يحتاج إلى موافقة ولي الأمر المرتبط والمخوّل. يمكنك سحب الموافقة وإيقاف العرض من حساب اللاعب إذا كان مفعّلًا.</div>}
             <button type="button" className={passportSettings?.public_passport_enabled?"btn secondary auth-submit":"btn primary auth-submit"} disabled={passportBusy||(isMinor&&!passportSettings?.public_passport_enabled)} onClick={()=>updatePublicPassportConsent(!passportSettings?.public_passport_enabled)}>
               {passportBusy?"جارٍ الحفظ...":passportSettings?.public_passport_enabled?"إيقاف الجواز العام وسحب الموافقة":"تفعيل الجواز العام"}
