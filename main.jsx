@@ -4556,7 +4556,7 @@ function PublicPassportPage(){
       <div className="public-passport-grid">
         <div><small>مركز اللعب</small><b>{positionLabels[passport.playing_position]||"غير محدد"}</b></div>
         <div><small>القدم المفضلة</small><b>{footLabels[passport.preferred_foot]||"غير محدد"}</b></div>
-        <div><small>الفئة العمرية</small><b>{passport.age_band||"غير محدد"}</b></div>
+        <div><small>الفئة العمرية</small><b>{passport.age_band==="Not specified"?"غير محدد":passport.age_band||"غير محدد"}</b></div>
         <div><small>الدولة</small><b>{passport.country_code||"غير محددة"}</b></div>
         <div><small>الطول</small><b>{passport.height_cm?passport.height_cm+" سم":"غير مسجل"}</b></div>
         <div><small>الوزن</small><b>{passport.weight_kg?passport.weight_kg+" كجم":"غير مسجل"}</b></div>
