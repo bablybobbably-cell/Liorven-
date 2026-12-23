@@ -16,7 +16,7 @@ const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || "";
 const supabase = supabaseUrl && supabaseAnonKey ? createClient(supabaseUrl, supabaseAnonKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } }) : null;
 const AUTH_REDIRECT_URL = "https://liorven.vercel.app";
 
-const organizationManagementNavIds = new Set(["finance", "payroll", "staff_attendance", "staff_reviews", "staff_contracts", "staff_profiles", "recruitment", "org_structure", "academy_members", "opportunities"]);
+const organizationManagementNavIds = new Set(["finance", "payroll", "staff_attendance", "staff_reviews", "staff_contracts", "staff_profiles", "recruitment", "org_structure", "academy_members", "opportunities", "passport_verification"]);
 const hiddenNonCoreNavIds = new Set(["finance", "payroll", "staff_attendance", "staff_reviews", "staff_contracts", "staff_profiles", "recruitment", "org_structure"]);
 
 const navItems = [
@@ -38,6 +38,7 @@ const navItems = [
   { id: "academy_members", label: "إدارة أعضاء الأكاديميات", icon: Users },
   { id: "teams", label: "الفرق", icon: Users },
   { id: "opportunities", label: "فرص الأندية والاختبارات", icon: Trophy },
+  { id: "passport_verification", label: "توثيق الجوازات", icon: ShieldCheck },
   { id: "players", label: "اللاعبون", icon: UserRound },
   { id: "player_media", label: "مكتبة ملفات اللاعبين", icon: Images },
   { id: "official_docs", label: "المستندات الرسمية", icon: FileText },
@@ -246,7 +247,7 @@ function DashboardApp({ workspace = null }) {
     return () => { alive = false; };
   }, [organizationId]);
 
-  const visibleNavItems = navItems.filter(x => !hiddenNonCoreNavIds.has(x.id) && (!x.ownerOnly || workspace?.role === "platform_owner") && (!organizationManagementNavIds.has(x.id) || Boolean(organizationId)) && (x.id !== "academy_members" || ["platform_owner","org_admin"].includes(workspace?.role)) && (x.id !== "opportunities" || ["platform_owner","org_admin","technical_director","acting_manager"].includes(workspace?.role)) && (x.id !== "access_control" || ["platform_owner","org_admin","branch_manager"].includes(workspace?.role)) && (x.id !== "branch_reports" || ["platform_owner","org_admin"].includes(workspace?.role)) && (x.id !== "branch_scopes" || ["platform_owner","org_admin","branch_manager"].includes(workspace?.role)));
+  const visibleNavItems = navItems.filter(x => !hiddenNonCoreNavIds.has(x.id) && (!x.ownerOnly || workspace?.role === "platform_owner") && (!organizationManagementNavIds.has(x.id) || Boolean(organizationId)) && (x.id !== "academy_members" || ["platform_owner","org_admin"].includes(workspace?.role)) && (x.id !== "opportunities" || ["platform_owner","org_admin","technical_director","acting_manager"].includes(workspace?.role)) && (x.id !== "passport_verification" || ["platform_owner","org_admin","technical_director","acting_manager"].includes(workspace?.role)) && (x.id !== "access_control" || ["platform_owner","org_admin","branch_manager"].includes(workspace?.role)) && (x.id !== "branch_reports" || ["platform_owner","org_admin"].includes(workspace?.role)) && (x.id !== "branch_scopes" || ["platform_owner","org_admin","branch_manager"].includes(workspace?.role)));
   const activeItem = visibleNavItems.find(x => x.id === active) || navItems.find(x => x.id === active);
   useEffect(() => { if (hiddenNonCoreNavIds.has(active) || (active === "platform_admin" && workspace?.role !== "platform_owner") || (!organizationId && organizationManagementNavIds.has(active))) setActive("dashboard"); }, [active, workspace?.role, organizationId]);
   const counts = useMemo(() => ({
@@ -425,7 +426,7 @@ function DashboardApp({ workspace = null }) {
         <UniversalMediaUpload user={auth?.user} />
         <PlatformAdBanner surface="main" />
         {cloudNotice && <div className={`notice ${cloudNotice.startsWith("تعذر") ? "cloud-error" : "cloud-ok"}`} role="status"><div className="notice-icon"><ShieldCheck size={18}/></div><div><b>{organizationId ? "حالة قاعدة البيانات" : "وضع التخزين المحلي"}</b><p>{cloudNotice}</p></div></div>}
-        {cloudLoading ? <div className="panel coming-soon"><h2>جارٍ تحميل بيانات المؤسسة...</h2><p>لن نعرض بيانات تجريبية بدلًا من بيانات حسابك أثناء المزامنة.</p></div> : active === "platform_admin" && workspace?.role === "platform_owner" ? <PlatformAdminDashboard /> : active === "pages_network" ? <ClubNewsPagesCenter user={auth?.user} isOwner={workspace?.role === "platform_owner"}/> : active === "ads" && workspace?.role === "platform_owner" ? <AdvertisingCenter /> : active === "commercial_network" ? <CommercialNetwork isOwner={workspace?.role === "platform_owner"} /> : active === "doctors" ? <DoctorsNetwork isOwner={workspace?.role === "platform_owner"} user={auth?.user} /> : active === "physiotherapy" ? (workspace?.role === "platform_owner" ? <PhysiotherapyNetwork /> : <PhysiotherapyPublicNetwork user={auth?.user} />) : active === "behavioral_support" ? <SupportPublicNetwork networkType="behavioral" user={auth?.user} /> : active === "mental_health" ? <SupportPublicNetwork networkType="mental_health" user={auth?.user} /> : active === "support_network_admin" && workspace?.role === "platform_owner" ? <SupportNetworkAdmin /> : active === "support_promotion" ? <SupportPromotionCenter user={auth?.user} isOwner={workspace?.role === "platform_owner"}/> : active === "security" ? <AccountSecurityCenter user={auth?.user}/> : active === "social" ? <SocialCommunicationCenter user={auth?.user} isPlatformOwner={workspace?.role === "platform_owner"}/> : active === "notifications" ? <NotificationsCenter organizationId={organizationId} user={auth?.user} /> : active === "finance" ? <FinanceCenter organizationId={organizationId} role={workspace?.role} players={data.players} /> : active === "payroll" ? <PayrollCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "staff_attendance" ? <StaffAttendanceCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "staff_reviews" ? <StaffPerformanceReviews organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "branch_reports" ? <BranchDepartmentReports organizationId={organizationId} role={workspace?.role} /> : active === "staff_contracts" ? <StaffContractsCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "staff_profiles" ? <StaffProfessionalProfiles organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "recruitment" ? <RecruitmentCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "org_structure" ? <OrganizationStructureCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "branch_scopes" ? <BranchManagerScopesCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "access_control" ? <AccessGovernanceCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "academy_members" ? <AcademyMembersCenter organizationId={organizationId} role={workspace?.role} /> : active === "opportunities" ? <ClubOpportunitiesCenter organizationId={organizationId} role={workspace?.role} /> : active === "dashboard" ? <Dashboard counts={counts} data={data} onNavigate={setActive} onBackup={exportBackup} cloudConnected={Boolean(organizationId)}/> :
+        {cloudLoading ? <div className="panel coming-soon"><h2>جارٍ تحميل بيانات المؤسسة...</h2><p>لن نعرض بيانات تجريبية بدلًا من بيانات حسابك أثناء المزامنة.</p></div> : active === "platform_admin" && workspace?.role === "platform_owner" ? <PlatformAdminDashboard /> : active === "pages_network" ? <ClubNewsPagesCenter user={auth?.user} isOwner={workspace?.role === "platform_owner"}/> : active === "ads" && workspace?.role === "platform_owner" ? <AdvertisingCenter /> : active === "commercial_network" ? <CommercialNetwork isOwner={workspace?.role === "platform_owner"} /> : active === "doctors" ? <DoctorsNetwork isOwner={workspace?.role === "platform_owner"} user={auth?.user} /> : active === "physiotherapy" ? (workspace?.role === "platform_owner" ? <PhysiotherapyNetwork /> : <PhysiotherapyPublicNetwork user={auth?.user} />) : active === "behavioral_support" ? <SupportPublicNetwork networkType="behavioral" user={auth?.user} /> : active === "mental_health" ? <SupportPublicNetwork networkType="mental_health" user={auth?.user} /> : active === "support_network_admin" && workspace?.role === "platform_owner" ? <SupportNetworkAdmin /> : active === "support_promotion" ? <SupportPromotionCenter user={auth?.user} isOwner={workspace?.role === "platform_owner"}/> : active === "security" ? <AccountSecurityCenter user={auth?.user}/> : active === "social" ? <SocialCommunicationCenter user={auth?.user} isPlatformOwner={workspace?.role === "platform_owner"}/> : active === "notifications" ? <NotificationsCenter organizationId={organizationId} user={auth?.user} /> : active === "finance" ? <FinanceCenter organizationId={organizationId} role={workspace?.role} players={data.players} /> : active === "payroll" ? <PayrollCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "staff_attendance" ? <StaffAttendanceCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "staff_reviews" ? <StaffPerformanceReviews organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "branch_reports" ? <BranchDepartmentReports organizationId={organizationId} role={workspace?.role} /> : active === "staff_contracts" ? <StaffContractsCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "staff_profiles" ? <StaffProfessionalProfiles organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "recruitment" ? <RecruitmentCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "org_structure" ? <OrganizationStructureCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "branch_scopes" ? <BranchManagerScopesCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "access_control" ? <AccessGovernanceCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "academy_members" ? <AcademyMembersCenter organizationId={organizationId} role={workspace?.role} /> : active === "opportunities" ? <ClubOpportunitiesCenter organizationId={organizationId} role={workspace?.role} /> : active === "passport_verification" ? <PassportVerificationCenter organizationId={organizationId} role={workspace?.role} /> : active === "dashboard" ? <Dashboard counts={counts} data={data} onNavigate={setActive} onBackup={exportBackup} cloudConnected={Boolean(organizationId)}/> :
           active === "attendance" ? <PlayerAttendanceCenter organizationId={organizationId} /> :
           active === "matches" ? <MatchesTournamentsCenter organizationId={organizationId} /> :
           active === "player_media" ? <PlayerMediaLibrary players={data.players} organizationId={organizationId} /> :
@@ -2560,6 +2561,70 @@ function ClubOpportunitiesCenter({ organizationId, role }) {
     {applicationOpportunityId&&<section className="panel"><div className="panel-head"><div><h2>طلبات اللاعبين</h2><p>بيانات رياضية أساسية فقط؛ لا تظهر بيانات الاتصال الخاصة.</p></div></div>
       {applications.length===0?<div className="empty-state">لا توجد طلبات ظاهرة لهذه الفرصة.</div>:<div className="table-wrap"><table><thead><tr><th>اللاعب</th><th>المركز</th><th>رسالة التقديم</th><th>الحالة</th><th>الإجراء</th></tr></thead><tbody>{applications.map(a=><tr key={a.application_id}><td>{a.player_display_name}</td><td>{a.playing_position}</td><td>{a.application_message||"—"}</td><td>{applicationLabels[a.application_status]||a.application_status}</td><td><div className="opportunity-actions">{a.application_status!=="accepted"&&a.application_status!=="rejected"&&a.application_status!=="withdrawn"&&<><button className="btn secondary small" disabled={busy} onClick={()=>decideApplication(a.application_id,"shortlisted")}>ترشيح</button><button className="btn secondary small" disabled={busy} onClick={()=>decideApplication(a.application_id,"invited")}>دعوة</button><button className="btn secondary small" disabled={busy} onClick={()=>decideApplication(a.application_id,"trial_scheduled")}>اختبار</button><button className="btn primary small" disabled={busy} onClick={()=>decideApplication(a.application_id,"accepted")}>قبول</button><button className="btn danger small" disabled={busy} onClick={()=>decideApplication(a.application_id,"rejected")}>رفض</button></>}</div></td></tr>)}</tbody></table></div>}
     </section>}
+  </div>;
+}
+
+
+function PassportVerificationCenter({ organizationId, role }) {
+  const canReview=["platform_owner","org_admin","technical_director","acting_manager"].includes(role);
+  const [requests,setRequests]=useState([]);
+  const [loading,setLoading]=useState(true);
+  const [busyId,setBusyId]=useState("");
+  const [reason,setReason]=useState({});
+  const [notice,setNotice]=useState("");
+
+  async function refresh(){
+    if(!supabase||!organizationId||!canReview){setLoading(false);return;}
+    setLoading(true);setNotice("");
+    const {data,error}=await supabase.rpc("list_organization_passport_verification_requests",{
+      p_organization_id:organizationId,p_status:null
+    });
+    if(error){setRequests([]);setNotice("تعذر تحميل طلبات التوثيق: "+error.message);setLoading(false);return;}
+    const rows=data||[];
+    const enriched=await Promise.all(rows.map(async row=>{
+      const paths=Array.isArray(row.evidence_paths)?row.evidence_paths:[];
+      const evidence=await Promise.all(paths.map(async path=>{
+        const {data:link,error:linkError}=await supabase.storage.from("liorven-player-verification").createSignedUrl(path,300);
+        return {path,url:linkError?null:link?.signedUrl||null,error:linkError?.message||""};
+      }));
+      return {...row,evidence};
+    }));
+    setRequests(enriched);setLoading(false);
+  }
+  useEffect(()=>{refresh();},[organizationId,role]);
+
+  async function decide(row,decision){
+    if(!canReview||!row?.verification_id)return;
+    const message=(reason[row.verification_id]||"").trim();
+    if(decision==="rejected"&&!message){setNotice("اكتب سبب الرفض حتى يستطيع اللاعب معرفة المطلوب تصحيحه.");return;}
+    setBusyId(row.verification_id);setNotice("");
+    const {error}=await supabase.rpc("review_player_passport_verification",{
+      p_verification_id:row.verification_id,p_decision:decision,p_reason:message||null
+    });
+    setBusyId("");
+    if(error){setNotice("تعذر تحديث طلب التوثيق: "+error.message);return;}
+    setNotice(decision==="verified"?"تم اعتماد الجواز الموثق.":decision==="rejected"?"تم رفض الطلب مع تسجيل السبب.":"تم تحويل الطلب إلى قيد المراجعة.");
+    await refresh();
+  }
+
+  const labels={submitted:"طلب جديد",under_review:"قيد المراجعة"};
+  return <div className="opportunities-page" dir="rtl">
+    <div className="page-heading"><div><div className="eyebrow">LIORVEN VERIFIED PASSPORT</div><h1>مراجعة توثيق الجوازات</h1><p>راجع مستندات اللاعب، ثم اعتمد الطلب أو أعده مع توضيح السبب. جميع القرارات تتحقق منها قاعدة البيانات.</p></div><button className="btn secondary" onClick={refresh} disabled={loading||Boolean(busyId)}><RefreshCw size={16}/>تحديث</button></div>
+    {notice&&<div className="notice" role="status">{notice}</div>}
+    {!canReview?<section className="panel"><div className="empty-state">هذه الصفحة متاحة للمراجع المعتمد فقط.</div></section>:
+      <section className="panel">
+        <div className="panel-head"><div><h2>طلبات التوثيق المفتوحة</h2><p>تُعرض مستندات الإثبات للمراجعين المخولين فقط.</p></div><ShieldCheck size={20}/></div>
+        {loading?<div className="empty-state">جارٍ تحميل الطلبات...</div>:requests.length===0?<div className="empty-state">لا توجد طلبات توثيق مفتوحة حاليًا.</div>:
+          <div className="table-wrap"><table><thead><tr><th>اللاعب</th><th>الحالة</th><th>المستندات</th><th>سبب/ملاحظة المراجعة</th><th>القرار</th></tr></thead><tbody>
+            {requests.map(row=><tr key={row.verification_id}>
+              <td><span title={row.player_user_id}>لاعب · {String(row.player_user_id||"").slice(0,8)}</span><small className="muted">{row.submitted_at?new Date(row.submitted_at).toLocaleString("ar-EG"):""}</small></td>
+              <td><span className="status">{labels[row.verification_status]||row.verification_status}</span></td>
+              <td><div className="opportunity-actions">{(row.evidence||[]).map((file,index)=>file.url?<a className="btn secondary small" key={file.path} href={file.url} target="_blank" rel="noreferrer">فتح مستند {index+1}</a>:<span className="muted" key={file.path}>تعذر فتح مستند {index+1}</span>)}</div></td>
+              <td><textarea rows={2} maxLength={2000} value={reason[row.verification_id]||""} onChange={e=>setReason(current=>({...current,[row.verification_id]:e.target.value}))} placeholder="سبب الرفض أو ملاحظة المراجعة"/></td>
+              <td><div className="opportunity-actions"><button className="btn secondary small" disabled={Boolean(busyId)} onClick={()=>decide(row,"under_review")}>قيد المراجعة</button><button className="btn primary small" disabled={Boolean(busyId)} onClick={()=>decide(row,"verified")}>اعتماد</button><button className="btn danger small" disabled={Boolean(busyId)} onClick={()=>decide(row,"rejected")}>رفض</button></div></td>
+            </tr>)}
+          </tbody></table></div>}
+      </section>}
   </div>;
 }
 
