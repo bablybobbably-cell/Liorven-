@@ -1,3 +1,5 @@
+begin;
+
 -- Require a real authenticated guardian action for every minor health/support request.
 -- Existing inquiry tables are empty in the live database at the time this migration was authored.
 -- No production execution is performed by this commit.
@@ -274,3 +276,5 @@ comment on column public.platform_support_private_inquiries.guardian_consent_by_
   'Authenticated guardian account that submitted consent for this minor inquiry.';
 comment on column public.platform_support_public_posts.guardian_consent_by_user_id is
   'Authenticated guardian account that submitted consent for this minor post.';
+
+commit;
