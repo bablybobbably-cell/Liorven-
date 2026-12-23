@@ -64,7 +64,7 @@ begin
   end if;
 
   if p_enabled then
-    insert into public.player_passport_profiles(
+    insert into public.player_passport_profiles as current_profile(
       player_user_id,public_passport_slug,public_passport_enabled,
       public_passport_consent_at,public_passport_consent_by_user_id,
       public_passport_consent_revoked_at,updated_at
@@ -74,7 +74,7 @@ begin
       true,now(),v_uid,null,now()
     )
     on conflict (player_user_id) do update
-      set public_passport_slug=coalesce(public.player_passport_profiles.public_passport_slug,excluded.public_passport_slug),
+      set public_passport_slug=coalesce(current_profile.public_passport_slug,excluded.public_passport_slug),
           public_passport_enabled=true,
           public_passport_consent_at=now(),
           public_passport_consent_by_user_id=v_uid,
@@ -105,7 +105,6 @@ create or replace function public.get_public_player_passport(p_slug text)
 returns table(
   passport_slug text,
   display_name text,
-  bio text,
   playing_position text,
   preferred_foot text,
   height_cm smallint,
@@ -123,7 +122,6 @@ as $function$
   select
     ppp.public_passport_slug,
     coalesce(nullif(btrim(p.display_name),''),'LIORVEN Player'),
-    p.bio,
     pr.playing_position,
     pr.preferred_foot,
     pr.height_cm,
@@ -156,4 +154,4 @@ revoke all on function public.get_public_player_passport(text) from public, anon
 grant execute on function public.get_public_player_passport(text) to anon, authenticated;
 
 comment on function public.get_public_player_passport(text) is
-  'Publicly returns only the consented, approved football-profile subset; never returns DOB, contact, guardian, or private verification documents.';
+  'Publicly returns only the consented, approved football-profile subset; never returns biography, DOB, contact, guardian, or private verification documents.';
