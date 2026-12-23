@@ -285,3 +285,94 @@
   .workspace-card .auth-brand .brand-mark{width:48px;height:48px}
   .workspace-card .auth-form input,.workspace-card select{min-height:48px;font-size:16px}
 }
+
+
+/* LIORVEN Royal Navy & Gold — authentication screens */
+.auth-screen:has(.auth-card):not(:has(.workspace-card)){
+  background:
+    radial-gradient(ellipse at 12% 12%,rgba(197,157,75,.18),transparent 34%),
+    radial-gradient(ellipse at 88% 88%,rgba(31,67,116,.55),transparent 42%),
+    linear-gradient(145deg,#07152b 0%,#0b2040 48%,#102b50 100%);
+  padding:clamp(14px,3vw,34px);
+  position:relative;
+  overflow:hidden;
+}
+.auth-screen:has(.auth-card):not(:has(.workspace-card)) .auth-card{
+  position:relative;z-index:1;
+  color:#f8f5ed;
+  background:linear-gradient(155deg,rgba(15,37,68,.98),rgba(7,22,43,.985));
+  border:1px solid rgba(207,174,105,.72);
+  border-radius:22px;
+  padding:clamp(22px,4vw,34px);
+  box-shadow:0 28px 90px rgba(0,0,0,.42),inset 0 0 0 5px rgba(207,174,105,.055),inset 0 1px rgba(255,255,255,.08);
+}
+.auth-screen:has(.auth-card):not(:has(.workspace-card)) .auth-card::before{
+  content:"";position:absolute;inset:8px;border:1px solid rgba(207,174,105,.2);
+  border-radius:16px;pointer-events:none;
+}
+.auth-screen:has(.auth-card):not(:has(.workspace-card)) .auth-brand{
+  position:relative;gap:14px;margin-bottom:26px;padding-bottom:18px;
+  border-bottom:1px solid rgba(207,174,105,.28);
+}
+.auth-screen:has(.auth-card):not(:has(.workspace-card)) .auth-brand .brand-mark{
+  width:54px;height:54px;border-radius:15px;
+  background:linear-gradient(145deg,#f0d99d,#b88b3e 58%,#8d682d);
+  color:#102442;border:1px solid #f6e6bd;
+  box-shadow:0 5px 18px rgba(0,0,0,.28);font-size:30px;
+}
+.auth-screen:has(.auth-card):not(:has(.workspace-card)) .auth-brand b{
+  font-size:22px;letter-spacing:2.5px;color:#e7c985;
+}
+.auth-screen:has(.auth-card):not(:has(.workspace-card)) .auth-brand small{
+  font-size:11px;letter-spacing:.6px;color:#c4cfdf;margin-top:3px;
+}
+.auth-screen:has(.auth-card):not(:has(.workspace-card)) .auth-card h1{
+  font-size:clamp(22px,4vw,29px);line-height:1.5;color:#f8f3e8;margin:0 0 8px;
+}
+.auth-screen:has(.auth-card):not(:has(.workspace-card)) .auth-sub{
+  font-size:13px;line-height:2;color:#c7d2e1;margin:0 0 24px;
+}
+.auth-screen:has(.auth-card):not(:has(.workspace-card)) .auth-form{gap:17px}
+.auth-screen:has(.auth-card):not(:has(.workspace-card)) .auth-form label{
+  font-size:12px;font-weight:700;color:#e4c987;gap:8px;
+}
+.auth-screen:has(.auth-card):not(:has(.workspace-card)) .auth-form input{
+  min-height:49px;border:1px solid rgba(211,177,105,.55);border-radius:11px;
+  padding:12px 14px;background:#f8f7f2;color:#172b49;font-size:14px;
+  box-shadow:inset 0 1px 2px rgba(9,25,46,.06);
+}
+.auth-screen:has(.auth-card):not(:has(.workspace-card)) .auth-form input::placeholder{color:#7e8793}
+.auth-screen:has(.auth-card):not(:has(.workspace-card)) .auth-form input:focus{
+  border-color:#f0d28e;box-shadow:0 0 0 3px rgba(218,184,112,.2);outline:none;
+}
+.auth-screen:has(.auth-card):not(:has(.workspace-card)) .auth-submit.primary{
+  min-height:52px;border:1px solid #f5dfaa;border-radius:12px;
+  background:linear-gradient(135deg,#f3dfa9 0%,#d2ad63 52%,#b98a3b 100%);
+  color:#102442;font-size:15px;font-weight:800;letter-spacing:.2px;
+  box-shadow:0 8px 22px rgba(0,0,0,.25),inset 0 1px rgba(255,255,255,.65);
+}
+.auth-screen:has(.auth-card):not(:has(.workspace-card)) .auth-submit.primary:hover{filter:brightness(1.06);transform:translateY(-1px)}
+.auth-screen:has(.auth-card):not(:has(.workspace-card)) .auth-submit.secondary{
+  min-height:44px;border:1px solid rgba(211,177,105,.4);border-radius:11px;
+  background:rgba(255,255,255,.045);color:#e5d3aa;
+}
+.auth-screen:has(.auth-card):not(:has(.workspace-card)) .auth-links button{
+  color:#e7c985;
+}
+.auth-screen:has(.auth-card):not(:has(.workspace-card)) .auth-notice{
+  background:rgba(39,125,102,.2);border:1px solid rgba(107,201,164,.38);color:#c7f0df;
+}
+.auth-screen:has(.auth-card):not(:has(.workspace-card)) .auth-alert{
+  background:rgba(176,119,40,.15);border:1px solid rgba(218,184,112,.4);color:#f1d9a4;
+}
+.auth-screen:has(.auth-card):not(:has(.workspace-card)) .auth-foot{
+  border-top:1px solid rgba(211,177,105,.24);color:#aebbd0;font-size:11px;line-height:2;padding-top:16px;
+}
+@media(max-width:560px){
+  .auth-screen:has(.auth-card):not(:has(.workspace-card)){padding:12px}
+  .auth-screen:has(.auth-card):not(:has(.workspace-card)) .auth-card{margin:10px auto;padding:24px 18px;border-radius:18px}
+  .auth-screen:has(.auth-card):not(:has(.workspace-card)) .auth-card::before{inset:6px;border-radius:13px}
+  .auth-screen:has(.auth-card):not(:has(.workspace-card)) .auth-brand{margin-bottom:22px}
+  .auth-screen:has(.auth-card):not(:has(.workspace-card)) .auth-brand .brand-mark{width:48px;height:48px}
+  .auth-screen:has(.auth-card):not(:has(.workspace-card)) .auth-form input{min-height:48px;font-size:16px}
+}
