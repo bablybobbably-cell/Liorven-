@@ -3980,6 +3980,9 @@ function GuardianPassportPortal({user,players}) {
   const [settings,setSettings]=useState(null);
   const [requests,setRequests]=useState([]);
   const [affiliations,setAffiliations]=useState([]);
+  const [opportunities,setOpportunities]=useState([]);
+  const [applications,setApplications]=useState([]);
+  const [applicationMessage,setApplicationMessage]=useState("");
   const [organizationId,setOrganizationId]=useState("");
   const [files,setFiles]=useState([]);
   const [loading,setLoading]=useState(false);
@@ -3990,10 +3993,12 @@ function GuardianPassportPortal({user,players}) {
   async function refresh(){
     if(!playerId)return;
     setLoading(true);setNotice("");
-    const [s,v,a]=await Promise.all([
+    const [s,v,a,o,apps]=await Promise.all([
       supabase.rpc("get_player_passport_settings",{p_player_user_id:playerId}),
       supabase.rpc("get_player_passport_verification_status",{p_player_user_id:playerId}),
-      supabase.rpc("list_guardian_passport_affiliations",{p_player_user_id:playerId})
+      supabase.rpc("list_guardian_passport_affiliations",{p_player_user_id:playerId}),
+      supabase.rpc("list_public_club_opportunities",{p_limit:100}),
+      supabase.rpc("list_player_opportunity_applications",{p_player_user_id:playerId})
     ]);
     if(s.error)setNotice("تعذر تحميل إعدادات الجواز: "+s.error.message);
     else setSettings(Array.isArray(s.data)?(s.data[0]||null):s.data||null);
@@ -4001,6 +4006,8 @@ function GuardianPassportPortal({user,players}) {
     else setRequests(v.data||[]);
     if(a.error)setNotice("تعذر تحميل ارتباطات اللاعب: "+a.error.message);
     else {setAffiliations(a.data||[]);if(!a.data?.some(x=>x.organization_id===organizationId))setOrganizationId(a.data?.[0]?.organization_id||"");}
+    if(o.error)setNotice("تعذر تحميل فرص الأندية: "+o.error.message);else setOpportunities(o.data||[]);
+    if(apps.error)setNotice("تعذر تحميل طلبات التقديم: "+apps.error.message);else setApplications(apps.data||[]);
     setLoading(false);
   }
   useEffect(()=>{refresh();},[playerId]);
@@ -4043,6 +4050,23 @@ function GuardianPassportPortal({user,players}) {
     setFiles([]);setBusy(false);setNotice("تم إرسال طلب LIORVEN Verified إلى الجهة المختارة.");await refresh();
   }
 
+
+  async function applyToOpportunity(opportunityId){
+    if(applications.some(a=>a.opportunity_id===opportunityId)){setNotice("يوجد طلب سابق لهذه الفرصة بالفعل.");return;}
+    setBusy(true);setNotice("");
+    const {error}=await supabase.rpc("apply_to_club_opportunity",{p_opportunity_id:opportunityId,p_player_user_id:playerId,p_message:applicationMessage.trim()||null});
+    setBusy(false);
+    if(error){setNotice("تعذر تقديم اللاعب للفرصة: "+error.message);return;}
+    setApplicationMessage("");setNotice("تم تقديم اللاعب إلى الفرصة بنجاح.");await refresh();
+  }
+  async function withdrawApplication(applicationId){
+    setBusy(true);setNotice("");
+    const {error}=await supabase.rpc("withdraw_opportunity_application",{p_application_id:applicationId});
+    setBusy(false);
+    if(error){setNotice("تعذر سحب طلب التقديم: "+error.message);return;}
+    setNotice("تم سحب طلب التقديم.");await refresh();
+  }
+  const applicationLabels={submitted:"قيد المراجعة",shortlisted:"مرشح",invited:"تمت الدعوة",trial_scheduled:"تم تحديد اختبار",accepted:"مقبول",rejected:"مرفوض",withdrawn:"تم سحب الطلب"};
   const passportUrl=settings?.public_passport_slug?window.location.origin+"/passport/"+settings.public_passport_slug:"";
   return <main className="app-shell" dir="rtl">
     <header className="topbar"><div className="brand"><div className="brand-mark">L</div><div><b>LIORVEN</b><small>إدارة جوازات اللاعبين القُصّر</small></div></div><div className="top-actions"><button className="btn secondary small" onClick={refresh} disabled={loading}>تحديث</button><button className="btn secondary small" onClick={()=>supabase.auth.signOut()}>تسجيل الخروج</button></div></header>
@@ -4073,7 +4097,22 @@ function GuardianPassportPortal({user,players}) {
             </label>
             <button className="btn primary" disabled={busy||!affiliations.length}>{busy?"جارٍ الإرسال...":"إرسال طلب التوثيق"}</button>
           </form>
-          {requests.map(r=><article className="support-inquiry" key={r.verification_id}><b>{r.organization_name}</b><small>{r.verification_status} · {r.submitted_at?new Date(r.submitted_at).toLocaleDateString("ar-EG"):""}</small>{r.review_reason&&<p>{r.review_reason}</p>}</article>)}
+          {requests.map(r=><article className="support-inquiry" key={r.verification_id}><b>{r.organization_name}</b><small>{r.verification_status} · {r.submitted_at?new Date(r.submitted_at).toLocaleDateString("ar-EG"):""}</small>{r.review_reason&&<p>{r.review_reason}</p>}</article>}
+          <div className="divider"/>
+          <h2>فرص الأندية والاختبارات</h2>
+          <p>يمكنك التقديم نيابة عن اللاعب فقط إذا كان تفويضك يشمل إدارة التسجيل. تتحقق المنصة من السن وشروط الفرصة قبل قبول الطلب.</p>
+          <label>رسالة التقديم (اختياري)<textarea rows="3" maxLength="2000" value={applicationMessage} onChange={e=>setApplicationMessage(e.target.value)} placeholder="معلومات مختصرة لدعم طلب اللاعب"/></label>
+          {opportunities.map(o=>{
+            const existing=applications.find(a=>a.opportunity_id===o.opportunity_id);
+            return <article className="support-inquiry" key={o.opportunity_id}>
+              <b>{o.organization_name} · {o.title}</b>
+              <small>{o.playing_position} · {o.country_code||"كل الدول"} · {o.closes_at?"آخر موعد: "+new Date(o.closes_at).toLocaleDateString("ar-EG"):"موعد الإغلاق غير محدد"}</small>
+              {o.description&&<p>{o.description}</p>}
+              {existing?<p>حالة الطلب: {applicationLabels[existing.application_status]||existing.application_status}</p>:<button className="btn primary" disabled={busy} onClick={()=>applyToOpportunity(o.opportunity_id)}>تقديم اللاعب</button>}
+            </article>;
+          })}
+          {applications.map(a=><article className="support-inquiry" key={a.application_id}><b>{a.opportunity_title} · {a.organization_name}</b><small>{applicationLabels[a.application_status]||a.application_status}</small>{a.review_message&&<p>{a.review_message}</p>}{!["accepted","rejected","withdrawn"].includes(a.application_status)&&<button className="btn secondary small" disabled={busy} onClick={()=>withdrawApplication(a.application_id)}>سحب الطلب</button>}</article>)}
+          {!opportunities.length&&<p>لا توجد فرص منشورة حاليًا.</p>}
         </>}
         {notice&&<p className="auth-notice" role="status">{notice}</p>}
       </section>
