@@ -54,6 +54,15 @@ as $function$
        and o.status = 'active'
       where v.status in ('submitted','under_review','verified')
         and v.evidence @> jsonb_build_array(jsonb_build_object('path', p_object_name))
+    )
+    or exists (
+      select 1
+      from public.player_records pr
+      where pr.user_id::text = (storage.foldername(p_object_name))[3]
+        and (
+          pr.user_id = auth.uid()
+          or private.guardian_has_player_permission(pr.user_id, auth.uid(), 'assist_registration')
+        )
     );
 $function$;
 
@@ -308,11 +317,118 @@ begin
 end;
 $function$;
 
+create or replace function public.get_player_passport_verification_status(
+  p_player_user_id uuid
+) returns table(
+  verification_id uuid,
+  organization_name text,
+  verification_status text,
+  submitted_at timestamptz,
+  reviewed_at timestamptz,
+  review_reason text
+)
+language plpgsql
+stable
+security definer
+set search_path to 'pg_catalog','public','private'
+as $function$
+begin
+  if auth.uid() is null then
+    raise exception 'authentication_required' using errcode='28000';
+  end if;
+  if p_player_user_id is null then
+    raise exception 'player_required' using errcode='22023';
+  end if;
+  if not (
+    auth.uid() = p_player_user_id
+    or private.guardian_has_player_permission(p_player_user_id,auth.uid(),'assist_registration')
+    or private.is_platform_owner()
+  ) then
+    raise exception 'player_or_authorized_guardian_required' using errcode='42501';
+  end if;
+
+  return query
+  select v.id,o.name,v.status,v.submitted_at,v.reviewed_at,v.review_reason
+  from public.player_passport_verifications v
+  join public.organizations o on o.id=v.organization_id
+  where v.player_user_id=p_player_user_id
+  order by v.created_at desc;
+end;
+$function$;
+
+create or replace function public.list_organization_passport_verification_requests(
+  p_organization_id uuid,
+  p_status text default null
+) returns table(
+  verification_id uuid,
+  player_user_id uuid,
+  verification_status text,
+  evidence_paths text[],
+  submitted_at timestamptz,
+  reviewed_at timestamptz,
+  review_reason text
+)
+language plpgsql
+stable
+security definer
+set search_path to 'pg_catalog','public','private'
+as $function$
+declare
+  v_is_owner boolean;
+  v_role_allowed boolean;
+begin
+  if auth.uid() is null then
+    raise exception 'authentication_required' using errcode='28000';
+  end if;
+  if p_organization_id is null then
+    raise exception 'organization_required' using errcode='22023';
+  end if;
+  if p_status is not null and p_status not in ('submitted','under_review','verified','rejected','revoked') then
+    raise exception 'invalid_status_filter' using errcode='22023';
+  end if;
+
+  v_is_owner := private.is_platform_owner();
+  select exists (
+    select 1
+    from public.organization_members m
+    join public.organizations o on o.id=m.organization_id
+    where m.organization_id=p_organization_id
+      and m.user_id=auth.uid()
+      and m.status='active'
+      and o.status='active'
+      and o.organization_type in ('club','academy')
+      and m.role in ('org_admin','technical_director','acting_manager')
+  ) into v_role_allowed;
+
+  if not v_is_owner and not v_role_allowed then
+    raise exception 'authorized_organization_reviewer_required' using errcode='42501';
+  end if;
+
+  return query
+  select v.id,v.player_user_id,v.status,
+    coalesce(array(
+      select e->>'path' from jsonb_array_elements(v.evidence) e
+      where e ? 'path'
+    ),array[]::text[]),
+    v.submitted_at,v.reviewed_at,v.review_reason
+  from public.player_passport_verifications v
+  where v.organization_id=p_organization_id
+    and (p_status is null and v.status in ('submitted','under_review') or v.status=p_status)
+  order by v.submitted_at asc;
+end;
+$function$;
+
 revoke all on function public.request_player_passport_verification(uuid,uuid,text[]) from public, anon, authenticated;
 grant execute on function public.request_player_passport_verification(uuid,uuid,text[]) to authenticated;
 
 revoke all on function public.review_player_passport_verification(uuid,text,text) from public, anon, authenticated;
 grant execute on function public.review_player_passport_verification(uuid,text,text) to authenticated;
+
+revoke all on function public.get_player_passport_verification_status(uuid) from public, anon, authenticated;
+grant execute on function public.get_player_passport_verification_status(uuid) to authenticated;
+
+revoke all on function public.list_organization_passport_verification_requests(uuid,text) from public, anon, authenticated;
+grant execute on function public.list_organization_passport_verification_requests(uuid,text) to authenticated;
 
 comment on function public.request_player_passport_verification(uuid,uuid,text[]) is
   'Creates a LIORVEN Verified review request only for an approved player with an active affiliation and uploader-owned private evidence files.';
