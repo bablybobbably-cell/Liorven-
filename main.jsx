@@ -4250,7 +4250,7 @@ function PlayerSelfRegistrationStart({user}) {
     const [r,e,a,d] = await Promise.all([
       supabase.from("player_records").select("user_id,date_of_birth,playing_position,registration_status,verified_at,rejection_reason,submitted_at").eq("user_id",user.id).maybeSingle(),
       supabase.rpc("get_joinable_entities"),
-      supabase.from("player_affiliations").select("id,entity_type,organization_id,academy_id,status,joined_at,ended_at").eq("player_user_id",user.id).order("joined_at",{ascending:false}),
+      supabase.from("player_affiliations").select("id,entity_type,organization_id,academy_id,status,joined_at,ended_at,organizations(name)").eq("player_user_id",user.id).order("joined_at",{ascending:false}),
       supabase.from("player_documents").select("id,document_type,review_status,rejection_reason,submitted_at").eq("player_user_id",user.id).order("submitted_at",{ascending:false})
     ]);
     if (r.error) setNotice("تعذر تحميل ملف اللاعب: "+r.error.message);
@@ -4487,7 +4487,7 @@ function PlayerSelfRegistrationStart({user}) {
             <label>النادي أو الأكاديمية
               <select value={verifiedOrganizationId} onChange={e=>setVerifiedOrganizationId(e.target.value)}>
                 <option value="">اختر جهة نشطة</option>
-                {affiliations.filter(a=>a.status==="active"&&!a.ended_at&&a.organization_id).map(a=><option key={a.id} value={a.organization_id}>{a.entity_type==="academy"?"أكاديمية":"نادي"} · {a.organization_id}</option>)}
+                {affiliations.filter(a=>a.status==="active"&&!a.ended_at&&a.organization_id).map(a=><option key={a.id} value={a.organization_id}>{a.entity_type==="academy"?"أكاديمية":"نادي"} · {a.organizations?.name||"جهة مرتبطة"}</option>)}
               </select>
             </label>
             <label>مستندات التوثيق (من 1 إلى 8 ملفات، PDF/JPG/PNG، حتى 10MB للملف)
