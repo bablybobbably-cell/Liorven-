@@ -16,7 +16,7 @@ const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || "";
 const supabase = supabaseUrl && supabaseAnonKey ? createClient(supabaseUrl, supabaseAnonKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } }) : null;
 const AUTH_REDIRECT_URL = "https://liorven.vercel.app";
 
-const organizationManagementNavIds = new Set(["finance", "payroll", "staff_attendance", "staff_reviews", "staff_contracts", "staff_profiles", "recruitment", "org_structure", "academy_members"]);
+const organizationManagementNavIds = new Set(["finance", "payroll", "staff_attendance", "staff_reviews", "staff_contracts", "staff_profiles", "recruitment", "org_structure", "academy_members", "opportunities"]);
 const hiddenNonCoreNavIds = new Set(["finance", "payroll", "staff_attendance", "staff_reviews", "staff_contracts", "staff_profiles", "recruitment", "org_structure"]);
 
 const navItems = [
@@ -37,6 +37,7 @@ const navItems = [
   { id: "academies", label: "الأكاديميات والفروع", icon: Building2 },
   { id: "academy_members", label: "إدارة أعضاء الأكاديميات", icon: Users },
   { id: "teams", label: "الفرق", icon: Users },
+  { id: "opportunities", label: "فرص الأندية والاختبارات", icon: Trophy },
   { id: "players", label: "اللاعبون", icon: UserRound },
   { id: "player_media", label: "مكتبة ملفات اللاعبين", icon: Images },
   { id: "official_docs", label: "المستندات الرسمية", icon: FileText },
@@ -245,7 +246,7 @@ function DashboardApp({ workspace = null }) {
     return () => { alive = false; };
   }, [organizationId]);
 
-  const visibleNavItems = navItems.filter(x => !hiddenNonCoreNavIds.has(x.id) && (!x.ownerOnly || workspace?.role === "platform_owner") && (!organizationManagementNavIds.has(x.id) || Boolean(organizationId)) && (x.id !== "academy_members" || ["platform_owner","org_admin"].includes(workspace?.role)) && (x.id !== "access_control" || ["platform_owner","org_admin","branch_manager"].includes(workspace?.role)) && (x.id !== "branch_reports" || ["platform_owner","org_admin"].includes(workspace?.role)) && (x.id !== "branch_scopes" || ["platform_owner","org_admin","branch_manager"].includes(workspace?.role)));
+  const visibleNavItems = navItems.filter(x => !hiddenNonCoreNavIds.has(x.id) && (!x.ownerOnly || workspace?.role === "platform_owner") && (!organizationManagementNavIds.has(x.id) || Boolean(organizationId)) && (x.id !== "academy_members" || ["platform_owner","org_admin"].includes(workspace?.role)) && (x.id !== "opportunities" || ["platform_owner","org_admin","technical_director","acting_manager"].includes(workspace?.role)) && (x.id !== "access_control" || ["platform_owner","org_admin","branch_manager"].includes(workspace?.role)) && (x.id !== "branch_reports" || ["platform_owner","org_admin"].includes(workspace?.role)) && (x.id !== "branch_scopes" || ["platform_owner","org_admin","branch_manager"].includes(workspace?.role)));
   const activeItem = visibleNavItems.find(x => x.id === active) || navItems.find(x => x.id === active);
   useEffect(() => { if (hiddenNonCoreNavIds.has(active) || (active === "platform_admin" && workspace?.role !== "platform_owner") || (!organizationId && organizationManagementNavIds.has(active))) setActive("dashboard"); }, [active, workspace?.role, organizationId]);
   const counts = useMemo(() => ({
@@ -258,8 +259,8 @@ function DashboardApp({ workspace = null }) {
   async function addRecord() {
     const map = {
       academies: { name: form.name, city: form.city || "غير محدد", branches: Number(form.branches || 0), status: "نشطة" },
-      teams: { name: form.name, branch_id:form.branch_id || "", branch:branchOptions.find(b=>b.id===form.branch_id)?.name || "بدون فرع", sport: form.sport || "غير محدد", age: form.age || "غير محدد", players: 0 },
-      players: { name: form.name, branch_id:form.branch_id || "", branch:branchOptions.find(b=>b.id===form.branch_id)?.name || "بدون فرع", team: form.team || "بدون فريق", sport: form.sport || "غير محدد", status: "نشط" },
+      teams: { name: form.name, branch_id:form.branch_id || "", branch:branchOptions.find(b=>b.id===form.branch_id)?.name || "بدون فرع", sport: "كرة القدم", age: form.age || "غير محدد", players: 0 },
+      players: { name: form.name, branch_id:form.branch_id || "", branch:branchOptions.find(b=>b.id===form.branch_id)?.name || "بدون فرع", team: form.team || "بدون فريق", sport: "كرة القدم", status: "نشط" },
       coaches: { name: form.name, specialty: form.specialty || "غير محدد", teams: 0 }
     };
     const record = map[active];
@@ -280,7 +281,7 @@ function DashboardApp({ workspace = null }) {
           }
         }
       } else if (active === "teams") {
-        const sport = await supabase.from("sports").select("id").eq("name", form.sport || "غير محدد").maybeSingle();
+        const sport = await supabase.from("sports").select("id").eq("name", "كرة القدم").maybeSingle();
         result = await supabase.from("teams").insert({ organization_id:organizationId, name:form.name.trim(), branch_id:form.branch_id || null, age_group:form.age || null, sport_id:sport.data?.id || null }).select("id").single();
         if (!result.error) record.id = result.data.id;
       } else if (active === "players") {
@@ -291,7 +292,7 @@ function DashboardApp({ workspace = null }) {
           selectedTeam = teamLookup.data;
           if ((selectedTeam.branch_id || null) !== (form.branch_id || null)) { setCloudNotice("لم يتم إنشاء اللاعب: يجب أن يكون اللاعب والفريق في الفرع نفسه."); return; }
         }
-        const sport = await supabase.from("sports").select("id").eq("name", form.sport || "غير محدد").maybeSingle();
+        const sport = await supabase.from("sports").select("id").eq("name", "كرة القدم").maybeSingle();
         result = await supabase.from("players").insert({ organization_id:organizationId, branch_id:form.branch_id || null, full_name:form.name.trim(), sport_id:sport.data?.id || null, gender:"male", status:"active" }).select("id").single();
         if (!result.error) {
           record.id = result.data.id;
@@ -424,7 +425,7 @@ function DashboardApp({ workspace = null }) {
         <UniversalMediaUpload user={auth?.user} />
         <PlatformAdBanner surface="main" />
         {cloudNotice && <div className={`notice ${cloudNotice.startsWith("تعذر") ? "cloud-error" : "cloud-ok"}`} role="status"><div className="notice-icon"><ShieldCheck size={18}/></div><div><b>{organizationId ? "حالة قاعدة البيانات" : "وضع التخزين المحلي"}</b><p>{cloudNotice}</p></div></div>}
-        {cloudLoading ? <div className="panel coming-soon"><h2>جارٍ تحميل بيانات المؤسسة...</h2><p>لن نعرض بيانات تجريبية بدلًا من بيانات حسابك أثناء المزامنة.</p></div> : active === "platform_admin" && workspace?.role === "platform_owner" ? <PlatformAdminDashboard /> : active === "pages_network" ? <ClubNewsPagesCenter user={auth?.user} isOwner={workspace?.role === "platform_owner"}/> : active === "ads" && workspace?.role === "platform_owner" ? <AdvertisingCenter /> : active === "commercial_network" ? <CommercialNetwork isOwner={workspace?.role === "platform_owner"} /> : active === "doctors" ? <DoctorsNetwork isOwner={workspace?.role === "platform_owner"} /> : active === "physiotherapy" ? (workspace?.role === "platform_owner" ? <PhysiotherapyNetwork /> : <PhysiotherapyPublicNetwork />) : active === "behavioral_support" ? <SupportPublicNetwork networkType="behavioral" user={auth?.user} /> : active === "mental_health" ? <SupportPublicNetwork networkType="mental_health" user={auth?.user} /> : active === "support_network_admin" && workspace?.role === "platform_owner" ? <SupportNetworkAdmin /> : active === "support_promotion" ? <SupportPromotionCenter user={auth?.user} isOwner={workspace?.role === "platform_owner"}/> : active === "security" ? <AccountSecurityCenter user={auth?.user}/> : active === "social" ? <SocialCommunicationCenter user={auth?.user} isPlatformOwner={workspace?.role === "platform_owner"}/> : active === "notifications" ? <NotificationsCenter organizationId={organizationId} user={auth?.user} /> : active === "finance" ? <FinanceCenter organizationId={organizationId} role={workspace?.role} players={data.players} /> : active === "payroll" ? <PayrollCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "staff_attendance" ? <StaffAttendanceCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "staff_reviews" ? <StaffPerformanceReviews organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "branch_reports" ? <BranchDepartmentReports organizationId={organizationId} role={workspace?.role} /> : active === "staff_contracts" ? <StaffContractsCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "staff_profiles" ? <StaffProfessionalProfiles organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "recruitment" ? <RecruitmentCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "org_structure" ? <OrganizationStructureCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "branch_scopes" ? <BranchManagerScopesCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "access_control" ? <AccessGovernanceCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "academy_members" ? <AcademyMembersCenter organizationId={organizationId} role={workspace?.role} /> : active === "dashboard" ? <Dashboard counts={counts} data={data} onNavigate={setActive} onBackup={exportBackup} cloudConnected={Boolean(organizationId)}/> :
+        {cloudLoading ? <div className="panel coming-soon"><h2>جارٍ تحميل بيانات المؤسسة...</h2><p>لن نعرض بيانات تجريبية بدلًا من بيانات حسابك أثناء المزامنة.</p></div> : active === "platform_admin" && workspace?.role === "platform_owner" ? <PlatformAdminDashboard /> : active === "pages_network" ? <ClubNewsPagesCenter user={auth?.user} isOwner={workspace?.role === "platform_owner"}/> : active === "ads" && workspace?.role === "platform_owner" ? <AdvertisingCenter /> : active === "commercial_network" ? <CommercialNetwork isOwner={workspace?.role === "platform_owner"} /> : active === "doctors" ? <DoctorsNetwork isOwner={workspace?.role === "platform_owner"} user={auth?.user} /> : active === "physiotherapy" ? (workspace?.role === "platform_owner" ? <PhysiotherapyNetwork /> : <PhysiotherapyPublicNetwork user={auth?.user} />) : active === "behavioral_support" ? <SupportPublicNetwork networkType="behavioral" user={auth?.user} /> : active === "mental_health" ? <SupportPublicNetwork networkType="mental_health" user={auth?.user} /> : active === "support_network_admin" && workspace?.role === "platform_owner" ? <SupportNetworkAdmin /> : active === "support_promotion" ? <SupportPromotionCenter user={auth?.user} isOwner={workspace?.role === "platform_owner"}/> : active === "security" ? <AccountSecurityCenter user={auth?.user}/> : active === "social" ? <SocialCommunicationCenter user={auth?.user} isPlatformOwner={workspace?.role === "platform_owner"}/> : active === "notifications" ? <NotificationsCenter organizationId={organizationId} user={auth?.user} /> : active === "finance" ? <FinanceCenter organizationId={organizationId} role={workspace?.role} players={data.players} /> : active === "payroll" ? <PayrollCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "staff_attendance" ? <StaffAttendanceCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "staff_reviews" ? <StaffPerformanceReviews organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "branch_reports" ? <BranchDepartmentReports organizationId={organizationId} role={workspace?.role} /> : active === "staff_contracts" ? <StaffContractsCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "staff_profiles" ? <StaffProfessionalProfiles organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "recruitment" ? <RecruitmentCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "org_structure" ? <OrganizationStructureCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "branch_scopes" ? <BranchManagerScopesCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "access_control" ? <AccessGovernanceCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "academy_members" ? <AcademyMembersCenter organizationId={organizationId} role={workspace?.role} /> : active === "opportunities" ? <ClubOpportunitiesCenter organizationId={organizationId} role={workspace?.role} /> : active === "dashboard" ? <Dashboard counts={counts} data={data} onNavigate={setActive} onBackup={exportBackup} cloudConnected={Boolean(organizationId)}/> :
           active === "attendance" ? <PlayerAttendanceCenter organizationId={organizationId} /> :
           active === "matches" ? <MatchesTournamentsCenter organizationId={organizationId} /> :
           active === "player_media" ? <PlayerMediaLibrary players={data.players} organizationId={organizationId} /> :
@@ -483,8 +484,8 @@ function DashboardApp({ workspace = null }) {
         <div className="modal-head"><div><h3>إضافة سجل جديد</h3><p>أدخل البيانات الأساسية ثم احفظ.</p></div><button className="icon-btn" onClick={() => setModal(null)}><X/></button></div>
         <label>الاسم *</label><input autoFocus value={form.name || ""} onChange={e => setForm({...form, name:e.target.value})} placeholder="اكتب الاسم"/>
         {active === "academies" && <><label>المدينة</label><input value={form.city || ""} onChange={e=>setForm({...form,city:e.target.value})} placeholder="مثال: الإسكندرية"/><label>عدد الفروع</label><input type="number" min="1" value={form.branches || ""} onChange={e=>setForm({...form,branches:e.target.value})}/></>}
-        {active === "teams" && <>{organizationId && supabase && <><label>الفرع {workspace?.role === "branch_manager" ? "*" : "(اختياري)"}</label><select value={form.branch_id || ""} onChange={e=>setForm({...form,branch_id:e.target.value})}><option value="">{workspace?.role === "branch_manager" ? "اختر فرعًا من نطاقك" : "بدون فرع محدد"}</option>{branchOptions.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></>}<label>اللعبة الرياضية</label><input value={form.sport || ""} onChange={e=>setForm({...form,sport:e.target.value})} placeholder="مثال: كرة السلة"/><label>الفئة العمرية</label><input value={form.age || ""} onChange={e=>setForm({...form,age:e.target.value})} placeholder="مثال: تحت 15 سنة"/></>}
-        {active === "players" && <>{organizationId && supabase && <><label>الفرع {workspace?.role === "branch_manager" ? "*" : "(اختياري)"}</label><select value={form.branch_id || ""} onChange={e=>setForm({...form,branch_id:e.target.value})}><option value="">{workspace?.role === "branch_manager" ? "اختر فرعًا من نطاقك" : "بدون فرع محدد"}</option>{branchOptions.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></>}<label>الفريق</label><input value={form.team || ""} onChange={e=>setForm({...form,team:e.target.value})} placeholder="اسم الفريق"/><label>اللعبة الرياضية</label><input value={form.sport || ""} onChange={e=>setForm({...form,sport:e.target.value})} placeholder="اللعبة"/></>}
+        {active === "teams" && <>{organizationId && supabase && <><label>الفرع {workspace?.role === "branch_manager" ? "*" : "(اختياري)"}</label><select value={form.branch_id || ""} onChange={e=>setForm({...form,branch_id:e.target.value})}><option value="">{workspace?.role === "branch_manager" ? "اختر فرعًا من نطاقك" : "بدون فرع محدد"}</option>{branchOptions.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></>}<label>اللعبة الرياضية</label><input value="كرة القدم" readOnly aria-label="اللعبة الرياضية: كرة القدم"/><label>الفئة العمرية</label><input value={form.age || ""} onChange={e=>setForm({...form,age:e.target.value})} placeholder="مثال: تحت 15 سنة"/></>}
+        {active === "players" && <>{organizationId && supabase && <><label>الفرع {workspace?.role === "branch_manager" ? "*" : "(اختياري)"}</label><select value={form.branch_id || ""} onChange={e=>setForm({...form,branch_id:e.target.value})}><option value="">{workspace?.role === "branch_manager" ? "اختر فرعًا من نطاقك" : "بدون فرع محدد"}</option>{branchOptions.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></>}<label>الفريق</label><input value={form.team || ""} onChange={e=>setForm({...form,team:e.target.value})} placeholder="اسم الفريق"/><label>اللعبة الرياضية</label><input value="كرة القدم" readOnly aria-label="اللعبة الرياضية: كرة القدم"/></>}
         {active === "coaches" && <><label>التخصص</label><input value={form.specialty || ""} onChange={e=>setForm({...form,specialty:e.target.value})} placeholder="التخصص الرياضي"/></>}
         <div className="modal-actions"><button className="btn secondary" onClick={() => setModal(null)}>إلغاء</button><button className="btn primary" onClick={addRecord} disabled={!form.name?.trim() || (organizationId && supabase && workspace?.role === "branch_manager" && ["teams","players"].includes(active) && !form.branch_id)}>حفظ السجل</button></div>
       </div>
@@ -1276,7 +1277,8 @@ function SupportPublicNetwork({networkType, players: suppliedPlayers = null, onB
     if(!selected){setNotice("لا يوجد ملف لاعب مرتبط بحسابك أو بحساب ولي الأمر. لا يمكن إرسال طلب دون ربط صحيح.");return;}
     if(!consent){setNotice(requestMode==="public"?"يجب الموافقة الصريحة على النشر العلني.":"يجب تأكيد الموافقة على مشاركة الطلب مع المختص المختار.");return;}
     if(requestMode==="public"&&(!publicPrivacyConfirmed||publicPrivacyFlags.length)){setNotice(publicPrivacyFlags.length?"راجع النص واحذف: "+publicPrivacyFlags.join("، "):"أكد مراجعة النص وعدم تضمينه أي معلومات تكشف الهوية.");return;}
-    if(selected.is_minor&&!guardianConsent){setNotice("يلزم تأكيد موافقة ولي الأمر للقاصر.");return;}
+    if(selected.is_minor&&selected.player_id===user?.id){setNotice("لحماية القاصر، يجب أن يرسل الطلب ولي الأمر من حسابه المرتبط والمعتمد؛ لا يكفي اختيار مربع الموافقة من حساب اللاعب.");return;}
+    if(selected.is_minor&&!guardianConsent){setNotice("يلزم تأكيد موافقة ولي الأمر من حسابه المرتبط والمعتمد.");return;}
     if(requestMode==="private"&&!selectedProfessionalId){setNotice("اختر مختصًا مفوضًا من القائمة أولًا.");return;}
     setLoading(true);setNotice("");
     const result=requestMode==="public"
@@ -1369,7 +1371,7 @@ function SupportPromotionCenter({user,isOwner=false}) {
 }
 
 
-function DoctorsNetwork({isOwner=false}) {
+function DoctorsNetwork({isOwner=false,user=null}) {
   const [directory,setDirectory]=useState([]);
   const [managed,setManaged]=useState([]);
   const [players,setPlayers]=useState([]);
@@ -1450,7 +1452,8 @@ function DoctorsNetwork({isOwner=false}) {
     if(!playerId||!professionalId){setNotice("اختر ملف اللاعب والطبيب المفوض.");return;}
     if(!consent){setNotice("أكد موافقتك على إرسال الاستفسار الخاص إلى الطبيب المختار.");return;}
     const selected=players.find(p=>p.player_id===playerId);
-    if(selected?.is_minor&&!guardianConsent){setNotice("يلزم تأكيد موافقة ولي الأمر للقاصر.");return;}
+    if(selected?.is_minor&&selected.player_id===user?.id){setNotice("لحماية القاصر، يجب أن يرسل الطلب ولي الأمر من حسابه المرتبط والمعتمد؛ لا يكفي اختيار مربع الموافقة من حساب اللاعب.");return;}
+    if(selected?.is_minor&&!guardianConsent){setNotice("يلزم تأكيد موافقة ولي الأمر من حسابه المرتبط والمعتمد.");return;}
     setBusy(true);const {error}=await supabase.rpc("submit_medical_inquiry",{p_player_id:playerId,p_professional_id:professionalId,p_subject:subject.trim(),p_message:message.trim(),p_guardian_consent:guardianConsent});setBusy(false);
     if(error){setNotice("تعذر إرسال الاستفسار: "+error.message);return;}
     setSubject("");setMessage("");setConsent(false);setGuardianConsent(false);setNotice("تم إرسال الاستفسار بسرية إلى الطبيب الذي اخترته.");await load();
@@ -1502,7 +1505,7 @@ function DoctorsNetwork({isOwner=false}) {
   </div>;
 }
 
-function PhysiotherapyPublicNetwork(){
+function PhysiotherapyPublicNetwork({user=null}){
   const [players,setPlayers]=useState([]);
   const [professionals,setProfessionals]=useState([]);
   const [inquiries,setInquiries]=useState([]);
@@ -1538,7 +1541,8 @@ function PhysiotherapyPublicNetwork(){
     if(!playerId||!profileId){setNotice("اختر ملف اللاعب والأخصائي المفوض.");return;}
     if(!consent){setNotice("أكد موافقتك على إرسال الاستفسار الخاص إلى الأخصائي المختار.");return;}
     const selected=players.find(p=>p.player_id===playerId);
-    if(selected?.is_minor&&!guardianConsent){setNotice("يلزم تأكيد موافقة ولي الأمر للقاصر.");return;}
+    if(selected?.is_minor&&selected.player_id===user?.id){setNotice("لحماية القاصر، يجب أن يرسل الطلب ولي الأمر من حسابه المرتبط والمعتمد؛ لا يكفي اختيار مربع الموافقة من حساب اللاعب.");return;}
+    if(selected?.is_minor&&!guardianConsent){setNotice("يلزم تأكيد موافقة ولي الأمر من حسابه المرتبط والمعتمد.");return;}
     setBusy(true);const {error}=await supabase.rpc("submit_physiotherapy_inquiry",{p_player_id:playerId,p_profile_id:profileId,p_subject:subject.trim(),p_question:question.trim(),p_guardian_consent:guardianConsent});setBusy(false);
     if(error){setNotice("تعذر إرسال الاستفسار: "+error.message);return;}
     setSubject("");setQuestion("");setConsent(false);setGuardianConsent(false);setNotice("تم إرسال الاستفسار بسرية إلى الأخصائي الذي اخترته.");await refresh();
@@ -2451,6 +2455,111 @@ function BranchManagerScopesCenter({ organizationId, role, user }) {
       {scopes.length?<div className="table-wrap"><table><thead><tr>{canManage&&<th>مدير الفرع</th>}<th>الفرع</th><th>الحالة</th>{canManage&&<th>الإجراء</th>}</tr></thead><tbody>{scopes.map(row=><tr key={row.id}>{canManage&&<td>{managerName(row.manager_user_id)}</td>}<td>{branchName(row.branch_id)}</td><td><span className="status">{row.is_active?"نشط":"موقوف"}</span></td>{canManage&&<td><button className="btn secondary small" disabled={busy} onClick={()=>toggleScope(row)}>{row.is_active?"إيقاف النطاق":"إعادة التفعيل"}</button></td>}</tr>)}</tbody></table></div>:<div className="empty-state">لا توجد نطاقات فروع مسجلة لهذا الحساب.</div>}
     </section>
     <section className="panel"><h2>حدود الحماية في هذا الإصدار</h2><ul><li>نطاقات الفرع تطبق على قراءة دليل الأقسام وخطوط التبعية الوظيفية.</li><li>مدير الفرع لا يستطيع إنشاء الأقسام أو تعديل خطوط التبعية من خلال إجراءات الهيكل الإداري.</li><li>هذا الإصدار لا يفرض نطاق الفرع بعد على كل وحدات اللاعبين والمالية والوسائط؛ يجب إضافة تحقق مستقل لكل جدول وRPC قبل منح مديري الفروع هذه الوحدات.</li><li>تطبيق Migration 043 على مشروع تجريبي واختبار حسابين من فرعين مختلفين شرط قبل بيانات الإنتاج.</li></ul></section>
+  </div>;
+}
+
+function ClubOpportunitiesCenter({ organizationId, role }) {
+  const canManage=["platform_owner","org_admin","technical_director","acting_manager"].includes(role);
+  const [items,setItems]=useState([]);
+  const [applications,setApplications]=useState([]);
+  const [applicationOpportunityId,setSelectedId]=useState("");
+  const [loading,setLoading]=useState(true);
+  const [busy,setBusy]=useState(false);
+  const [notice,setNotice]=useState("");
+  const emptyDraft={id:"",title:"",description:"",playing_position:"",min_birth_date:"",max_birth_date:"",country_code:"",preferred_foot:"",criteria:"{}",closes_at:""};
+  const [draft,setDraft]=useState(emptyDraft);
+
+  async function refresh(){
+    if(!supabase||!organizationId){setLoading(false);setNotice("يلزم ربط المؤسسة وقاعدة البيانات لعرض الفرص.");return;}
+    setLoading(true);
+    const {data,error}=await supabase.rpc("list_organization_club_opportunities",{p_organization_id:organizationId});
+    if(error){setNotice("تعذر تحميل فرص المؤسسة: "+error.message);setItems([]);}
+    else{setItems(data||[]);setNotice("");}
+    setLoading(false);
+  }
+  useEffect(()=>{refresh();},[organizationId]);
+
+  function editOpportunity(row){
+    setDraft({
+      id:row.opportunity_id,title:row.title||"",description:row.description||"",
+      playing_position:row.playing_position||"",min_birth_date:row.min_birth_date||"",
+      max_birth_date:row.max_birth_date||"",country_code:row.country_code||"",
+      preferred_foot:row.preferred_foot||"",criteria:JSON.stringify(row.criteria||{},null,2),
+      closes_at:row.closes_at?new Date(row.closes_at).toISOString().slice(0,16):""
+    });
+    setSelectedId(row.opportunity_id);
+    setApplications([]);
+  }
+
+  async function saveOpportunity(publish){
+    if(!canManage||!organizationId){setNotice("لا تملك صلاحية إدارة فرص هذه المؤسسة.");return;}
+    let criteria;
+    try{criteria=JSON.parse(draft.criteria||"{}");}
+    catch{setNotice("صيغة معايير الاختبار يجب أن تكون JSON صحيحة.");return;}
+    if(!criteria||Array.isArray(criteria)||typeof criteria!=="object"){setNotice("المعايير يجب أن تكون كائن JSON.");return;}
+    setBusy(true);setNotice("");
+    const {data,error}=await supabase.rpc("manage_club_opportunity",{
+      p_organization_id:organizationId,p_title:draft.title,p_description:draft.description||null,
+      p_playing_position:draft.playing_position,p_min_birth_date:draft.min_birth_date||null,
+      p_max_birth_date:draft.max_birth_date||null,p_country_code:draft.country_code||null,
+      p_preferred_foot:draft.preferred_foot||null,p_criteria:criteria,
+      p_closes_at:draft.closes_at?new Date(draft.closes_at).toISOString():null,
+      p_publish:publish,p_opportunity_id:draft.id||null
+    });
+    setBusy(false);
+    if(error){setNotice("تعذر حفظ الفرصة: "+error.message);return;}
+    setNotice(publish?"تم نشر الفرصة بنجاح.":"تم حفظ الفرصة كمسودة.");
+    setDraft(emptyDraft);setSelectedId("");setApplications([]);
+    await refresh();
+  }
+
+  async function loadApplications(opportunityId){
+    setSelectedId(opportunityId);setApplications([]);setBusy(true);
+    const {data,error}=await supabase.rpc("list_opportunity_applications_for_organization",{p_opportunity_id:opportunityId});
+    setBusy(false);
+    if(error){setNotice("تعذر تحميل طلبات اللاعبين: "+error.message);return;}
+    setApplications(data||[]);setNotice("");
+  }
+
+  async function decideApplication(applicationId,decision){
+    setBusy(true);
+    const {error}=await supabase.rpc("review_opportunity_application",{p_application_id:applicationId,p_decision:decision,p_review_message:null});
+    setBusy(false);
+    if(error){setNotice("تعذر تحديث الطلب: "+error.message);return;}
+    setNotice("تم تحديث حالة طلب اللاعب.");
+    if(applicationOpportunityId)await loadApplications(applicationOpportunityId);
+  }
+
+  const statusLabels={draft:"مسودة",published:"منشورة",paused:"متوقفة",closed:"مغلقة",cancelled:"ملغاة"};
+  const applicationLabels={submitted:"جديد",shortlisted:"مرشح",invited:"تمت الدعوة",trial_scheduled:"اختبار محدد",accepted:"مقبول",rejected:"مرفوض",withdrawn:"منسحب"};
+  return <div className="opportunities-page" dir="rtl">
+    <div className="page-heading"><div><div className="eyebrow">LIORVEN CLUB OPPORTUNITIES</div><h1>فرص الأندية والاختبارات</h1><p>انشر احتياجات فريقك، واستقبل طلبات اللاعبين وراجعها من داخل المؤسسة.</p></div><button className="btn secondary" onClick={refresh} disabled={loading||busy}><RefreshCw size={16}/>تحديث</button></div>
+    {notice&&<div className="notice" role="status">{notice}</div>}
+    {canManage&&<section className="panel">
+      <div className="panel-head"><div><h2>{draft.id?"تعديل فرصة":"إضافة فرصة جديدة"}</h2><p>المركز والعمر المستهدف ومعايير الاختبار والموعد النهائي.</p></div><Trophy size={20}/></div>
+      <div className="opportunity-form-grid">
+        <label>عنوان الفرصة<input value={draft.title} onChange={e=>setDraft({...draft,title:e.target.value})} maxLength={160} placeholder="مثال: ظهير أيمن لفريق تحت 17"/></label>
+        <label>المركز المطلوب<input value={draft.playing_position} onChange={e=>setDraft({...draft,playing_position:e.target.value})} maxLength={80} placeholder="مثال: ظهير أيمن"/></label>
+        <label>أقدم تاريخ ميلاد مقبول<input type="date" value={draft.min_birth_date} onChange={e=>setDraft({...draft,min_birth_date:e.target.value})}/></label>
+        <label>أحدث تاريخ ميلاد مقبول<input type="date" value={draft.max_birth_date} onChange={e=>setDraft({...draft,max_birth_date:e.target.value})}/></label>
+        <label>الدولة (اختياري)<input value={draft.country_code} onChange={e=>setDraft({...draft,country_code:e.target.value.toUpperCase().slice(0,2)})} maxLength={2} placeholder="EG"/></label>
+        <label>القدم المفضلة<select value={draft.preferred_foot} onChange={e=>setDraft({...draft,preferred_foot:e.target.value})}><option value="">غير محدد</option><option value="right">اليمنى</option><option value="left">اليسرى</option><option value="both">كلتا القدمين</option></select></label>
+        <label>آخر موعد للتقديم<input type="datetime-local" value={draft.closes_at} onChange={e=>setDraft({...draft,closes_at:e.target.value})}/></label>
+        <label className="opportunity-wide">وصف الفرصة<textarea rows={3} value={draft.description} onChange={e=>setDraft({...draft,description:e.target.value})} maxLength={4000} placeholder="اكتب تفاصيل الاحتياج وشروط الاختبار."/></label>
+        <label className="opportunity-wide">معايير الاختبار المعلنة (JSON)<textarea rows={4} value={draft.criteria} onChange={e=>setDraft({...draft,criteria:e.target.value})} placeholder='{"tests":["سرعة","مهارات فنية"]}'/></label>
+      </div>
+      <div className="opportunity-actions">
+        <button className="btn primary" disabled={busy} onClick={()=>saveOpportunity(true)}>نشر الفرصة</button>
+        <button className="btn secondary" disabled={busy} onClick={()=>saveOpportunity(false)}>حفظ كمسودة</button>
+        {draft.id&&<button className="btn secondary" disabled={busy} onClick={()=>{setDraft(emptyDraft);setSelectedId("");setApplications([]);}}>إلغاء التعديل</button>}
+      </div>
+    </section>}
+    <section className="panel"><div className="panel-head"><div><h2>فرص المؤسسة</h2><p>المسودات والمنشور والمغلق.</p></div></div>
+      {loading?<div className="empty-state">جارٍ تحميل الفرص...</div>:items.length===0?<div className="empty-state">لا توجد فرص مسجلة حتى الآن.</div>:<div className="table-wrap"><table><thead><tr><th>الفرصة</th><th>المركز</th><th>الحالة</th><th>آخر موعد</th><th>الإجراءات</th></tr></thead><tbody>{items.map(row=><tr key={row.opportunity_id}><td>{row.title}</td><td>{row.playing_position}</td><td><span className="status">{statusLabels[row.opportunity_status]||row.opportunity_status}</span></td><td>{row.closes_at?new Date(row.closes_at).toLocaleString("ar-EG"):"مفتوح"}</td><td><div className="opportunity-actions"><button className="btn secondary small" disabled={busy} onClick={()=>editOpportunity(row)}>تعديل</button><button className="btn secondary small" disabled={busy} onClick={()=>loadApplications(row.opportunity_id)}>طلبات اللاعبين</button></div></td></tr>)}</tbody></table></div>}
+    </section>
+    {applicationOpportunityId&&<section className="panel"><div className="panel-head"><div><h2>طلبات اللاعبين</h2><p>بيانات رياضية أساسية فقط؛ لا تظهر بيانات الاتصال الخاصة.</p></div></div>
+      {applications.length===0?<div className="empty-state">لا توجد طلبات ظاهرة لهذه الفرصة.</div>:<div className="table-wrap"><table><thead><tr><th>اللاعب</th><th>المركز</th><th>رسالة التقديم</th><th>الحالة</th><th>الإجراء</th></tr></thead><tbody>{applications.map(a=><tr key={a.application_id}><td>{a.player_display_name}</td><td>{a.playing_position}</td><td>{a.application_message||"—"}</td><td>{applicationLabels[a.application_status]||a.application_status}</td><td><div className="opportunity-actions">{a.application_status!=="accepted"&&a.application_status!=="rejected"&&a.application_status!=="withdrawn"&&<><button className="btn secondary small" disabled={busy} onClick={()=>decideApplication(a.application_id,"shortlisted")}>ترشيح</button><button className="btn secondary small" disabled={busy} onClick={()=>decideApplication(a.application_id,"invited")}>دعوة</button><button className="btn secondary small" disabled={busy} onClick={()=>decideApplication(a.application_id,"trial_scheduled")}>اختبار</button><button className="btn primary small" disabled={busy} onClick={()=>decideApplication(a.application_id,"accepted")}>قبول</button><button className="btn danger small" disabled={busy} onClick={()=>decideApplication(a.application_id,"rejected")}>رفض</button></>}</div></td></tr>)}</tbody></table></div>}
+    </section>}
   </div>;
 }
 
@@ -3743,6 +3852,7 @@ function WorkspaceGate({ user }) {
   const [socialEligible, setSocialEligible] = useState(false);
   const [physioProfile, setPhysioProfile] = useState(null);
   const [physioPlayers, setPhysioPlayers] = useState([]);
+  const [guardianPassportPlayers, setGuardianPassportPlayers] = useState([]);
   const [supportProfiles, setSupportProfiles] = useState([]);
   const [loadingWorkspace, setLoadingWorkspace] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -3764,9 +3874,10 @@ function WorkspaceGate({ user }) {
     const rows = data || [];
     const activeMembership = rows.find(row => row.role === "platform_owner") || rows[0] || null;
     setMembership(activeMembership);
-    const [playerRows,supportRows] = await Promise.all([supabase.rpc("get_my_physiotherapy_players"),supabase.rpc("get_my_support_promotion_profiles")]);
+    const [playerRows,supportRows,guardianRows] = await Promise.all([supabase.rpc("get_my_physiotherapy_players"),supabase.rpc("get_my_support_promotion_profiles"),supabase.rpc("list_guardian_passport_players")]);
     setPhysioPlayers(!playerRows.error && Array.isArray(playerRows.data) ? playerRows.data : []);
     setSupportProfiles(!supportRows.error && Array.isArray(supportRows.data) ? supportRows.data : []);
+    setGuardianPassportPlayers(!guardianRows.error && Array.isArray(guardianRows.data) ? guardianRows.data : []);
     if (!activeMembership) {
       const physio = await supabase.from("platform_physiotherapist_profiles").select("id,full_name,specialty,verification_status,response_delegated").eq("user_id",user.id).maybeSingle();
       if (!physio.error && physio.data) setPhysioProfile(physio.data);
@@ -3803,10 +3914,11 @@ function WorkspaceGate({ user }) {
         setPlayerAccount(!player.error || user.user_metadata?.account_type === "player");
       } else setPlayerAccount(false);
       setMembership(activeMembership);
-      const [playerRows,supportRows] = await Promise.all([supabase.rpc("get_my_physiotherapy_players"),supabase.rpc("get_my_support_promotion_profiles")]);
+      const [playerRows,supportRows,guardianRows] = await Promise.all([supabase.rpc("get_my_physiotherapy_players"),supabase.rpc("get_my_support_promotion_profiles"),supabase.rpc("list_guardian_passport_players")]);
       if (!alive) return;
       setPhysioPlayers(!playerRows.error && Array.isArray(playerRows.data) ? playerRows.data : []);
       setSupportProfiles(!supportRows.error && Array.isArray(supportRows.data) ? supportRows.data : []);
+      setGuardianPassportPlayers(!guardianRows.error && Array.isArray(guardianRows.data) ? guardianRows.data : []);
       if (!activeMembership) {
         const physio = await supabase.from("platform_physiotherapist_profiles").select("id,full_name,specialty,verification_status,response_delegated").eq("user_id",user.id).maybeSingle();
         if (!alive) return;
@@ -3837,6 +3949,7 @@ function WorkspaceGate({ user }) {
 
   if (loadingWorkspace) return <div className="auth-screen" dir="rtl"><div className="auth-card"><div className="brand-mark">L</div><h1>LIORVEN</h1><p>جارٍ تحميل مساحة العمل والصلاحيات...</p></div></div>;
   if (membership?.role === "platform_owner") return <DashboardApp workspace={membership}/>;
+  if (guardianPassportPlayers.length && (membership?.role === "guardian" || (!membership && !playerAccount))) return <GuardianPassportPortal user={user} players={guardianPassportPlayers}/>;
   if (!membership && playerAccount) return <PlayerSelfRegistrationStart user={user}/>;
   if (physioPlayers.length && (!membership || ["player","guardian"].includes(membership.role))) return <PlayerPhysiotherapyPortal user={user} players={physioPlayers}/>;
   if (membership) return <DashboardApp workspace={membership}/>;
@@ -3851,13 +3964,163 @@ function WorkspaceGate({ user }) {
     <form className="auth-form" onSubmit={createWorkspace}>
       <label>نوع المؤسسة<select value={organizationType} onChange={e=>setOrganizationType(e.target.value)}><option value="global_platform">منصة رياضية عالمية</option></select></label>
       <label>اسم المنصة<input value={orgName} onChange={e=>setOrgName(e.target.value)} placeholder="LIORVEN Global Sports Academy" required minLength={2}/></label>
-      <label>النشاط الرياضي الأساسي<select value={sportFocus} onChange={e=>setSportFocus(e.target.value)}><option>كرة القدم</option><option>كرة السلة</option><option>كرة اليد</option><option>الكرة الطائرة</option><option>السباحة</option><option>التنس</option><option>ألعاب القوى</option><option>متعدد الرياضات</option></select></label>
+      <label>النشاط الرياضي الأساسي<input value="كرة القدم" readOnly aria-label="النشاط الرياضي الأساسي: كرة القدم"/></label>
       <button className="btn primary auth-submit" disabled={busy}>{busy ? "جارٍ إنشاء المؤسسة..." : "إنشاء مساحة العمل"}</button>
     </form>
     {notice && <p className="auth-notice" role="status">{notice}</p>}
     <p className="auth-foot">مساحة المنصة الرياضية العالمية هي الكيان الأساسي، وتنضم إليها الأكاديميات والأندية ككيانات مستقلة. سيتم تعيين دور المدير من الخادم تلقائيًا، ولا يمكن اختيار دور مالك المنصة من هذه الشاشة.</p>
     <button className="btn secondary auth-submit" onClick={()=>supabase.auth.signOut()}>تسجيل الخروج</button>
   </div></div>;
+}
+
+
+
+function GuardianPassportPortal({user,players}) {
+  const [playerId,setPlayerId]=useState(players[0]?.player_user_id||"");
+  const [settings,setSettings]=useState(null);
+  const [requests,setRequests]=useState([]);
+  const [affiliations,setAffiliations]=useState([]);
+  const [opportunities,setOpportunities]=useState([]);
+  const [applications,setApplications]=useState([]);
+  const [applicationMessage,setApplicationMessage]=useState("");
+  const [organizationId,setOrganizationId]=useState("");
+  const [files,setFiles]=useState([]);
+  const [loading,setLoading]=useState(false);
+  const [busy,setBusy]=useState(false);
+  const [notice,setNotice]=useState("");
+  const selected=players.find(p=>p.player_user_id===playerId)||null;
+
+  async function refresh(preserveNotice=false){
+    if(!playerId)return;
+    setLoading(true);
+    if(!preserveNotice)setNotice("");
+    const [s,v,a,o,apps]=await Promise.all([
+      supabase.rpc("get_player_passport_settings",{p_player_user_id:playerId}),
+      supabase.rpc("get_player_passport_verification_status",{p_player_user_id:playerId}),
+      supabase.rpc("list_guardian_passport_affiliations",{p_player_user_id:playerId}),
+      supabase.rpc("list_public_club_opportunities",{p_limit:100}),
+      supabase.rpc("list_player_opportunity_applications",{p_player_user_id:playerId})
+    ]);
+    const errors=[];
+    if(s.error)errors.push("إعدادات الجواز: "+s.error.message);
+    else setSettings(Array.isArray(s.data)?(s.data[0]||null):s.data||null);
+    if(v.error)errors.push("حالة التوثيق: "+v.error.message);
+    else setRequests(v.data||[]);
+    if(a.error)errors.push("ارتباطات اللاعب: "+a.error.message);
+    else {setAffiliations(a.data||[]);if(!a.data?.some(x=>x.organization_id===organizationId))setOrganizationId(a.data?.[0]?.organization_id||"");}
+    if(o.error)errors.push("فرص الأندية: "+o.error.message);else setOpportunities(o.data||[]);
+    if(apps.error)errors.push("طلبات التقديم: "+apps.error.message);else setApplications(apps.data||[]);
+    if(errors.length)setNotice("تعذر تحميل بعض البيانات — "+errors.join(" | "));
+    setLoading(false);
+  }
+  useEffect(()=>{refresh();},[playerId]);
+
+  async function updateConsent(enabled){
+    setBusy(true);setNotice("");
+    const {data,error}=await supabase.rpc("set_player_public_passport_consent",{p_player_user_id:playerId,p_enabled:enabled});
+    setBusy(false);
+    if(error){setNotice("تعذر تحديث موافقة الجواز: "+error.message);return;}
+    setSettings(current=>({...current,public_passport_enabled:enabled,public_passport_slug:enabled?(data||current?.public_passport_slug):current?.public_passport_slug}));
+    setNotice(enabled?"تم تفعيل الجواز العام بموافقة ولي الأمر المسجلة.":"تم سحب موافقة النشر وإيقاف الجواز العام.");
+  }
+
+  async function submitVerified(event){
+    event.preventDefault();
+    if(!organizationId){setNotice("لا توجد جهة رياضية نشطة مرتبطة باللاعب.");return;}
+    if(files.length<1||files.length>8){setNotice("اختر من ملف واحد إلى 8 ملفات إثبات.");return;}
+    const allowed=["application/pdf","image/jpeg","image/png"];
+    for(const file of files){
+      if(file.size>10*1024*1024){setNotice("كل ملف يجب ألا يتجاوز 10 ميجابايت.");return;}
+      if(!allowed.includes(file.type)){setNotice("الصيغ المسموحة PDF أو JPG أو PNG فقط.");return;}
+    }
+    setBusy(true);setNotice("");
+    const paths=[];
+    for(const file of files){
+      const ext=file.name.split(".").pop()?.toLowerCase()||"file";
+      const path=user.id+"/passport/"+playerId+"/"+crypto.randomUUID()+"."+ext;
+      const uploaded=await supabase.storage.from("liorven-player-verification").upload(path,file,{upsert:false,contentType:file.type});
+      if(uploaded.error){
+        if(paths.length)await supabase.storage.from("liorven-player-verification").remove(paths);
+        setBusy(false);setNotice("تعذر رفع مستندات التوثيق: "+uploaded.error.message);return;
+      }
+      paths.push(path);
+    }
+    const {error}=await supabase.rpc("request_player_passport_verification",{p_player_user_id:playerId,p_organization_id:organizationId,p_evidence_paths:paths});
+    if(error){
+      await supabase.storage.from("liorven-player-verification").remove(paths);
+      setBusy(false);setNotice("تعذر إرسال طلب التوثيق: "+error.message);return;
+    }
+    setFiles([]);setBusy(false);setNotice("تم إرسال طلب LIORVEN Verified إلى الجهة المختارة.");await refresh(true);
+  }
+
+
+  async function applyToOpportunity(opportunityId){
+    if(applications.some(a=>a.opportunity_id===opportunityId)){setNotice("يوجد طلب سابق لهذه الفرصة بالفعل.");return;}
+    setBusy(true);setNotice("");
+    const {error}=await supabase.rpc("apply_to_club_opportunity",{p_opportunity_id:opportunityId,p_player_user_id:playerId,p_message:applicationMessage.trim()||null});
+    setBusy(false);
+    if(error){setNotice("تعذر تقديم اللاعب للفرصة: "+error.message);return;}
+    setApplicationMessage("");setNotice("تم تقديم اللاعب إلى الفرصة بنجاح.");await refresh(true);
+  }
+  async function withdrawApplication(applicationId){
+    setBusy(true);setNotice("");
+    const {error}=await supabase.rpc("withdraw_opportunity_application",{p_application_id:applicationId});
+    setBusy(false);
+    if(error){setNotice("تعذر سحب طلب التقديم: "+error.message);return;}
+    setNotice("تم سحب طلب التقديم.");await refresh(true);
+  }
+  const applicationLabels={submitted:"قيد المراجعة",shortlisted:"مرشح",invited:"تمت الدعوة",trial_scheduled:"تم تحديد اختبار",accepted:"مقبول",rejected:"مرفوض",withdrawn:"تم سحب الطلب"};
+  const passportUrl=settings?.public_passport_slug?window.location.origin+"/passport/"+settings.public_passport_slug:"";
+  return <main className="app-shell" dir="rtl">
+    <header className="topbar"><div className="brand"><div className="brand-mark">L</div><div><b>LIORVEN</b><small>إدارة جوازات اللاعبين القُصّر</small></div></div><div className="top-actions"><button className="btn secondary small" onClick={refresh} disabled={loading}>تحديث</button><button className="btn secondary small" onClick={()=>supabase.auth.signOut()}>تسجيل الخروج</button></div></header>
+    <div className="content">
+      <div className="page-heading"><div><div className="eyebrow">GUARDIAN PASSPORT ACCESS</div><h1>جواز اللاعب</h1><p>تظهر هنا الملفات التي لديك تفويض صريح بإدارتها. يتم التحقق من الصلاحية عند كل إجراء من الخادم.</p></div></div>
+      <section className="panel">
+        <label>اختر اللاعب
+          <select value={playerId} onChange={e=>setPlayerId(e.target.value)}>
+            {players.map(p=><option key={p.player_user_id} value={p.player_user_id}>{p.display_name}</option>)}
+          </select>
+        </label>
+        {selected&&<p className="muted">الملف المحدد: {selected.display_name}</p>}
+        {loading?<p>جارٍ تحميل بيانات الجواز...</p>:settings&&<>
+          <div className="panel-head"><div><h2>الجواز العام</h2><p>لا يتم نشر أي بيانات إلا بعد تسجيل الموافقة، ويمكن سحبها في أي وقت.</p></div><span className="status-pill">{settings.public_passport_enabled?"منشور":"غير منشور"}</span></div>
+          <button className="btn primary" disabled={busy} onClick={()=>updateConsent(!settings.public_passport_enabled)}>{settings.public_passport_enabled?"سحب الموافقة وإيقاف الجواز":"الموافقة على تفعيل الجواز العام"}</button>
+          {settings.public_passport_enabled&&passportUrl&&<div className="passport-share"><a href={passportUrl} target="_blank" rel="noreferrer">فتح الجواز العام</a><img alt="QR للجواز العام" src={"https://api.qrserver.com/v1/create-qr-code/?size=180x180&data="+encodeURIComponent(passportUrl)}/></div>}
+          <div className="divider"/>
+          <h2>LIORVEN Verified</h2>
+          <p>ارفع مستندات الإثبات لإرسالها إلى النادي أو الأكاديمية المرتبطة باللاعب للمراجعة.</p>
+          <form className="auth-form" onSubmit={submitVerified}>
+            <label>النادي أو الأكاديمية
+              <select value={organizationId} onChange={e=>setOrganizationId(e.target.value)} required>
+                {affiliations.map(a=><option key={a.organization_id} value={a.organization_id}>{a.organization_name}</option>)}
+              </select>
+            </label>
+            <label>مستندات الإثبات (PDF / JPG / PNG، حتى 8 ملفات، 10MB لكل ملف)
+              <input type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" multiple onChange={e=>setFiles(Array.from(e.target.files||[]))}/>
+            </label>
+            <button className="btn primary" disabled={busy||!affiliations.length}>{busy?"جارٍ الإرسال...":"إرسال طلب التوثيق"}</button>
+          </form>
+          {requests.map(r=><article className="support-inquiry" key={r.verification_id}><b>{r.organization_name}</b><small>{r.verification_status} · {r.submitted_at?new Date(r.submitted_at).toLocaleDateString("ar-EG"):""}</small>{r.review_reason&&<p>{r.review_reason}</p>}</article>)}
+          <div className="divider"/>
+          <h2>فرص الأندية والاختبارات</h2>
+          <p>يمكنك التقديم نيابة عن اللاعب فقط إذا كان تفويضك يشمل إدارة التسجيل. تتحقق المنصة من السن وشروط الفرصة قبل قبول الطلب.</p>
+          <label>رسالة التقديم (اختياري)<textarea rows="3" maxLength="2000" value={applicationMessage} onChange={e=>setApplicationMessage(e.target.value)} placeholder="معلومات مختصرة لدعم طلب اللاعب"/></label>
+          {opportunities.map(o=>{
+            const existing=applications.find(a=>a.opportunity_id===o.opportunity_id);
+            return <article className="support-inquiry" key={o.opportunity_id}>
+              <b>{o.organization_name} · {o.title}</b>
+              <small>{o.playing_position} · {o.country_code||"كل الدول"} · {o.closes_at?"آخر موعد: "+new Date(o.closes_at).toLocaleDateString("ar-EG"):"موعد الإغلاق غير محدد"}</small>
+              {o.description&&<p>{o.description}</p>}
+              {existing?<p>حالة الطلب: {applicationLabels[existing.application_status]||existing.application_status}</p>:<button className="btn primary" disabled={busy} onClick={()=>applyToOpportunity(o.opportunity_id)}>تقديم اللاعب</button>}
+            </article>;
+          })}
+          {applications.map(a=><article className="support-inquiry" key={a.application_id}><b>{a.opportunity_title} · {a.organization_name}</b><small>{applicationLabels[a.application_status]||a.application_status}</small>{a.review_message&&<p>{a.review_message}</p>}{!["accepted","rejected","withdrawn"].includes(a.application_status)&&<button className="btn secondary small" disabled={busy} onClick={()=>withdrawApplication(a.application_id)}>سحب الطلب</button>}</article>)}
+          {!opportunities.length&&<p>لا توجد فرص منشورة حاليًا.</p>}
+        </>}
+        {notice&&<p className="auth-notice" role="status">{notice}</p>}
+      </section>
+    </div>
+  </main>;
 }
 
 
@@ -4117,6 +4380,18 @@ function PlayerSelfRegistrationStart({user}) {
   const [phoneCodeSent,setPhoneCodeSent] = useState(false);
   const [documentFile,setDocumentFile] = useState(null);
   const [documentType,setDocumentType] = useState("identity");
+  const [opportunities,setOpportunities] = useState([]);
+  const [applications,setApplications] = useState([]);
+  const [passportSettings,setPassportSettings] = useState(null);
+  const [passportLoading,setPassportLoading] = useState(false);
+  const [passportBusy,setPassportBusy] = useState(false);
+  const [verifiedOrganizationId,setVerifiedOrganizationId] = useState("");
+  const [verifiedEvidenceFiles,setVerifiedEvidenceFiles] = useState([]);
+  const [verificationRequests,setVerificationRequests] = useState([]);
+  const [verifiedBusy,setVerifiedBusy] = useState(false);
+  const [applicationMessage,setApplicationMessage] = useState("");
+  const [opportunitiesLoading,setOpportunitiesLoading] = useState(false);
+  const [applyingId,setApplyingId] = useState("");
   const [busy,setBusy] = useState(true);
   const [notice,setNotice] = useState("");
   const positions = [
@@ -4129,7 +4404,7 @@ function PlayerSelfRegistrationStart({user}) {
     const [r,e,a,d] = await Promise.all([
       supabase.from("player_records").select("user_id,date_of_birth,playing_position,registration_status,verified_at,rejection_reason,submitted_at").eq("user_id",user.id).maybeSingle(),
       supabase.rpc("get_joinable_entities"),
-      supabase.from("player_affiliations").select("id,entity_type,organization_id,academy_id,status,joined_at").eq("player_user_id",user.id).order("joined_at",{ascending:false}),
+      supabase.from("player_affiliations").select("id,entity_type,organization_id,academy_id,status,joined_at,ended_at,organizations(name)").eq("player_user_id",user.id).order("joined_at",{ascending:false}),
       supabase.from("player_documents").select("id,document_type,review_status,rejection_reason,submitted_at").eq("player_user_id",user.id).order("submitted_at",{ascending:false})
     ]);
     if (r.error) setNotice("تعذر تحميل ملف اللاعب: "+r.error.message);
@@ -4141,6 +4416,96 @@ function PlayerSelfRegistrationStart({user}) {
   }
   useEffect(()=>{refresh();},[user.id]);
   const eligible = record?.registration_status === "approved" && Boolean(record?.verified_at);
+  const ageCutoff = new Date(); ageCutoff.setFullYear(ageCutoff.getFullYear()-18);
+  const isMinor = !record?.date_of_birth || new Date(record.date_of_birth+"T00:00:00") > ageCutoff;
+  const opportunityStatusLabels={submitted:"قيد المراجعة",shortlisted:"مرشح",invited:"تمت الدعوة",trial_scheduled:"تم تحديد اختبار",accepted:"مقبول",rejected:"مرفوض",withdrawn:"تم سحب الطلب"};
+  async function loadOpportunityData(){
+    if(!supabase||!eligible)return;
+    setOpportunitiesLoading(true);
+    const [o,a]=await Promise.all([
+      supabase.rpc("list_public_club_opportunities",{p_limit:100}),
+      supabase.rpc("list_player_opportunity_applications",{p_player_user_id:user.id})
+    ]);
+    if(o.error)setNotice("تعذر تحميل فرص الأندية: "+o.error.message);
+    else setOpportunities(o.data||[]);
+    if(a.error)setNotice("تعذر تحميل طلباتك السابقة: "+a.error.message);
+    else setApplications(a.data||[]);
+    setOpportunitiesLoading(false);
+  }
+  useEffect(()=>{if(eligible)loadOpportunityData();},[eligible,user.id]);
+  async function loadPassportSettings(){
+    if(!supabase||!eligible)return;
+    setPassportLoading(true);
+    const {data,error}=await supabase.rpc("get_player_passport_settings",{p_player_user_id:user.id});
+    if(error){setPassportSettings(null);setNotice("تعذر تحميل إعدادات الجواز الكروي: "+error.message);}
+    else setPassportSettings(Array.isArray(data)?(data[0]||null):data||null);
+    const {data:requestData,error:requestError}=await supabase.rpc("get_player_passport_verification_status",{p_player_user_id:user.id});
+    if(requestError)setNotice("تعذر تحميل حالة طلب LIORVEN Verified: "+requestError.message);
+    else setVerificationRequests(requestData||[]);
+    setPassportLoading(false);
+  }
+  useEffect(()=>{if(eligible)loadPassportSettings();},[eligible,user.id]);
+  async function submitVerifiedPassportRequest(){
+    if(isMinor){setNotice("طلب LIORVEN Verified للاعب القاصر يجب أن يقدمه ولي الأمر المخوّل من مسار موثّق. هذا المسار غير متاح من حساب اللاعب.");return;}
+    const affiliation=affiliations.find(a=>a.organization_id===verifiedOrganizationId&&a.status==="active"&&!a.ended_at);
+    if(!affiliation){setNotice("اختر ناديًا أو أكاديمية نشطة مرتبطة بملفك.");return;}
+    if(verifiedEvidenceFiles.length<1||verifiedEvidenceFiles.length>8){setNotice("اختر من ملف واحد إلى 8 ملفات إثبات.");return;}
+    const allowed=["application/pdf","image/jpeg","image/png"];
+    for(const f of verifiedEvidenceFiles){
+      if(f.size>10*1024*1024){setNotice("كل ملف يجب ألا يتجاوز 10 ميجابايت.");return;}
+      if(!allowed.includes(f.type)){setNotice("الصيغ المسموحة PDF أو JPG أو PNG فقط.");return;}
+    }
+    setVerifiedBusy(true);setNotice("");
+    const paths=[];
+    for(const f of verifiedEvidenceFiles){
+      const ext=f.name.split(".").pop()?.toLowerCase()||"file";
+      const path=user.id+"/passport/"+user.id+"/"+crypto.randomUUID()+"."+ext;
+      const uploaded=await supabase.storage.from("liorven-player-verification").upload(path,f,{upsert:false,contentType:f.type});
+      if(uploaded.error){
+        if(paths.length)await supabase.storage.from("liorven-player-verification").remove(paths);
+        setVerifiedBusy(false);setNotice("تعذر رفع مستندات التوثيق: "+uploaded.error.message);return;
+      }
+      paths.push(path);
+    }
+    const {error}=await supabase.rpc("request_player_passport_verification",{
+      p_player_user_id:user.id,p_organization_id:verifiedOrganizationId,p_evidence_paths:paths
+    });
+    if(error){
+      await supabase.storage.from("liorven-player-verification").remove(paths);
+      setVerifiedBusy(false);setNotice("تعذر إرسال طلب LIORVEN Verified: "+error.message);return;
+    }
+    setVerifiedEvidenceFiles([]);setVerifiedBusy(false);
+    setNotice("تم إرسال طلب LIORVEN Verified إلى الجهة المرتبطة.");
+    const {data,error:statusError}=await supabase.rpc("get_player_passport_verification_status",{p_player_user_id:user.id});
+    if(!statusError)setVerificationRequests(data||[]);
+  }
+  async function updatePublicPassportConsent(enabled){
+    if(isMinor&&enabled){setNotice("تفعيل الجواز العام للاعب القاصر يتطلب موافقة ولي الأمر المخوّل.");return;}
+    setPassportBusy(true);setNotice("");
+    const {data,error}=await supabase.rpc("set_player_public_passport_consent",{p_player_user_id:user.id,p_enabled:enabled});
+    setPassportBusy(false);
+    if(error){setNotice("تعذر تحديث موافقة الجواز العام: "+error.message);return;}
+    setPassportSettings(current=>({...current,public_passport_enabled:enabled,public_passport_slug:enabled?(data||current?.public_passport_slug):current?.public_passport_slug}));
+    setNotice(enabled?"تم تفعيل الجواز العام. الرابط ورمز QR جاهزان للمشاركة.":"تم إيقاف الجواز العام وسحب الموافقة.");
+  }
+  async function applyToOpportunity(opportunityId){
+    if(isMinor){setNotice("التقديم للاعب القاصر يجب أن يتم من حساب ولي الأمر المرتبط والمخوّل، وليس من حساب اللاعب نفسه.");return;}
+    setApplyingId(opportunityId);setNotice("");
+    const {error}=await supabase.rpc("apply_to_club_opportunity",{
+      p_opportunity_id:opportunityId,p_player_user_id:user.id,p_message:applicationMessage.trim()||null
+    });
+    setApplyingId("");
+    if(error){setNotice("تعذر إرسال طلب التقديم: "+error.message);return;}
+    setApplicationMessage("");setNotice("تم إرسال طلبك إلى الجهة صاحبة الفرصة.");
+    await loadOpportunityData();
+  }
+  async function withdrawOpportunityApplication(applicationId){
+    setApplyingId(applicationId);setNotice("");
+    const {error}=await supabase.rpc("withdraw_opportunity_application",{p_application_id:applicationId});
+    setApplyingId("");
+    if(error){setNotice("تعذر سحب الطلب: "+error.message);return;}
+    setNotice("تم سحب طلب التقديم.");await loadOpportunityData();
+  }
   const filteredEntities = entities.filter(x=>x.entity_type===entityType);
   async function chooseEntity(nextId) {
     setEntityId(nextId);setBranchId("");setBranchOptions([]);setNotice("");
@@ -4256,6 +4621,56 @@ function PlayerSelfRegistrationStart({user}) {
           <button className="btn primary auth-submit" disabled={busy}>انضمام مباشر دون موافقة الجهة</button>
         </form>
         {affiliations.length>0&&<div className="auth-alert"><b>انتماءاتك المسجلة</b>{affiliations.map(x=><p key={x.id}>{x.entity_type==="academy"?"أكاديمية":"نادي"} · {new Date(x.joined_at).toLocaleDateString("ar-EG")}</p>)}</div>}
+        <section className="player-opportunities passport-settings">
+          <h3>جواز LIORVEN الكروي العام</h3>
+          <p>تتحكم هنا في السماح بعرض مجموعة محدودة من بياناتك الكروية. لا تظهر بيانات الاتصال أو تاريخ الميلاد الكامل أو مستندات التحقق أو بيانات ولي الأمر.</p>
+          {passportLoading?<div className="empty-state">جارٍ تحميل إعدادات الجواز...</div>:<>
+            <div className="auth-alert">الحالة: <b>{passportSettings?.public_passport_enabled?"مفعّل بموافقة مسجلة":"غير منشور"}</b></div>
+            {passportSettings?.public_passport_enabled&&<div className="auth-alert passport-share"><div>رابط الجواز العام: <a href={`${window.location.origin}/passport/${passportSettings.public_passport_slug}`} target="_blank" rel="noopener noreferrer">فتح الجواز الكروي</a></div><img className="passport-qr" src={`https://api.qrserver.com/v1/create-qr-code/?size=180x180&margin=8&data=${encodeURIComponent(`${window.location.origin}/passport/${passportSettings.public_passport_slug}`)}`} alt="رمز QR للجواز الكروي" loading="lazy"/><small>امسح الرمز لفتح الجواز العام.</small></div>}
+            {isMinor&&!passportSettings?.public_passport_enabled&&<div className="auth-alert">تفعيل الجواز العام للقاصر يحتاج إلى موافقة ولي الأمر المرتبط والمخوّل. يمكنك سحب الموافقة وإيقاف العرض من حساب اللاعب إذا كان مفعّلًا.</div>}
+            <button type="button" className={passportSettings?.public_passport_enabled?"btn secondary auth-submit":"btn primary auth-submit"} disabled={passportBusy||(isMinor&&!passportSettings?.public_passport_enabled)} onClick={()=>updatePublicPassportConsent(!passportSettings?.public_passport_enabled)}>
+              {passportBusy?"جارٍ الحفظ...":passportSettings?.public_passport_enabled?"إيقاف الجواز العام وسحب الموافقة":"تفعيل الجواز العام"}
+            </button>
+            <div className="auth-alert"><b>حالة LIORVEN Verified:</b> {({not_requested:"لم يُطلب التوثيق",requested:"تم إرسال طلب التوثيق",submitted:"تم إرسال الطلب",under_review:"قيد المراجعة",verified:"موثّق",rejected:"مرفوض",suspended:"موقوف"})[passportSettings?.verified_passport_status]||"لم تُحمّل الحالة"}</div>
+          </>}
+        </section>
+        <section className="player-opportunities verified-passport-request">
+          <h3>LIORVEN Verified – طلب توثيق الجواز</h3>
+          {isMinor?<div className="auth-alert">حساب اللاعب القاصر لا يرسل طلب التوثيق بنفسه. يجب أن يتم ذلك من خلال ولي الأمر المخوّل بعد توفير مسار تحقق مستقل لهويته.</div>:<>
+            <p>اختر جهة رياضية نشطة مرتبطة بملفك، ثم ارفع مستندات الإثبات. الملفات خاصة ولا تظهر في الجواز العام.</p>
+            <label>النادي أو الأكاديمية
+              <select value={verifiedOrganizationId} onChange={e=>setVerifiedOrganizationId(e.target.value)}>
+                <option value="">اختر جهة نشطة</option>
+                {affiliations.filter(a=>a.status==="active"&&!a.ended_at&&a.organization_id).map(a=><option key={a.id} value={a.organization_id}>{a.entity_type==="academy"?"أكاديمية":"نادي"} · {a.organizations?.name||"جهة مرتبطة"}</option>)}
+              </select>
+            </label>
+            <label>مستندات التوثيق (من 1 إلى 8 ملفات، PDF/JPG/PNG، حتى 10MB للملف)
+              <input type="file" multiple accept=".pdf,image/jpeg,image/png" onChange={e=>setVerifiedEvidenceFiles(Array.from(e.target.files||[]).slice(0,8))}/>
+            </label>
+            {verifiedEvidenceFiles.length>0&&<p className="fine-print">تم اختيار {verifiedEvidenceFiles.length} ملف/ملفات.</p>}
+            <button type="button" className="btn primary auth-submit" disabled={verifiedBusy||!verifiedOrganizationId||!verifiedEvidenceFiles.length} onClick={submitVerifiedPassportRequest}>{verifiedBusy?"جارٍ رفع المستندات وإرسال الطلب...":"إرسال طلب LIORVEN Verified"}</button>
+          </>}
+          {verificationRequests.length>0&&<div className="auth-alert"><b>طلبات التوثيق</b>{verificationRequests.map(v=><p key={v.verification_id}>{v.organization_name} · {({submitted:"تم الإرسال",under_review:"قيد المراجعة",verified:"موثّق",rejected:"مرفوض",revoked:"ملغي"})[v.verification_status]||v.verification_status}{v.review_reason?" — "+v.review_reason:""}</p>)}</div>}
+        </section>
+
+        <section className="player-opportunities">
+          <h3>فرص الأندية والاختبارات</h3>
+          <p>تظهر هنا الفرص المنشورة من الأندية والأكاديميات النشطة.</p>
+          {isMinor&&<div className="auth-alert">لحماية القُصّر، يجب أن يرسل ولي الأمر المرتبط والمخوّل طلب التقديم من حسابه المعتمد.</div>}
+          <label>رسالة التقديم (اختياري)<textarea rows={2} value={applicationMessage} onChange={e=>setApplicationMessage(e.target.value)} maxLength={2000} placeholder="اكتب نبذة قصيرة للجهة."/></label>
+          {opportunitiesLoading?<div className="empty-state">جارٍ تحميل الفرص...</div>:opportunities.length===0?<div className="empty-state">لا توجد فرص منشورة حاليًا.</div>:opportunities.map(o=>{
+            const existing=applications.find(a=>a.opportunity_id===o.opportunity_id);
+            return <article className="player-opportunity-card" key={o.opportunity_id}>
+              <div className="player-opportunity-heading"><b>{o.title}</b><span>{o.organization_name}</span></div>
+              <p>{o.description||"لا يوجد وصف إضافي."}</p>
+              <div className="player-opportunity-meta"><span>المركز: {o.playing_position}</span><span>القدم: {o.preferred_foot==="right"?"اليمنى":o.preferred_foot==="left"?"اليسرى":o.preferred_foot==="both"?"كلتا القدمين":"غير محدد"}</span><span>الدولة: {o.country_code||"مفتوح"}</span></div>
+              {(o.min_birth_date||o.max_birth_date)&&<small>نطاق الميلاد: {o.min_birth_date||"غير محدد"} – {o.max_birth_date||"غير محدد"}</small>}
+              {o.criteria&&Object.keys(o.criteria).length>0&&<details><summary>معايير الاختبار</summary><pre>{JSON.stringify(o.criteria,null,2)}</pre></details>}
+              {existing?<div className="auth-alert">حالة طلبك: <b>{opportunityStatusLabels[existing.application_status]||existing.application_status}</b>{!["accepted","rejected","withdrawn"].includes(existing.application_status)&&<button type="button" className="btn secondary small" disabled={Boolean(applyingId)} onClick={()=>withdrawOpportunityApplication(existing.application_id)}>سحب الطلب</button>}</div>:<button type="button" className="btn primary auth-submit" disabled={isMinor||Boolean(applyingId)} onClick={()=>applyToOpportunity(o.opportunity_id)}>{applyingId===o.opportunity_id?"جارٍ الإرسال...":"التقديم على الفرصة"}</button>}
+            </article>;
+          })}
+          {applications.length>0&&<div className="auth-alert"><b>طلبات التقديم السابقة</b>{applications.map(a=><p key={a.application_id}>{a.opportunity_title} · {a.organization_name} · {opportunityStatusLabels[a.application_status]||a.application_status}</p>)}</div>}
+        </section>
       </>}
     </>}
     {notice&&<p className="auth-notice" role="status">{notice}</p>}
@@ -4263,6 +4678,50 @@ function PlayerSelfRegistrationStart({user}) {
   </div></div>;
 }
 
-function App() { return <AuthGate/>; }
+
+function PublicPassportPage(){
+  const [passport,setPassport]=useState(null);
+  const [loading,setLoading]=useState(true);
+  const [error,setError]=useState("");
+  const slug=decodeURIComponent(window.location.pathname.split("/").filter(Boolean)[1]||"");
+  useEffect(()=>{
+    let active=true;
+    async function load(){
+      if(!supabase){if(active){setError("خدمة الجواز غير متاحة حاليًا.");setLoading(false);}return;}
+      if(!/^p-[a-z0-9-]{3,77}$/.test(slug)){if(active){setError("رابط الجواز غير صحيح.");setLoading(false);}return;}
+      const {data,error:rpcError}=await supabase.rpc("get_public_player_passport",{p_slug:slug});
+      if(!active)return;
+      const row=Array.isArray(data)?(data[0]||null):data||null;
+      if(rpcError||!row)setError("هذا الجواز غير متاح. قد يكون غير منشور أو تم سحب الموافقة.");
+      else setPassport(row);
+      setLoading(false);
+    }
+    load();
+    return ()=>{active=false;};
+  },[slug]);
+  const positionLabels={goalkeeper:"حارس مرمى",right_back:"ظهير أيمن",left_back:"ظهير أيسر",center_back:"قلب دفاع",defensive_midfielder:"وسط دفاعي",central_midfielder:"وسط ملعب",attacking_midfielder:"وسط هجومي",right_winger:"جناح أيمن",left_winger:"جناح أيسر",forward:"مهاجم"};
+  const footLabels={right:"اليمنى",left:"اليسرى",both:"كلتا القدمين"};
+  if(loading)return <div className="public-passport-shell" dir="rtl"><div className="public-passport-card"><b>LIORVEN</b><p>جارٍ تحميل الجواز الكروي...</p></div></div>;
+  if(error||!passport)return <div className="public-passport-shell" dir="rtl"><div className="public-passport-card"><div className="public-passport-brand">LIORVEN</div><h1>الجواز الكروي غير متاح</h1><p>{error||"تعذر العثور على هذا الجواز."}</p><a href="https://liorven.vercel.app">العودة إلى LIORVEN</a></div></div>;
+  return <main className="public-passport-shell" dir="rtl">
+    <article className="public-passport-card">
+      <header className="public-passport-header"><div className="public-passport-brand">LIORVEN</div><span>FOOTBALL PASSPORT</span></header>
+      <div className="public-passport-title"><div><small>الجواز الكروي الإلكتروني</small><h1>{passport.display_name}</h1></div>{passport.is_verified&&<span className="public-passport-verified"><ShieldCheck size={17}/> موثّق من LIORVEN</span>}</div>
+      <div className="public-passport-grid">
+        <div><small>مركز اللعب</small><b>{positionLabels[passport.playing_position]||"غير محدد"}</b></div>
+        <div><small>القدم المفضلة</small><b>{footLabels[passport.preferred_foot]||"غير محدد"}</b></div>
+        <div><small>الفئة العمرية</small><b>{passport.age_band==="Not specified"?"غير محدد":passport.age_band||"غير محدد"}</b></div>
+        <div><small>الدولة</small><b>{passport.country_code||"غير محددة"}</b></div>
+        <div><small>الطول</small><b>{passport.height_cm?passport.height_cm+" سم":"غير مسجل"}</b></div>
+        <div><small>الوزن</small><b>{passport.weight_kg?passport.weight_kg+" كجم":"غير مسجل"}</b></div>
+      </div>
+      {passport.is_verified&&passport.verified_at&&<p className="public-passport-verification-date">تاريخ التوثيق: {new Date(passport.verified_at).toLocaleDateString("ar-EG")}</p>}
+      <footer className="public-passport-footer">يعرض هذا الجواز البيانات الكروية التي وافق اللاعب أو ولي الأمر المخوّل على نشرها. لا يتضمن بيانات الاتصال أو تاريخ الميلاد الكامل أو المستندات الخاصة.</footer>
+    </article>
+    <p className="public-passport-powered">LIORVEN Global Sports Academy · Football First</p>
+  </main>;
+}
+
+function App() { return window.location.pathname.startsWith("/passport/") ? <PublicPassportPage/> : <AuthGate/>; }
 
 createRoot(document.getElementById("root")).render(<App/>);
