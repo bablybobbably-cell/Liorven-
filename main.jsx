@@ -4332,7 +4332,7 @@ function PlayerSelfRegistrationStart({user}) {
     setPassportBusy(false);
     if(error){setNotice("تعذر تحديث موافقة الجواز العام: "+error.message);return;}
     setPassportSettings(current=>({...current,public_passport_enabled:enabled,public_passport_slug:enabled?(data||current?.public_passport_slug):current?.public_passport_slug}));
-    setNotice(enabled?"تم تفعيل موافقة الجواز العام. لن يظهر رابط عام قبل اكتمال صفحة العرض الآمنة.":"تم إيقاف الجواز العام وسحب الموافقة.");
+    setNotice(enabled?"تم تفعيل الجواز العام. الرابط ورمز QR جاهزان للمشاركة.":"تم إيقاف الجواز العام وسحب الموافقة.");
   }
   async function applyToOpportunity(opportunityId){
     if(isMinor){setNotice("التقديم للاعب القاصر يجب أن يتم من حساب ولي الأمر المرتبط والمخوّل، وليس من حساب اللاعب نفسه.");return;}
