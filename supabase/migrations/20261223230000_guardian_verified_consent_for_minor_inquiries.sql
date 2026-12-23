@@ -72,18 +72,15 @@ begin
   v_minor := v_birth > (current_date - interval '18 years')::date;
   if v_minor then
     if p_player_id=auth.uid() then raise exception 'guardian_must_submit_for_minor'; end if;
-    if not exists (
-      select 1 from public.guardian_links gl
-      where gl.player_user_id=p_player_id
-        and gl.guardian_user_id=auth.uid()
-        and gl.status='active'
-    ) then raise exception 'active_guardian_link_required'; end if;
+    if not private.guardian_has_player_permission(p_player_id,auth.uid(),'assist_registration') then
+      raise exception 'authorized_guardian_permission_required';
+    end if;
     if not coalesce(p_guardian_consent,false) then raise exception 'guardian_consent_required'; end if;
     v_consent_by := auth.uid();
     v_consent_at := now();
   else
     v_allowed := p_player_id=auth.uid()
-      or private.guardian_has_player_permission(p_player_id,auth.uid(),'view_progress');
+      or private.guardian_has_player_permission(p_player_id,auth.uid(),'assist_registration');
     if not v_allowed then raise exception 'player_or_delegated_guardian_required'; end if;
   end if;
 
@@ -128,18 +125,15 @@ begin
   v_minor := v_birth > (current_date - interval '18 years')::date;
   if v_minor then
     if p_player_id=auth.uid() then raise exception 'guardian_must_submit_for_minor'; end if;
-    if not exists (
-      select 1 from public.guardian_links gl
-      where gl.player_user_id=p_player_id
-        and gl.guardian_user_id=auth.uid()
-        and gl.status='active'
-    ) then raise exception 'active_guardian_link_required'; end if;
+    if not private.guardian_has_player_permission(p_player_id,auth.uid(),'assist_registration') then
+      raise exception 'authorized_guardian_permission_required';
+    end if;
     if not coalesce(p_guardian_consent,false) then raise exception 'guardian_consent_required'; end if;
     v_consent_by := auth.uid();
     v_consent_at := now();
   else
     v_allowed := p_player_id=auth.uid()
-      or private.guardian_has_player_permission(p_player_id,auth.uid(),'view_progress');
+      or private.guardian_has_player_permission(p_player_id,auth.uid(),'assist_registration');
     if not v_allowed then raise exception 'player_or_delegated_guardian_required'; end if;
   end if;
 
@@ -188,18 +182,15 @@ begin
   v_minor := v_birth > (current_date - interval '18 years')::date;
   if v_minor then
     if p_player_id=auth.uid() then raise exception 'guardian_must_submit_for_minor'; end if;
-    if not exists (
-      select 1 from public.guardian_links gl
-      where gl.player_user_id=p_player_id
-        and gl.guardian_user_id=auth.uid()
-        and gl.status='active'
-    ) then raise exception 'active_guardian_link_required'; end if;
+    if not private.guardian_has_player_permission(p_player_id,auth.uid(),'assist_registration') then
+      raise exception 'authorized_guardian_permission_required';
+    end if;
     if not coalesce(p_guardian_consent,false) then raise exception 'guardian_consent_required'; end if;
     v_consent_by := auth.uid();
     v_consent_at := now();
   else
     v_allowed := p_player_id=auth.uid()
-      or private.guardian_has_player_permission(p_player_id,auth.uid(),'view_progress');
+      or private.guardian_has_player_permission(p_player_id,auth.uid(),'assist_registration');
     if not v_allowed then raise exception 'player_or_delegated_guardian_required'; end if;
   end if;
 
@@ -248,18 +239,15 @@ begin
   v_minor := v_birth > (current_date - interval '18 years')::date;
   if v_minor then
     if p_player_id=auth.uid() then raise exception 'guardian_must_submit_for_minor'; end if;
-    if not exists (
-      select 1 from public.guardian_links gl
-      where gl.player_user_id=p_player_id
-        and gl.guardian_user_id=auth.uid()
-        and gl.status='active'
-    ) then raise exception 'active_guardian_link_required'; end if;
+    if not private.guardian_has_player_permission(p_player_id,auth.uid(),'assist_registration') then
+      raise exception 'authorized_guardian_permission_required';
+    end if;
     if not coalesce(p_guardian_consent,false) then raise exception 'guardian_consent_required'; end if;
     v_consent_by := auth.uid();
     v_consent_at := now();
   else
     v_allowed := p_player_id=auth.uid()
-      or private.guardian_has_player_permission(p_player_id,auth.uid(),'view_progress');
+      or private.guardian_has_player_permission(p_player_id,auth.uid(),'assist_registration');
     if not v_allowed then raise exception 'player_or_delegated_guardian_required'; end if;
   end if;
 
