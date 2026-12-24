@@ -510,6 +510,10 @@ begin
     insert into public.players(organization_id,full_name,gender,status,birth_date,user_id)
     values(v_org_id,coalesce(v_player_name,'لاعب LIORVEN'),'male','active',v_dob,v_request.player_user_id)
     returning id into v_player_id;
+  else
+    update public.players
+       set status='active', birth_date=coalesce(birth_date,v_dob)
+     where id=v_player_id;
   end if;
 
   select coalesce(array_agg(pa.id), '{}'::uuid[]) into v_prior_ids
@@ -517,6 +521,35 @@ begin
   where pa.player_user_id=v_request.player_user_id
     and pa.entity_type=v_request.entity_type
     and pa.status='active';
+
+  -- Keep old organization rosters consistent with the affiliation history.
+  -- Close active team memberships and deactivate only the old organization player rows.
+  update public.team_memberships tm
+     set left_on=current_date
+   where tm.left_on is null
+     and exists (
+       select 1
+       from public.player_affiliations pa
+       join public.players old_player
+         on old_player.organization_id=pa.organization_id
+        and old_player.user_id=v_request.player_user_id
+       where pa.player_user_id=v_request.player_user_id
+         and pa.entity_type=v_request.entity_type
+         and pa.status='active'
+         and tm.player_id=old_player.id
+     );
+
+  update public.players old_player
+     set status='inactive'
+   where old_player.user_id=v_request.player_user_id
+     and exists (
+       select 1
+       from public.player_affiliations pa
+       where pa.player_user_id=v_request.player_user_id
+         and pa.entity_type=v_request.entity_type
+         and pa.status='active'
+         and pa.organization_id=old_player.organization_id
+     );
 
   update public.player_affiliations pa
     set status='ended', ended_at=now()
