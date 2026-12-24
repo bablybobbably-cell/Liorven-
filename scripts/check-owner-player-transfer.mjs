@@ -101,4 +101,14 @@ assert.match(app, /function FeaturedClubOfficialLinks\(\)/, "player official-clu
 assert.match(app, /profile\.account_type==="player"&&<FeaturedClubOfficialLinks\/>/, "official-club links must appear on player profile");
 assert.match(app, /<FeaturedClubOfficialLinks\/>/, "official-club links must be reusable in player profile views");
 
-console.log(`LIORVEN transfer and player club-link static checks passed (${functions.length} RPCs; SQL runtime tests still required).`);
+
+assert.match(app, /id: "historic_goals", label: "أجمل أهداف كرة القدم عبر التاريخ"/, "historic goals navigation item must exist");
+assert.match(app, /function HistoricGoalsCenter\(\)/, "historic goals center must exist");
+assert.match(app, /active === "historic_goals" \? <HistoricGoalsCenter \/>/, "historic goals route must render");
+for (const handle of ["@premierleague", "@LaLiga", "@seriea", "@bundesliga", "@Ligue1", "@UEFA", "@FIFA"]) {
+  assert.ok(app.includes(handle), `missing free official goals source: ${handle}`);
+}
+assert.match(app, /لا تستخدم اشتراكات أو خدمات مدفوعة/, "historic goals section must explicitly exclude paid services");
+assert.match(app, /youtube\.com\/results\?search_query=/, "historic goals search must use free YouTube search links");
+
+console.log(`LIORVEN transfer, player club-link, and historic-goals static checks passed (${functions.length} RPCs; SQL runtime tests still required).`);
