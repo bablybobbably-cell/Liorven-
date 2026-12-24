@@ -534,7 +534,21 @@ function DashboardApp({ workspace = null }) {
           <small>تُحفظ هذه البيانات في جدول منفصل بسياسات وصول مستقلة. يراها اللاعب المرتبط بحسابه وإدارة المؤسسة المخولة فقط؛ ولا يحصل المدرب على صلاحية الاطلاع عليها. واجهة إدخالها الذاتية للاعب لم تُنفذ بعد.</small>
         </section>
         <div className="profile-note">البيانات الطبية والإصابات غير مشمولة في هذه المرحلة، وسيتم تصميمها لاحقًا بصلاحيات وموافقات منفصلة.</div>
-        <div className="modal-actions"><button className="btn secondary" onClick={() => setSelectedPlayer(null)}>إلغاء</button><button className="btn primary" onClick={savePlayerProfile} disabled={profileSaving}>{profileSaving ? "جارٍ الحفظ..." : "حفظ الملف"}</button></div>
+        <div className="modal-actions"><button className="btn secondary" onClick={() => setSelectedPlayer(null)}>إغلاق الملف</button><button className="btn primary" onClick={savePlayerProfile} disabled={profileSaving}>{profileSaving ? "جارٍ الحفظ..." : "حفظ البيانات الرياضية"}</button></div>
+        <div className="player-admin-profile-divider"><span>ملف اللاعب المتكامل</span><small>الأقسام التالية جزء من ملف اللاعب، وليست من قائمة السجلات الإدارية.</small></div>
+        <PlayerProfileExperience
+          user={auth.user}
+          profile={{
+            id:selectedPlayer.id,
+            display_name:selectedPlayer.name,
+            primary_position:profileDraft.primary_position || selectedPlayer.primary_position,
+            nationality:profileDraft.nationality || selectedPlayer.nationality,
+            club_name:selectedPlayer.club_name,
+            team_name:selectedPlayer.team,
+            jersey_number:profileDraft.jersey_number || selectedPlayer.jersey_number
+          }}
+          onOpenCommunication={()=>{setSelectedPlayer(null);setActive("social");}}
+        />
       </div>
     </div>}
     {modal && <div className="modal-backdrop" onMouseDown={e => e.target === e.currentTarget && setModal(null)}>
