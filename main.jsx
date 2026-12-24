@@ -2,7 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import { createClient } from "@supabase/supabase-js";
 import { createRoot } from "react-dom/client";
 import {
-  Activity, Bell, Building2, CalendarDays, LockKeyhole, ChevronLeft, CircleHelp, Camera, MapPin, Star, CalendarCheck, Banknote, Stethoscope, Store, Brain, HeartHandshake, Newspaper,
+  Activity, Bell, Building2, CalendarDays, LockKeyhole, ChevronLeft, CircleHelp, Camera, MapPin, Star, CalendarCheck, Banknote, Stethoscope, Store, Brain, HeartHandshake, Newspaper, ArrowLeftRight,
   ClipboardList, LayoutDashboard, Menu, Search, Settings, ShieldCheck,
   Trophy, UserRound, Users, Wallet, X, Plus, Download, Trash2, Gift, Megaphone, CheckCircle2, Facebook, MessageCircle, Share2, Copy, Check, RefreshCw, ShieldCheck as ShieldIcon, Clock3, AlertCircle, Images, Upload, FileText, Video, Mail, MessageSquare, Send, Mic, Square, Play, Inbox, UsersRound, Receipt
 } from "lucide-react";
@@ -22,6 +22,7 @@ const hiddenNonCoreNavIds = new Set(["finance", "payroll", "staff_attendance", "
 const navItems = [
   { id: "dashboard", label: "لوحة التحكم", icon: LayoutDashboard },
   { id: "platform_admin", label: "إدارة LIORVEN المركزية", icon: ShieldCheck, ownerOnly: true },
+  { id: "player_transfer_requests", label: "طلبات نقل ملف اللاعب", icon: ArrowLeftRight },
   { id: "pages_network", label: "صفحات الأندية والأخبار", icon: Newspaper },
   { id: "ads", label: "الإعلانات والرعاية", icon: Megaphone, ownerOnly: true },
   { id: "commercial_network", label: "شبكة الفيتنس والمحلات", icon: Store },
@@ -424,7 +425,7 @@ function DashboardApp({ workspace = null }) {
         <UniversalMediaUpload user={auth?.user} />
         <PlatformAdBanner surface="main" />
         {cloudNotice && <div className={`notice ${cloudNotice.startsWith("تعذر") ? "cloud-error" : "cloud-ok"}`} role="status"><div className="notice-icon"><ShieldCheck size={18}/></div><div><b>{organizationId ? "حالة قاعدة البيانات" : "وضع التخزين المحلي"}</b><p>{cloudNotice}</p></div></div>}
-        {cloudLoading ? <div className="panel coming-soon"><h2>جارٍ تحميل بيانات المؤسسة...</h2><p>لن نعرض بيانات تجريبية بدلًا من بيانات حسابك أثناء المزامنة.</p></div> : active === "platform_admin" && workspace?.role === "platform_owner" ? <PlatformAdminDashboard /> : active === "pages_network" ? <ClubNewsPagesCenter user={auth?.user} isOwner={workspace?.role === "platform_owner"}/> : active === "ads" && workspace?.role === "platform_owner" ? <AdvertisingCenter /> : active === "commercial_network" ? <CommercialNetwork isOwner={workspace?.role === "platform_owner"} /> : active === "doctors" ? <DoctorsNetwork isOwner={workspace?.role === "platform_owner"} /> : active === "physiotherapy" ? (workspace?.role === "platform_owner" ? <PhysiotherapyNetwork /> : <PhysiotherapyPublicNetwork />) : active === "behavioral_support" ? <SupportPublicNetwork networkType="behavioral" user={auth?.user} /> : active === "mental_health" ? <SupportPublicNetwork networkType="mental_health" user={auth?.user} /> : active === "support_network_admin" && workspace?.role === "platform_owner" ? <SupportNetworkAdmin /> : active === "support_promotion" ? <SupportPromotionCenter user={auth?.user} isOwner={workspace?.role === "platform_owner"}/> : active === "security" ? <AccountSecurityCenter user={auth?.user}/> : active === "social" ? <SocialCommunicationCenter user={auth?.user} isPlatformOwner={workspace?.role === "platform_owner"}/> : active === "notifications" ? <NotificationsCenter organizationId={organizationId} user={auth?.user} /> : active === "finance" ? <FinanceCenter organizationId={organizationId} role={workspace?.role} players={data.players} /> : active === "payroll" ? <PayrollCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "staff_attendance" ? <StaffAttendanceCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "staff_reviews" ? <StaffPerformanceReviews organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "branch_reports" ? <BranchDepartmentReports organizationId={organizationId} role={workspace?.role} /> : active === "staff_contracts" ? <StaffContractsCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "staff_profiles" ? <StaffProfessionalProfiles organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "recruitment" ? <RecruitmentCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "org_structure" ? <OrganizationStructureCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "branch_scopes" ? <BranchManagerScopesCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "access_control" ? <AccessGovernanceCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "academy_members" ? <AcademyMembersCenter organizationId={organizationId} role={workspace?.role} /> : active === "dashboard" ? <Dashboard counts={counts} data={data} onNavigate={setActive} onBackup={exportBackup} cloudConnected={Boolean(organizationId)}/> :
+        {cloudLoading ? <div className="panel coming-soon"><h2>جارٍ تحميل بيانات المؤسسة...</h2><p>لن نعرض بيانات تجريبية بدلًا من بيانات حسابك أثناء المزامنة.</p></div> : active === "platform_admin" && workspace?.role === "platform_owner" ? <PlatformAdminDashboard /> : active === "player_transfer_requests" ? <MyPlayerTransferRequests /> : active === "pages_network" ? <ClubNewsPagesCenter user={auth?.user} isOwner={workspace?.role === "platform_owner"}/> : active === "ads" && workspace?.role === "platform_owner" ? <AdvertisingCenter /> : active === "commercial_network" ? <CommercialNetwork isOwner={workspace?.role === "platform_owner"} /> : active === "doctors" ? <DoctorsNetwork isOwner={workspace?.role === "platform_owner"} /> : active === "physiotherapy" ? (workspace?.role === "platform_owner" ? <PhysiotherapyNetwork /> : <PhysiotherapyPublicNetwork />) : active === "behavioral_support" ? <SupportPublicNetwork networkType="behavioral" user={auth?.user} /> : active === "mental_health" ? <SupportPublicNetwork networkType="mental_health" user={auth?.user} /> : active === "support_network_admin" && workspace?.role === "platform_owner" ? <SupportNetworkAdmin /> : active === "support_promotion" ? <SupportPromotionCenter user={auth?.user} isOwner={workspace?.role === "platform_owner"}/> : active === "security" ? <AccountSecurityCenter user={auth?.user}/> : active === "social" ? <SocialCommunicationCenter user={auth?.user} isPlatformOwner={workspace?.role === "platform_owner"}/> : active === "notifications" ? <NotificationsCenter organizationId={organizationId} user={auth?.user} /> : active === "finance" ? <FinanceCenter organizationId={organizationId} role={workspace?.role} players={data.players} /> : active === "payroll" ? <PayrollCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "staff_attendance" ? <StaffAttendanceCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "staff_reviews" ? <StaffPerformanceReviews organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "branch_reports" ? <BranchDepartmentReports organizationId={organizationId} role={workspace?.role} /> : active === "staff_contracts" ? <StaffContractsCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "staff_profiles" ? <StaffProfessionalProfiles organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "recruitment" ? <RecruitmentCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "org_structure" ? <OrganizationStructureCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "branch_scopes" ? <BranchManagerScopesCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "access_control" ? <AccessGovernanceCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "academy_members" ? <AcademyMembersCenter organizationId={organizationId} role={workspace?.role} /> : active === "dashboard" ? <Dashboard counts={counts} data={data} onNavigate={setActive} onBackup={exportBackup} cloudConnected={Boolean(organizationId)}/> :
           active === "attendance" ? <PlayerAttendanceCenter organizationId={organizationId} /> :
           active === "matches" ? <MatchesTournamentsCenter organizationId={organizationId} /> :
           active === "player_media" ? <PlayerMediaLibrary players={data.players} organizationId={organizationId} /> :
@@ -1637,6 +1638,153 @@ function PhysiotherapyNetwork() {
   </div>;
 }
 
+
+function OwnerPlayerTransferCenter() {
+  const [email,setEmail]=useState("");
+  const [player,setPlayer]=useState(null);
+  const [entityType,setEntityType]=useState("club");
+  const [destinations,setDestinations]=useState([]);
+  const [destinationId,setDestinationId]=useState("");
+  const [requests,setRequests]=useState([]);
+  const [loading,setLoading]=useState(false);
+  const [busy,setBusy]=useState(false);
+  const [notice,setNotice]=useState("");
+
+  async function loadDestinations(type=entityType) {
+    if(!supabase)return;
+    const {data,error}=await supabase.rpc("owner_list_transfer_destinations",{p_entity_type:type});
+    if(error){setDestinations([]);setDestinationId("");setNotice("تعذر تحميل الجهات النشطة: "+error.message);return;}
+    const rows=data||[];
+    setDestinations(rows);
+    setDestinationId(current=>rows.some(x=>x.entity_id===current)?current:(rows[0]?.entity_id||""));
+  }
+  async function loadRequests() {
+    if(!supabase)return;
+    const {data,error}=await supabase.rpc("owner_list_player_transfer_requests");
+    if(error){setNotice("تعذر تحميل طلبات النقل: "+error.message);return;}
+    setRequests(data||[]);
+  }
+  useEffect(()=>{loadDestinations("club");loadRequests();},[]);
+  useEffect(()=>{loadDestinations(entityType);},[entityType]);
+
+  async function searchPlayer(e) {
+    e?.preventDefault();
+    if(!supabase||busy)return;
+    if(!email.trim()||!email.includes("@")){setNotice("اكتب البريد الإلكتروني الكامل لحساب اللاعب.");return;}
+    setBusy(true);setNotice("");setPlayer(null);
+    const {data,error}=await supabase.rpc("owner_search_transfer_player",{p_email:email.trim().toLowerCase()});
+    setBusy(false);
+    if(error){setNotice("تعذر البحث عن الحساب: "+error.message);return;}
+    const row=(data||[])[0];
+    if(!row){setNotice("لم نعثر على حساب لاعب بهذا البريد. البحث هنا بالبريد المطابق تمامًا، وليس بالاسم.");return;}
+    setPlayer(row);
+    setNotice(row.registration_status==="approved"&&row.verified_at?"تم العثور على ملف اللاعب المعتمد.":"الحساب موجود، لكن لا يمكن طلب نقله قبل اعتماد ملف اللاعب والتحقق منه.");
+  }
+  async function createRequest() {
+    if(!player||!destinationId||busy)return;
+    const destination=destinations.find(x=>x.entity_id===destinationId);
+    if(!destination)return;
+    const ok=window.confirm("إنشاء طلب نقل للاعب: "+player.display_name+"\nالجهة: "+destination.entity_name+"\nسيُرسل الطلب لموافقة اللاعب أو ولي الأمر المؤهل، ولن يتم النقل الآن.");
+    if(!ok)return;
+    setBusy(true);setNotice("");
+    const {data,error}=await supabase.rpc("owner_create_player_transfer_request",{
+      p_player_user_id:player.player_user_id,p_entity_type:entityType,p_destination_id:destinationId
+    });
+    setBusy(false);
+    if(error){setNotice("لم يتم إنشاء الطلب: "+error.message);return;}
+    setNotice("تم إنشاء طلب النقل وإرساله إلى حساب اللاعب أو ولي الأمر للموافقة. لم يتغير أي ارتباط بعد.");
+    await loadRequests();
+  }
+  async function executeTransfer(row) {
+    const ok=window.confirm("تأكيد التنفيذ النهائي؟\nاللاعب: "+row.player_name+"\nالجهة: "+row.destination_name+"\nلن يتم التنفيذ إلا بعد الموافقة المسجلة.");
+    if(!ok)return;
+    setBusy(true);setNotice("");
+    const {data,error}=await supabase.rpc("owner_execute_player_transfer",{p_request_id:row.request_id});
+    setBusy(false);
+    if(error){setNotice("تعذر تنفيذ النقل: "+error.message);return;}
+    const result=Array.isArray(data)?data[0]:data;
+    setNotice(result?.result_status==="already_linked"?"اللاعب مرتبط بالفعل بهذه الجهة؛ لم يُنشأ ارتباط مكرر.":"تم نقل ارتباط اللاعب بنجاح مع الاحتفاظ بسجله السابق.");
+    await loadRequests();
+  }
+  const statusLabels={pending_consent:"بانتظار موافقة اللاعب/ولي الأمر",consented:"تمت الموافقة — جاهز للتنفيذ",declined:"تم رفض الطلب",expired:"انتهت صلاحية الطلب",completed:"اكتمل النقل"};
+  const eligible=player?.registration_status==="approved"&&Boolean(player?.verified_at)&&Boolean(player?.date_of_birth);
+  return <section className="panel platform-section">
+    <div className="platform-section-head"><div><h2>نقل وربط ملف لاعب مسجل</h2><p>يُستخدم الحساب نفسه دون إنشاء حساب جديد أو دمج ملفات اعتمادًا على تشابه الأسماء.</p></div><ArrowLeftRight/></div>
+    <div className="notice"><ShieldCheck size={18}/><div><b>إجراء خاص بمالك LIORVEN</b><p>البحث بالبريد المطابق تمامًا. لا تعرض هذه الشاشة مستندات الهوية أو مسارات تخزينها. لا يبدأ النقل إلا بعد موافقة موثقة.</p></div></div>
+    {notice&&<div className="notice" role="status"><p>{notice}</p></div>}
+    <form className="physio-form" onSubmit={searchPlayer}>
+      <div className="physio-grid">
+        <label className="full">البريد الإلكتروني لحساب اللاعب المسجل
+          <input type="email" required maxLength="254" value={email} onChange={e=>setEmail(e.target.value)} placeholder="player@example.com"/>
+        </label>
+      </div>
+      <button className="btn secondary" type="submit" disabled={busy}>{busy?"جارٍ البحث...":"البحث عن الحساب المطابق"}</button>
+    </form>
+    {player&&<div className="platform-org" style={{marginTop:14}}>
+      <div className="platform-org-main"><b>{player.display_name}</b><small>{player.email} · تاريخ الميلاد: {player.date_of_birth||"غير مسجل"}</small><small>حالة التسجيل: {player.registration_status==="approved"?"معتمد":player.registration_status||"غير محدد"} · التحقق: {player.verified_at?"مكتمل":"غير مكتمل"}</small></div>
+      <span className={eligible?"platform-org-status active":"platform-org-status suspended"}>{eligible?"مؤهل لطلب النقل":"غير مؤهل حاليًا"}</span>
+    </div>}
+    {player&&<div className="physio-grid" style={{marginTop:14}}>
+      <label>نوع الجهة
+        <select value={entityType} onChange={e=>setEntityType(e.target.value)}><option value="club">الانتقال إلى نادٍ</option><option value="academy">الانتقال إلى أكاديمية</option></select>
+      </label>
+      <label>الجهة النشطة
+        <select value={destinationId} onChange={e=>setDestinationId(e.target.value)} disabled={!destinations.length}>
+          <option value="">اختر الجهة</option>{destinations.map(x=><option key={x.entity_id} value={x.entity_id}>{x.entity_name}{x.city?" — "+x.city:""}</option>)}
+        </select>
+      </label>
+      <div className="full"><button className="btn primary" type="button" disabled={!eligible||!destinationId||busy} onClick={createRequest}>إرسال طلب الموافقة</button></div>
+    </div>}
+    <div className="platform-section-head" style={{marginTop:22}}><div><h3>طلبات النقل وسجلها</h3><p>لا يظهر زر التنفيذ إلا للطلبات التي تمت الموافقة عليها.</p></div><button className="btn secondary small" onClick={loadRequests} disabled={busy}>تحديث</button></div>
+    <div className="platform-org-list">
+      {requests.map(row=><article className="platform-org" key={row.request_id}>
+        <div className="platform-org-main"><b>{row.player_name}</b><small>{row.entity_type==="club"?"نادي":"أكاديمية"}: {row.destination_name}</small><small>{new Date(row.created_at).toLocaleString("ar-EG")} · {statusLabels[row.status]||row.status}</small>{row.consent_role&&<small>الموافقة: {row.consent_role==="player"?"اللاعب":"ولي أمر مفوض"}</small>}</div>
+        <div className="platform-org-actions">{row.status==="consented"?<button className="btn primary small" disabled={busy} onClick={()=>executeTransfer(row)}>تنفيذ النقل</button>:<span className="platform-org-status">{statusLabels[row.status]||row.status}</span>}</div>
+      </article>)}
+      {!requests.length&&<p className="platform-empty">لا توجد طلبات نقل مسجلة.</p>}
+    </div>
+  </section>;
+}
+
+function MyPlayerTransferRequests() {
+  const [requests,setRequests]=useState([]);
+  const [loading,setLoading]=useState(false);
+  const [busyId,setBusyId]=useState("");
+  const [notice,setNotice]=useState("");
+  async function refresh() {
+    if(!supabase){setNotice("يلزم الاتصال بقاعدة LIORVEN لعرض طلبات النقل.");return;}
+    setLoading(true);
+    const {data,error}=await supabase.rpc("get_my_player_transfer_requests");
+    setLoading(false);
+    if(error){setNotice("تعذر تحميل طلبات النقل: "+error.message);return;}
+    setRequests(data||[]);
+  }
+  useEffect(()=>{refresh();},[]);
+  async function respond(row,approve) {
+    const action=approve?"الموافقة على نقل ملفك إلى":"رفض طلب نقل ملفك إلى";
+    if(!window.confirm(action+"\n"+row.destination_name+"؟"))return;
+    setBusyId(row.request_id);setNotice("");
+    const {data,error}=await supabase.rpc("respond_to_player_transfer_request",{p_request_id:row.request_id,p_approve:approve});
+    setBusyId("");
+    if(error){setNotice("تعذر تسجيل ردك: "+error.message);return;}
+    setNotice(data==="consented"?"تم تسجيل موافقتك. سيُكمل مالك LIORVEN النقل بعد المراجعة.":data==="declined"?"تم تسجيل رفض الطلب.":"انتهت صلاحية الطلب.");
+    await refresh();
+  }
+  const labels={pending_consent:"بانتظار الرد",consented:"تمت الموافقة — بانتظار تنفيذ المالك",declined:"مرفوض",expired:"منتهي الصلاحية",completed:"اكتمل النقل"};
+  return <div className="platform-admin-page">
+    <div className="page-heading"><div><div className="eyebrow">PLAYER AFFILIATION</div><h1>طلبات نقل ملف اللاعب</h1><p>راجع الجهة المطلوبة قبل الموافقة. لن يتغير ارتباطك حتى ينفذ مالك LIORVEN الطلب.</p></div><button className="btn secondary" onClick={refresh} disabled={loading}><RefreshCw size={16}/>{loading?"جارٍ التحديث...":"تحديث"}</button></div>
+    {notice&&<div className="notice" role="status"><p>{notice}</p></div>}
+    {loading?<section className="panel"><p>جارٍ تحميل الطلبات...</p></section>:requests.length===0?<section className="panel empty-state">لا توجد طلبات نقل تخص حسابك أو حساب لاعب أنت ولي أمره.</section>:<section className="panel platform-org-list">
+      {requests.map(row=><article className="platform-org" key={row.request_id}>
+        <div className="platform-org-main"><b>{row.player_name}</b><small>{row.entity_type==="club"?"الانتقال إلى النادي":"الانتقال إلى الأكاديمية"}: {row.destination_name}</small><small>تاريخ الطلب: {new Date(row.created_at).toLocaleString("ar-EG")} · تنتهي صلاحيته: {new Date(row.expires_at).toLocaleDateString("ar-EG")}</small><span className="platform-org-status">{labels[row.status]||row.status}</span></div>
+        {row.status==="pending_consent"&&row.can_respond&&<div className="platform-org-actions"><button className="btn primary small" disabled={busyId===row.request_id} onClick={()=>respond(row,true)}>موافقة</button><button className="btn secondary small" disabled={busyId===row.request_id} onClick={()=>respond(row,false)}>رفض</button></div>}
+        {row.status==="pending_consent"&&!row.can_respond&&<small className="security-muted">يتطلب هذا الطلب موافقة ولي الأمر المسجل والمؤهل.</small>}
+      </article>)}
+    </section>}
+    <div className="notice"><ShieldCheck size={18}/><div><b>حماية ملف اللاعب</b><p>الموافقة مرتبطة بالجهة الظاهرة في هذا الطلب فقط. لا يتم إنشاء حساب جديد، ولا يُحذف تاريخك أو إحصائياتك أو ارتباطاتك السابقة.</p></div></div>
+  </div>;
+}
+
 function PlatformAdminDashboard() {
   const [stats, setStats] = useState(null);
   const [management, setManagement] = useState(null);
@@ -1703,6 +1851,7 @@ function PlatformAdminDashboard() {
     <section className="panel platform-section"><div className="platform-section-head"><div><h2>المؤسسات المسجلة</h2><p>آخر 100 مؤسسة. يمكن تعليق المؤسسة أو إعادة تفعيلها بسبب موثق.</p></div><select value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">كل المؤسسات</option><option value="active">النشطة</option><option value="suspended">المعلقة</option><option value="global_platform">المنصة الرياضية العالمية</option><option value="academy">الأكاديميات</option><option value="club">الأندية</option></select></div>
       <div className="platform-org-list">{organizations.map(org=><article className="platform-org" key={org.id}><div className="platform-org-main"><b>{org.name}</b><small>{org.organization_type === "global_platform" ? "منصة رياضية عالمية" : org.organization_type === "club" ? "نادي" : "أكاديمية"} · {new Date(org.created_at).toLocaleDateString("ar-EG")} · {Number(org.manager_count||0).toLocaleString("ar-EG")} مدير</small><span className={`platform-org-status ${org.status}`}>{org.status === "suspended" ? "معلقة" : org.status === "active" ? "نشطة" : org.status}</span>{(org.managers||[]).length>0 && <div className="platform-manager-list">{org.managers.map(m=><small key={m.user_id}>مدير: {m.display_name} · {m.status === "active" ? "نشط" : m.status}</small>)}</div>}</div><div className="platform-org-actions">{org.status === "suspended" ? <button className="btn secondary" disabled={loading} onClick={()=>changeOrganizationStatus(org,"active")}>إعادة التفعيل</button> : <button className="btn danger" disabled={loading} onClick={()=>changeOrganizationStatus(org,"suspended")}>تعليق المؤسسة</button>}</div></article>)}{!organizations.length && <p className="platform-empty">لا توجد مؤسسات مطابقة للفلتر.</p>}</div>
     </section>
+    <OwnerPlayerTransferCenter />
     <section className="panel platform-section"><div className="platform-section-head"><div><h2>آخر عمليات الإدارة</h2><p>سجل تدقيق لقرارات تغيير حالة المؤسسات، وتظهر نسختها في سجل أحداث الأمان.</p></div></div><div className="platform-org-list">{(management?.audit_events||[]).map((event,i)=><article className="platform-audit" key={`${event.organization_id}-${event.created_at}-${i}`}><b>{event.new_status === "suspended" ? "تعليق مؤسسة" : "إعادة تفعيل مؤسسة"}</b><small>{event.reason}</small><small>{new Date(event.created_at).toLocaleString("ar-EG")}</small></article>)}{!(management?.audit_events||[]).length && <p className="platform-empty">لا توجد عمليات إدارية مسجلة حتى الآن.</p>}</div></section>
     <section className="panel platform-section platform-security-section"><div className="platform-section-head"><div><h2>مركز أمان المنصة</h2><p>مؤشرات مؤكدة من سجل عمليات الإدارة، وليست فحص اختراق شاملًا.</p></div><span className="platform-security-chip">سجل تدقيق محمي</span></div>
       <div className="platform-security-grid"><div><small>عمليات إدارية مسجلة خلال 30 يومًا</small><b>{security?.events_30d == null ? "—" : Number(security.events_30d).toLocaleString("ar-EG")}</b></div><div><small>آخر عملية إدارية</small><b>{security?.last_event_at ? new Date(security.last_event_at).toLocaleString("ar-EG") : "لا توجد"}</b></div><div><small>حماية سجل التدقيق</small><b>{security?.audit_table_protected ? "تعديل/حذف مباشر محظور" : "تحتاج Migration 017"}</b></div></div>
