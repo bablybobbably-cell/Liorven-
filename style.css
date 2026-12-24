@@ -311,3 +311,24 @@
 .passport-disclaimer{position:relative;margin:9px 0 0;color:#aebed0;font-size:10px}
 @media(max-width:560px){.passport-card{padding:16px 14px 12px}.passport-card-body{grid-template-columns:55px minmax(0,1fr) 70px;gap:9px;padding:17px 0}.passport-emblem svg{width:24px}.passport-emblem b{font-size:9px}.passport-qr-pattern{width:58px;height:58px;gap:3px;padding:5px}.passport-player h2{font-size:19px}.passport-player p{font-size:11px}.passport-facts{font-size:10px;gap:6px 10px}.passport-card-foot{font-size:9px}}
 @media print{body *{visibility:hidden!important}.profile-modal,.profile-modal *{visibility:visible!important}.profile-modal{position:absolute!important;inset:0!important;width:100%!important;max-width:none!important;max-height:none!important;overflow:visible!important;box-shadow:none!important;background:#fff!important}.modal-backdrop{position:absolute!important;background:#fff!important;overflow:visible!important}.passport-card{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+
+
+.training-schedule-page{display:grid;gap:18px}
+.training-form{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}
+.training-form>div,.training-filters>div{display:flex;flex-direction:column;gap:6px}
+.training-form label,.training-filters label{font-size:12px;color:var(--muted,#8794a7)}
+.training-form input,.training-form select,.training-filters select{width:100%;min-height:42px;padding:9px 11px;border:1px solid var(--line,#26384d);border-radius:9px;background:var(--surface-2,#0d1b2c);color:inherit}
+.training-form>.btn{align-self:end;min-height:42px;justify-content:center}
+.training-filters{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+.training-filters>div{min-width:180px}
+.training-week-grid{display:grid;grid-template-columns:repeat(7,minmax(145px,1fr));gap:10px;overflow-x:auto;padding-bottom:6px}
+.training-day{min-height:130px;padding:10px;border:1px solid var(--line,#26384d);border-radius:12px;background:rgba(9,25,43,.38)}
+.training-day h3{margin:0 0 10px;color:#d6b76f;font-size:13px}
+.training-session{display:flex;flex-direction:column;gap:6px;margin-bottom:9px;padding:10px;border:1px solid rgba(198,164,91,.3);border-radius:10px;background:rgba(18,43,67,.75);font-size:12px}
+.training-session-time{color:#e2c47e;font-size:11px}
+.training-session b{color:#f5f7fa}
+.training-session small{color:#b8c6d5}
+.training-session .delete-btn{align-self:flex-start;display:flex;align-items:center;gap:5px}
+.passport-print{border:1px solid rgba(226,195,125,.55);border-radius:8px;background:rgba(4,17,31,.5);color:#f1d58f;padding:7px 10px;font-size:11px;cursor:pointer}
+@media(max-width:900px){.training-form{grid-template-columns:repeat(2,minmax(0,1fr))}.training-week-grid{grid-template-columns:repeat(7,minmax(160px,1fr))}}
+@media(max-width:520px){.training-form{grid-template-columns:1fr}.training-form>.btn{width:100%}.training-filters>div{flex:1;min-width:140px}}
