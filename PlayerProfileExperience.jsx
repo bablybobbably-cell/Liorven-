@@ -79,7 +79,7 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
     if(file.size>100*1024*1024){setMediaNotice("الحد الأقصى لحجم الملف 100 ميجابايت.");return;}
     setMediaBusy(true);setMediaNotice("");
     const bucket="liorven-player-media";
-    const safeName=file.name.normalize("NFKC").replace(/[^\\p{L}\\p{N}._-]+/gu,"_").slice(-90)||"file";
+    const safeName=file.name.normalize("NFKC").replace(/[^\p{L}\p{N}._-]+/gu,"_").slice(-90)||"file";
     const path=`${organizationId}/${mediaPlayerId}/${crypto.randomUUID()}-${safeName}`;
     const {error:uploadError}=await supabaseClient.storage.from(bucket).upload(path,file,{contentType:file.type,upsert:false});
     if(uploadError){setMediaNotice("تعذر رفع الملف: "+uploadError.message);setMediaBusy(false);return;}
