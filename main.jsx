@@ -1725,10 +1725,14 @@ function OwnerPlayerTransferCenter() {
       <span className={eligible?"platform-org-status active":"platform-org-status suspended"}>{eligible?"مؤهل لطلب النقل":"غير مؤهل حاليًا"}</span>
     </div>}
     {player&&<div className="physio-grid" style={{marginTop:14}}>
-      <label>نوع الجهة
-        <select value={entityType} onChange={e=>setEntityType(e.target.value)}><option value="club">الانتقال إلى نادٍ</option><option value="academy">الانتقال إلى أكاديمية</option></select>
-      </label>
-      <label>الجهة النشطة
+      <div className="full">
+        <span className="field-label">اختر نوع الانتقال</span>
+        <div className="platform-org-actions">
+          <button className={entityType==="club"?"btn primary":"btn secondary"} type="button" onClick={()=>setEntityType("club")}>الانتقال إلى النادي</button>
+          <button className={entityType==="academy"?"btn primary":"btn secondary"} type="button" onClick={()=>setEntityType("academy")}>الانتقال إلى الأكاديمية</button>
+        </div>
+      </div>
+      <label className="full">الجهة النشطة
         <select value={destinationId} onChange={e=>setDestinationId(e.target.value)} disabled={!destinations.length}>
           <option value="">اختر الجهة</option>{destinations.map(x=><option key={x.entity_id} value={x.entity_id}>{x.entity_name}{x.city?" — "+x.city:""}</option>)}
         </select>
