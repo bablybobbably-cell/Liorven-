@@ -547,6 +547,10 @@ function DashboardApp({ workspace = null }) {
             team_name:selectedPlayer.team,
             jersey_number:profileDraft.jersey_number || selectedPlayer.jersey_number
           }}
+          playerHistory={playerHistory}
+          mediaPlayerId={selectedPlayer.id}
+          organizationId={organizationId}
+          supabaseClient={supabase}
           onOpenCommunication={()=>{setSelectedPlayer(null);setActive("social");}}
         />
       </div>
