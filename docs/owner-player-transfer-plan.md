@@ -19,7 +19,7 @@ Status: draft implementation on `feat/owner-player-transfer`. The UI, SQL migrat
 - [x] Direct adult-player consent and currently authorized guardian consent, including effective adult delegation.
 - [x] Owner-only transactional execution with rechecks for approval, consent, guardian authority, and destination activity.
 - [x] Preserve the same auth account and historical affiliations; end only the prior affiliation of the same type.
-- [x] Deactivate the old organization roster rows and close open team memberships while preserving their historical records; reactivate a reused destination roster row.
+- [x] Deactivate only prior-organization roster rows and close open team memberships while preserving history; keep a reused destination roster row active when moving between academies under the same organization.
 - [x] Audit request, consent, cancellation, and execution events.
 - [x] Cancel older live requests of the same affiliation type when a new destination is selected.
 - [x] Add owner and player/guardian UI.
