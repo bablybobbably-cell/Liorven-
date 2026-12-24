@@ -46,7 +46,7 @@ assert.match(sql, /alter table private\.player_transfer_requests enable row leve
 assert.match(sql, /revoke all on private\.player_transfer_requests from public, anon, authenticated/i);
 
 const request = functionBody("owner_create_player_transfer_request");
-assert.match(request, /registration_status is distinct from 'approved'/i);
+assert.match(request, /v_status is distinct from 'approved'/i);
 assert.match(request, /v_verified_at is null/i);
 assert.match(request, /v_dob > current_date/i);
 assert.match(request, /for update/i);
@@ -64,7 +64,7 @@ assert.match(mine, /then 'expired' else r\.status end as status/i);
 assert.match(mine, /r\.status = 'pending_consent' and r\.expires_at > now\(\)/i);
 
 const execute = functionBody("owner_execute_player_transfer");
-assert.match(execute, /registration_status is distinct from 'approved'/i);
+assert.match(execute, /v_registration_status is distinct from 'approved'/i);
 assert.match(execute, /guardian_consent_no_longer_valid/i);
 assert.match(execute, /player_consent_no_longer_valid/i);
 assert.match(execute, /for update/i);
