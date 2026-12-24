@@ -19,6 +19,7 @@ Status: draft implementation on `feat/owner-player-transfer`. The UI, SQL migrat
 - [x] Direct adult-player consent and currently authorized guardian consent, including effective adult delegation.
 - [x] Owner-only transactional execution with rechecks for approval, consent, guardian authority, and destination activity.
 - [x] Preserve the same auth account and historical affiliations; end only the prior affiliation of the same type.
+- [x] Deactivate the old organization roster rows and close open team memberships while preserving their historical records; reactivate a reused destination roster row.
 - [x] Audit request, consent, cancellation, and execution events.
 - [x] Cancel older live requests of the same affiliation type when a new destination is selected.
 - [x] Add owner and player/guardian UI.
@@ -34,7 +35,7 @@ This implementation is still a draft until the unchecked database and end-to-end
 1. Owner-only player lookup by exact account identifiers and verified registration state. Do not merge accounts or treat matching names as identity proof.
 2. A transfer-request/consent record. A platform owner may initiate a proposed transfer, but the transfer must not execute until the player consents; for a minor, require the currently authorized guardian consent path. At adulthood, require the player directly or an active explicit adult delegation where legally appropriate.
 3. Owner-only active destination list, separated into clubs and academies. Academy selection must validate academy and organization status and branch ownership.
-4. A single transactional execution RPC that rechecks owner permission, identity approval, consent, destination status, and current affiliations at execution time; locks the player's affiliation rows; ends only the prior affiliation of the same entity type; creates/reuses the destination `players` row for the same auth user; inserts the new `player_affiliations` row with `source='admin'` and `created_by=auth.uid()`; and writes one audit event containing old/new affiliation IDs and destination identifiers.
+4. A single transactional execution RPC that rechecks owner permission, identity approval, consent, destination status, and current affiliations at execution time; locks the player's affiliation rows; ends only the prior affiliation of the same entity type; marks old organization `players` rows inactive and closes their open `team_memberships`; creates/reuses and activates the destination `players` row for the same auth user; inserts the new `player_affiliations` row with `source='admin'` and `created_by=auth.uid()`; and writes one audit event containing old/new affiliation IDs and destination identifiers.
 5. A minimal owner dashboard section with search, club/academy choice, destination selection, a confirmation showing player and destination names, and a result/history view. Never expose verification document storage paths or raw identity documents in the dashboard.
 6. Automated tests and a production deployment only after review.
 
@@ -66,7 +67,7 @@ This implementation is still a draft until the unchecked database and end-to-end
 - Expired/revoked guardian link cannot approve.
 - Concurrent duplicate requests/executions do not create duplicate active affiliations.
 - Club transfer ends only prior club affiliation; academy transfer ends only prior academy affiliation.
-- Destination player row is created/reused for the same `auth.users.id`; no new auth account is created.
+- Destination player row is created/reused and active for the same `auth.users.id`; old organization roster rows become inactive and open team memberships receive `left_on`; no new auth account is created.
 - Full audit event is written atomically with the transfer.
 - Failure at any step rolls back both affiliation changes and audit event.
 - Existing self-registration and self-join regression tests pass.
