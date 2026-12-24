@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 import "./style.css";
 
-const APP_VERSION = "1.10.8";
+const APP_VERSION = "1.10.10";
 
 const AuthContext = createContext(null);
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || "";
@@ -183,13 +183,14 @@ function AcademyMembersCenter({ organizationId, role }) {
 }
 
 
-function WeeklyTrainingSchedule({ teams = [] }) {
+function WeeklyTrainingSchedule({ teams = [], userId = "" }) {
   const days = [{id:"saturday",label:"السبت"},{id:"sunday",label:"الأحد"},{id:"monday",label:"الاثنين"},{id:"tuesday",label:"الثلاثاء"},{id:"wednesday",label:"الأربعاء"},{id:"thursday",label:"الخميس"},{id:"friday",label:"الجمعة"}];
-  const [sessions,setSessions] = useState(() => { try { return JSON.parse(localStorage.getItem("liorven-weekly-training") || "[]"); } catch { return []; } });
+  const storageKey = userId ? `liorven-weekly-training:${userId}` : "liorven-weekly-training:demo";
+  const [sessions,setSessions] = useState(() => { try { return JSON.parse(localStorage.getItem(storageKey) || "[]"); } catch { return []; } });
   const [dayFilter,setDayFilter] = useState("all"), [teamFilter,setTeamFilter] = useState("all");
   const [form,setForm] = useState({title:"",day:"saturday",time:"17:00",duration:"90",team:"",coach:"",location:"",kind:"تدريب"});
   const [notice,setNotice] = useState("");
-  useEffect(()=>{ localStorage.setItem("liorven-weekly-training",JSON.stringify(sessions)); },[sessions]);
+  useEffect(()=>{ try { localStorage.setItem(storageKey,JSON.stringify(sessions)); } catch { setNotice("تعذر حفظ الجدول محليًا على هذا الجهاز."); } },[sessions,storageKey]);
   function addSession(e) {
     e.preventDefault();
     if (!form.title.trim()) { setNotice("اكتب اسم الحصة أولًا."); return; }
@@ -200,7 +201,7 @@ function WeeklyTrainingSchedule({ teams = [] }) {
   }
   const visible = sessions.filter(s=>(dayFilter==="all"||s.day===dayFilter)&&(teamFilter==="all"||s.team===teamFilter)).sort((a,b)=>a.time.localeCompare(b.time));
   return <div className="training-schedule-page">
-    <div className="page-heading"><div><div className="eyebrow">WEEKLY TRAINING PLANNER</div><h1>جدول التدريبات والحصص</h1><p>تنظيم مواعيد التدريب الأسبوعية والفرق والمدربين ومكان الحصة.</p></div><span className="connection-pill pending">حفظ تجريبي على هذا الجهاز</span></div>
+    <div className="page-heading"><div><div className="eyebrow">WEEKLY TRAINING PLANNER</div><h1>جدول التدريبات والحصص</h1><p>تنظيم مواعيد التدريب الأسبوعية والفرق والمدربين ومكان الحصة.</p></div><span className="connection-pill pending">{userId ? "حفظ محلي مرتبط بالحساب على هذا الجهاز" : "حفظ تجريبي على هذا الجهاز"}</span></div>
     <section className="panel training-add-panel"><div className="panel-head"><div><h2>إضافة حصة جديدة</h2><p>يمكنك إضافة أكثر من حصة في اليوم نفسه.</p></div><CalendarDays color="#c7a45b"/></div>
       <form className="training-form" onSubmit={addSession}>
         <div><label>اسم الحصة *</label><input value={form.title} onChange={e=>setForm({...form,title:e.target.value})} placeholder="مثال: تدريب مهارات فردية" required/></div>
@@ -466,7 +467,7 @@ function DashboardApp({ workspace = null }) {
         <PlatformAdBanner surface="main" />
         {cloudNotice && <div className={`notice ${cloudNotice.startsWith("تعذر") ? "cloud-error" : "cloud-ok"}`} role="status"><div className="notice-icon"><ShieldCheck size={18}/></div><div><b>{organizationId ? "حالة قاعدة البيانات" : "وضع التخزين المحلي"}</b><p>{cloudNotice}</p></div></div>}
         {cloudLoading ? <div className="panel coming-soon"><h2>جارٍ تحميل بيانات المؤسسة...</h2><p>لن نعرض بيانات تجريبية بدلًا من بيانات حسابك أثناء المزامنة.</p></div> : active === "platform_admin" && workspace?.role === "platform_owner" ? <PlatformAdminDashboard /> : active === "club_affiliation_links" && workspace?.role === "platform_owner" ? <ClubAffiliationLinkCenter /> : active === "pages_network" ? <ClubNewsPagesCenter user={auth?.user} isOwner={workspace?.role === "platform_owner"}/> : active === "ads" && workspace?.role === "platform_owner" ? <AdvertisingCenter /> : active === "commercial_network" ? <CommercialNetwork isOwner={workspace?.role === "platform_owner"} /> : active === "doctors" ? <DoctorsNetwork isOwner={workspace?.role === "platform_owner"} /> : active === "physiotherapy" ? (workspace?.role === "platform_owner" ? <PhysiotherapyNetwork /> : <PhysiotherapyPublicNetwork />) : active === "behavioral_support" ? <SupportPublicNetwork networkType="behavioral" user={auth?.user} /> : active === "mental_health" ? <SupportPublicNetwork networkType="mental_health" user={auth?.user} /> : active === "support_network_admin" && workspace?.role === "platform_owner" ? <SupportNetworkAdmin /> : active === "support_promotion" ? <SupportPromotionCenter user={auth?.user} isOwner={workspace?.role === "platform_owner"}/> : active === "security" ? <AccountSecurityCenter user={auth?.user}/> : active === "social" ? <SocialCommunicationCenter user={auth?.user} isPlatformOwner={workspace?.role === "platform_owner"}/> : active === "notifications" ? <NotificationsCenter organizationId={organizationId} user={auth?.user} /> : active === "finance" ? <FinanceCenter organizationId={organizationId} role={workspace?.role} players={data.players} /> : active === "payroll" ? <PayrollCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "staff_attendance" ? <StaffAttendanceCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "staff_reviews" ? <StaffPerformanceReviews organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "branch_reports" ? <BranchDepartmentReports organizationId={organizationId} role={workspace?.role} /> : active === "staff_contracts" ? <StaffContractsCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "staff_profiles" ? <StaffProfessionalProfiles organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "recruitment" ? <RecruitmentCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "org_structure" ? <OrganizationStructureCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "branch_scopes" ? <BranchManagerScopesCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "access_control" ? <AccessGovernanceCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "academy_members" ? <AcademyMembersCenter organizationId={organizationId} role={workspace?.role} /> : active === "dashboard" ? <Dashboard counts={counts} data={data} onNavigate={setActive} onBackup={exportBackup} cloudConnected={Boolean(organizationId)}/> :
-          active === "training_schedule" ? <WeeklyTrainingSchedule teams={data.teams} /> :
+          active === "training_schedule" ? <WeeklyTrainingSchedule teams={data.teams} userId={auth?.user?.id || ""} /> :
           active === "attendance" ? <PlayerAttendanceCenter organizationId={organizationId} /> :
           active === "matches" ? <MatchesTournamentsCenter organizationId={organizationId} /> :
           active === "player_media" ? <PlayerMediaLibrary players={data.players} organizationId={organizationId} /> :
