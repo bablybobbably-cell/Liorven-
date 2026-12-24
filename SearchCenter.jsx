@@ -1,0 +1,59 @@
+import React, { useMemo, useState } from "react";
+import { Search, Users, Building2, ClipboardList, Filter, ShieldCheck } from "lucide-react";
+import "./search-center.css";
+
+function ageFromBirthDate(value) {
+  if (!value) return null;
+  const birth = new Date(value + "T00:00:00");
+  if (Number.isNaN(birth.getTime())) return null;
+  const today = new Date();
+  let age = today.getFullYear() - birth.getFullYear();
+  const beforeBirthday = today.getMonth() < birth.getMonth() || (today.getMonth() === birth.getMonth() && today.getDate() < birth.getDate());
+  if (beforeBirthday) age -= 1;
+  return age >= 0 && age <= 100 ? age : null;
+}
+const normalized = value => String(value ?? "").normalize("NFKC").toLocaleLowerCase("ar").trim();
+
+export default function SearchCenter({ data, organizationId }) {
+  const [query, setQuery] = useState("");
+  const [kind, setKind] = useState("all");
+  const [position, setPosition] = useState("");
+  const [nationality, setNationality] = useState("");
+  const [foot, setFoot] = useState("");
+  const [minAge, setMinAge] = useState("");
+  const [maxAge, setMaxAge] = useState("");
+  const [filtersOpen, setFiltersOpen] = useState(true);
+  const players = Array.isArray(data?.players) ? data.players : [];
+  const categories = useMemo(() => {
+    const rows = [];
+    players.forEach(player => {
+      if (player.status !== "نشط") return;
+      const age = ageFromBirthDate(player.birth_date);
+      rows.push({ id:"player-"+player.id, type:"player", typeLabel:"لاعب", name:player.name, detail:[player.primary_position,player.team,player.sport].filter(Boolean).join(" · "), age, nationality:player.nationality||"", foot:player.dominant_foot||"", position:player.primary_position||"", haystack:[player.name,player.primary_position,player.secondary_position,player.team,player.sport,player.nationality,player.dominant_foot].join(" ") });
+    });
+    (data?.coaches || []).forEach(coach => rows.push({ id:"coach-"+coach.id, type:"coach", typeLabel:"مدرب", name:coach.name, detail:coach.specialty||"التخصص غير محدد", haystack:[coach.name,coach.specialty].join(" ") }));
+    (data?.academies || []).forEach(academy => { if (academy.status !== "نشطة") return; rows.push({ id:"academy-"+academy.id, type:"academy", typeLabel:"أكاديمية", name:academy.name, detail:academy.city||"الموقع غير محدد", haystack:[academy.name,academy.city].join(" ") }); });
+    (data?.teams || []).forEach(team => rows.push({ id:"team-"+team.id, type:"team", typeLabel:"فريق", name:team.name, detail:[team.sport,team.age,team.branch].filter(Boolean).join(" · "), haystack:[team.name,team.sport,team.age,team.branch].join(" ") }));
+    return rows;
+  }, [data, players]);
+  const availableNationalities = useMemo(() => [...new Set(players.filter(p=>p.status==="نشط").map(p=>p.nationality).filter(Boolean))].sort(), [players]);
+  const results = useMemo(() => {
+    const q = normalized(query);
+    return categories.filter(row=>kind==="all"||row.type===kind).filter(row=>!q||normalized(row.haystack).includes(q))
+      .filter(row=>!position||(row.type==="player"&&normalized(row.position).includes(normalized(position))))
+      .filter(row=>!nationality||(row.type==="player"&&row.nationality===nationality)).filter(row=>!foot||(row.type==="player"&&row.foot===foot))
+      .filter(row=>!minAge||(row.type==="player"&&row.age!==null&&row.age>=Number(minAge))).filter(row=>!maxAge||(row.type==="player"&&row.age!==null&&row.age<=Number(maxAge)))
+      .sort((a,b)=>{ const ae=q&&normalized(a.name)===q?1:0; const be=q&&normalized(b.name)===q?1:0; return be-ae||a.name.localeCompare(b.name,"ar"); });
+  }, [categories,query,kind,position,nationality,foot,minAge,maxAge]);
+  function clearFilters(){setQuery("");setKind("all");setPosition("");setNationality("");setFoot("");setMinAge("");setMaxAge("");}
+  if (!organizationId) return <div className="search-center" dir="rtl"><div className="search-hero"><span>LIORVEN DISCOVERY</span><h1>محرك البحث الشامل</h1><p>اربط مساحة عمل مؤسستك لعرض السجلات التي تسمح صلاحيات حسابك بالوصول إليها.</p></div><div className="search-empty"><ShieldCheck size={25}/><b>لا توجد مساحة عمل متصلة</b><p>لن نعرض بيانات تجريبية أو نجمع بيانات من مؤسسات أخرى.</p></div></div>;
+  return <div className="search-center" dir="rtl">
+    <div className="search-hero"><span>LIORVEN DISCOVERY</span><h1>محرك البحث الشامل</h1><p>ابحث داخل السجلات المتاحة لحسابك في مساحة العمل الحالية فقط.</p><label className="search-main-input"><Search size={21}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="ابحث باسم لاعب أو مدرب أو فريق أو أكاديمية..." aria-label="عبارة البحث"/></label><div className="search-scope"><ShieldCheck size={15}/> النتائج محصورة في المؤسسة الحالية وضمن صلاحيات الوصول المطبقة.</div></div>
+    <section className="search-panel"><div className="search-panel-head"><div><h2><Filter size={18}/> تصفية النتائج</h2><p>الفلاتر الرياضية متاحة لملفات اللاعبين التي تحتوي على البيانات.</p></div><button type="button" className="search-text-button" onClick={()=>setFiltersOpen(v=>!v)}>{filtersOpen?"إخفاء الفلاتر":"إظهار الفلاتر"}</button></div>
+      <div className="search-kind-tabs" role="group" aria-label="نوع النتائج">{[["all","الكل"],["player","اللاعبون"],["coach","المدربون"],["academy","الأكاديميات"],["team","الفرق"]].map(([value,label])=><button type="button" key={value} className={kind===value?"active":""} onClick={()=>setKind(value)}>{label}</button>)}</div>
+      {filtersOpen&&<div className="search-filters"><label>المركز<input value={position} onChange={e=>setPosition(e.target.value)} placeholder="مثال: مهاجم"/></label><label>الجنسية<select value={nationality} onChange={e=>setNationality(e.target.value)}><option value="">كل الجنسيات</option>{availableNationalities.map(n=><option key={n} value={n}>{n}</option>)}</select></label><label>القدم المفضلة<select value={foot} onChange={e=>setFoot(e.target.value)}><option value="">الكل</option><option value="right">اليمنى</option><option value="left">اليسرى</option><option value="both">كلتا القدمين</option></select></label><label>السن من<input type="number" min="4" max="60" value={minAge} onChange={e=>setMinAge(e.target.value)} placeholder="من"/></label><label>السن إلى<input type="number" min="4" max="60" value={maxAge} onChange={e=>setMaxAge(e.target.value)} placeholder="إلى"/></label><button type="button" className="search-clear" onClick={clearFilters}>مسح البحث والفلاتر</button></div>}</section>
+    <section className="search-results"><div className="search-results-head"><div><h2>نتائج البحث</h2><p>{results.length} نتيجة من السجلات المتاحة</p></div><span className="search-count">{results.length}</span></div>
+      {results.length?<div className="search-result-grid">{results.map(row=><article className="search-result-card" key={row.id}><div className="search-result-icon">{row.type==="player"?<Users/>:row.type==="academy"?<Building2/>:row.type==="coach"?<ClipboardList/>:<Users/>}</div><div className="search-result-copy"><span>{row.typeLabel}</span><h3>{row.name||"اسم غير متاح"}</h3><p>{row.detail||"لا توجد تفاصيل إضافية"}</p>{row.type==="player"&&<small>{row.age===null?"السن غير متاح":"السن: "+row.age+" سنة"}</small>}</div></article>)}</div>:<div className="search-empty"><Search size={24}/><b>لا توجد نتائج مطابقة</b><p>جرّب تعديل عبارة البحث أو إزالة بعض الفلاتر.</p></div>}</section>
+    <section className="search-limit-note"><ShieldCheck size={18}/><div><b>حدود الإصدار الحالي</b><p>هذه المرحلة تبحث في سجلات اللاعبين والمدربين والفرق والأكاديميات المحمّلة أصلًا للمؤسسة الحالية فقط. البحث العام بين جميع المؤسسات، والأخبار والمنشورات والمباريات، ورقم الحساب العام، وقياسات السرعة والاختبارات الموثقة، وترشيحات الذكاء الاصطناعي تحتاج فهرسة وصلاحيات وبيانات موثقة وربطًا خلفيًا مستقلًا؛ لذلك لا تظهر هنا كأنها تعمل بالفعل.</p></div></section>
+  </div>;
+}
