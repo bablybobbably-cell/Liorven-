@@ -14,7 +14,7 @@ const AuthContext = createContext(null);
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || "";
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || "";
 const supabase = supabaseUrl && supabaseAnonKey ? createClient(supabaseUrl, supabaseAnonKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } }) : null;
-const AUTH_REDIRECT_URL = "https://liorven.vercel.app";
+const AUTH_REDIRECT_URL = typeof window !== "undefined" ? window.location.origin : "https://liorven.vercel.app";
 
 const organizationManagementNavIds = new Set(["finance", "payroll", "staff_attendance", "staff_reviews", "staff_contracts", "staff_profiles", "recruitment", "org_structure", "academy_members"]);
 const hiddenNonCoreNavIds = new Set(["finance", "payroll", "staff_attendance", "staff_reviews", "staff_contracts", "staff_profiles", "recruitment", "org_structure"]);
