@@ -4129,7 +4129,7 @@ function PlayerSelfRegistrationStart({user}) {
   ];
   async function refresh() {
     setBusy(true);
-    const [r,e,a,d] = await Promise.all([
+    const [r,e,a,d,c] = await Promise.all([
       supabase.from("player_records").select("user_id,date_of_birth,playing_position,registration_status,verified_at,rejection_reason,submitted_at,contact_phone").eq("user_id",user.id).maybeSingle(),
       supabase.rpc("get_joinable_entities"),
       supabase.from("player_affiliations").select("id,entity_type,organization_id,academy_id,status,joined_at").eq("player_user_id",user.id).order("joined_at",{ascending:false}),
