@@ -37,7 +37,7 @@ This implementation is still a draft until the unchecked database and end-to-end
 
 1. Owner-only player lookup by exact account identifiers and verified registration state. Do not merge accounts or treat matching names as identity proof.
 2. A transfer-request/consent record. A platform owner may initiate a proposed transfer, but the transfer must not execute until the player consents; for a minor, require the currently authorized guardian consent path. At adulthood, require the player directly or an active explicit adult delegation where legally appropriate.
-3. Owner-only active destination list, separated into clubs and academies. Academy selection must validate academy and organization status and branch ownership.
+3. Owner-only active destination list, separated into clubs and academies. Academy selection validates academy and organization status. This iteration is academy-level and does not select a branch; the new affiliation and any reused destination player row intentionally use `branch_id = null`.
 4. A single transactional execution RPC that rechecks owner permission, identity approval, consent, destination status, and current affiliations at execution time; locks the player's affiliation rows; ends only the prior affiliation of the same entity type; marks old organization `players` rows inactive and closes their open `team_memberships`; creates/reuses and activates the destination `players` row for the same auth user; inserts the new `player_affiliations` row with `source='admin'` and `created_by=auth.uid()`; and writes one audit event containing old/new affiliation IDs and destination identifiers.
 5. A minimal owner dashboard section with search, club/academy choice, destination selection, a confirmation showing player and destination names, and a result/history view. Never expose verification document storage paths or raw identity documents in the dashboard.
 6. Automated tests and a production deployment only after review.
@@ -72,7 +72,7 @@ These checks guard key SQL invariants (RPC security settings, owner gates, RLS/d
 ## Test matrix
 
 - Non-owner cannot search, list destinations, request, consent on behalf of a player, or execute.
-- Owner can only list active clubs/academies and active academies' valid branches.
+- Owner can only list active clubs and academies whose parent academy organization is active and has the expected organization type; academy-level transfers do not assign a branch.
 - Unverified/rejected player cannot be transferred.
 - Similar names do not cause account merging.
 - Player consent is bound to the exact destination and expires if destination/request changes.
