@@ -2,7 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import { createClient } from "@supabase/supabase-js";
 import { createRoot } from "react-dom/client";
 import {
-  Activity, Bell, Building2, CalendarDays, LockKeyhole, ChevronLeft, CircleHelp, Camera, MapPin, Star, CalendarCheck, Banknote, Stethoscope, Store, Brain, HeartHandshake, Newspaper,
+  Activity, Bell, BookOpen, Globe2, Languages, PhoneCall, QrCode, Building2, CalendarDays, LockKeyhole, ChevronLeft, CircleHelp, Camera, MapPin, Star, CalendarCheck, Banknote, Stethoscope, Store, Brain, HeartHandshake, Newspaper,
   ClipboardList, LayoutDashboard, Menu, Search, Settings, ShieldCheck,
   Trophy, UserRound, Users, Wallet, X, Plus, Download, Trash2, Gift, Megaphone, CheckCircle2, Facebook, MessageCircle, Share2, Copy, Check, RefreshCw, ShieldCheck as ShieldIcon, Clock3, AlertCircle, Images, Upload, FileText, Video, Mail, MessageSquare, Send, Mic, Square, Play, Inbox, UsersRound, Receipt
 } from "lucide-react";
@@ -4151,6 +4151,10 @@ function AuthScreen({ configured, onDemo }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [displayName, setDisplayName] = useState("");
+  const [nationality, setNationality] = useState("EG");
+  const [phoneCountryCode, setPhoneCountryCode] = useState("+20");
+  const [phoneNumber, setPhoneNumber] = useState("");
+  const countryOptions = [{country:"EG",label:"مصر",code:"+20"},{country:"SA",label:"السعودية",code:"+966"},{country:"AE",label:"الإمارات",code:"+971"},{country:"KW",label:"الكويت",code:"+965"},{country:"QA",label:"قطر",code:"+974"},{country:"BH",label:"البحرين",code:"+973"},{country:"OM",label:"عُمان",code:"+968"},{country:"JO",label:"الأردن",code:"+962"},{country:"PS",label:"فلسطين",code:"+970"},{country:"IQ",label:"العراق",code:"+964"},{country:"LY",label:"ليبيا",code:"+218"},{country:"SD",label:"السودان",code:"+249"},{country:"MA",label:"المغرب",code:"+212"},{country:"TN",label:"تونس",code:"+216"},{country:"DZ",label:"الجزائر",code:"+213"},{country:"US",label:"الولايات المتحدة",code:"+1"},{country:"GB",label:"المملكة المتحدة",code:"+44"},{country:"FR",label:"فرنسا",code:"+33"},{country:"DE",label:"ألمانيا",code:"+49"},{country:"IT",label:"إيطاليا",code:"+39"},{country:"ES",label:"إسبانيا",code:"+34"},{country:"PT",label:"البرتغال",code:"+351"},{country:"TR",label:"تركيا",code:"+90"},{country:"RU",label:"روسيا",code:"+7"},{country:"CN",label:"الصين",code:"+86"}];
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const submit = async (event) => {
@@ -4159,6 +4163,7 @@ function AuthScreen({ configured, onDemo }) {
     if ((mode === "login" || mode === "signup") && password.length < 8) { setNotice("كلمة المرور يجب ألا تقل عن 8 أحرف."); return; }
     if (!email.trim()) { setNotice("أدخل البريد الإلكتروني أولًا."); return; }
     if (mode === "signup" && displayName.trim().length < 3) { setNotice("اكتب الاسم الكامل للاعب."); return; }
+    if (mode === "signup" && !nationality) { setNotice("اختر الجنسية أولًا."); return; }
     setBusy(true);
     try {
       let result;
@@ -4166,7 +4171,7 @@ function AuthScreen({ configured, onDemo }) {
       else if (mode === "signup") result = await supabase.auth.signUp({
         email: email.trim(),
         password,
-        options: { emailRedirectTo: AUTH_REDIRECT_URL, data: { display_name: displayName.trim(), account_type: "player" } }
+        options: { emailRedirectTo: AUTH_REDIRECT_URL, data: { display_name: displayName.trim(), account_type: "player", nationality, phone_country_code: phoneCountryCode, contact_phone: phoneNumber.trim() ? phoneCountryCode + phoneNumber.replace(/\\D/g,"") : null } }
       });
       else if (mode === "reset") result = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: AUTH_REDIRECT_URL });
       else result = await supabase.auth.resend({ type: "signup", email: email.trim(), options: { emailRedirectTo: AUTH_REDIRECT_URL } });
@@ -4186,7 +4191,12 @@ function AuthScreen({ configured, onDemo }) {
   return <div className="auth-screen" dir="rtl"><div className="auth-card"><div className="auth-brand"><div className="brand-mark">L</div><div><b>LIORVEN</b><small>SPORTS MANAGEMENT</small></div></div><h1>{heading}</h1><p className="auth-sub">{configured ? (mode === "signup" ? "أنشئ حساب لاعب شخصيًا. اختيار النادي أو الأكاديمية يأتي لاحقًا دون اشتراط موافقتهم." : "ادخل إلى مساحة عملك الرياضية بأمان.") : "نظام الحسابات جاهز للربط، لكنه لا يتصل بخادم بعد."}</p>
     {!configured && <div className="auth-alert">لا يمكن إنشاء حساب قبل إعداد Supabase. لم يتم تخزين أي كلمة مرور.</div>}
     <form onSubmit={submit} className="auth-form">
-      {mode === "signup" && <label>الاسم الكامل<input type="text" value={displayName} onChange={e=>setDisplayName(e.target.value)} placeholder="اسم اللاعب" required minLength={3} autoComplete="name"/></label>}
+      {mode === "signup" && <>
+        <label>الاسم الكامل<input type="text" value={displayName} onChange={e=>setDisplayName(e.target.value)} placeholder="اسم اللاعب" required minLength={3} autoComplete="name"/></label>
+        <label>الجنسية<select value={nationality} onChange={e=>{const next=e.target.value;setNationality(next);setPhoneCountryCode(countryOptions.find(x=>x.country===next)?.code||"+20");}} required>{countryOptions.map(x=><option key={x.country} value={x.country}>{x.label}</option>)}</select></label>
+        <label>رقم الهاتف (اختياري)<div className="signup-phone-row"><select aria-label="مفتاح الدولة" value={phoneCountryCode} onChange={e=>setPhoneCountryCode(e.target.value)}>{countryOptions.map(x=><option key={x.country} value={x.code}>{x.label} {x.code}</option>)}</select><input type="tel" inputMode="tel" value={phoneNumber} onChange={e=>setPhoneNumber(e.target.value)} placeholder="رقم الهاتف" autoComplete="tel-national"/></div></label>
+        <small className="auth-foot">مفتاح الهاتف يُحدد تلقائيًا حسب الجنسية، ويمكن تغييره إذا كان رقم الهاتف من دولة أخرى. إدخال الرقم لا يعني توثيقه.</small>
+      </>}
       <label>البريد الإلكتروني<input type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="name@example.com" required autoComplete="email"/></label>
       {(mode === "login" || mode === "signup") && <label>كلمة المرور<input type="password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="8 أحرف على الأقل" required minLength={8} autoComplete={mode === "signup" ? "new-password" : "current-password"}/></label>}
       <button className="btn primary auth-submit" disabled={busy}>{busy ? "جارٍ التنفيذ..." : submitLabel}</button>
