@@ -1,6 +1,6 @@
 # LIORVEN — Owner-managed player affiliation transfer
 
-Status: preparation only. This branch does not change production code, database schema, data, or deployments.
+Status: draft implementation on `feat/owner-player-transfer`. The UI, SQL migration, consent flow, and audit workflow are implemented in this branch. The migration has not been applied to any database; production schema, data, and deployment remain unchanged.
 
 ## Verified existing building blocks
 
@@ -10,6 +10,24 @@ Status: preparation only. This branch does not change production code, database 
 - `private.audit_events` already records actor, target, entity, event, details, and timestamp. Its writer `private.write_audit_event(uuid,text,text,text,jsonb)` is not executable directly by authenticated users.
 - Player self-registration remains separate in `private.register_my_player_affiliation(...)`; it must not be modified by this feature.
 - `guardian_links_effective` automatically expires guardian permissions at adulthood unless the adult player explicitly delegates them.
+
+## Implementation progress
+
+- [x] Owner-only exact-email lookup of an approved, verified player account.
+- [x] Separate active club and academy destination lists.
+- [x] Request record bound to a specific destination with a seven-day expiry.
+- [x] Direct adult-player consent and currently authorized guardian consent, including effective adult delegation.
+- [x] Owner-only transactional execution with rechecks for approval, consent, guardian authority, and destination activity.
+- [x] Preserve the same auth account and historical affiliations; end only the prior affiliation of the same type.
+- [x] Audit request, consent, cancellation, and execution events.
+- [x] Cancel older live requests of the same affiliation type when a new destination is selected.
+- [x] Add owner and player/guardian UI.
+- [x] Vercel preview build for the latest branch commit.
+- [ ] Apply and test the migration on an isolated database.
+- [ ] Run SQL authorization, consent, expiry, concurrency, and regression tests.
+- [ ] Complete browser-level end-to-end testing.
+
+This implementation is still a draft until the unchecked database and end-to-end tests pass.
 
 ## Required implementation
 
