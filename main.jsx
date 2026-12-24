@@ -4171,7 +4171,7 @@ function AuthScreen({ configured, onDemo }) {
       else if (mode === "signup") result = await supabase.auth.signUp({
         email: email.trim(),
         password,
-        options: { emailRedirectTo: AUTH_REDIRECT_URL, data: { display_name: displayName.trim(), account_type: "player", nationality, phone_country_code: phoneCountryCode, contact_phone: phoneNumber.trim() ? phoneCountryCode + phoneNumber.replace(/\\D/g,"") : null } }
+        options: { emailRedirectTo: AUTH_REDIRECT_URL, data: { display_name: displayName.trim(), account_type: "player", nationality, phone_country_code: phoneCountryCode, contact_phone: phoneNumber.trim() ? phoneCountryCode + phoneNumber.replace(/\D/g,"") : null } }
       });
       else if (mode === "reset") result = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: AUTH_REDIRECT_URL });
       else result = await supabase.auth.resend({ type: "signup", email: email.trim(), options: { emailRedirectTo: AUTH_REDIRECT_URL } });
