@@ -243,6 +243,7 @@ as $function$
              where gle.player_user_id = r.player_user_id
                and gle.guardian_user_id = auth.uid()
                and gle.effective_status = 'active'
+               and gle.can_assist_registration is true
            )
          ) as can_respond,
          r.consent_role
@@ -255,6 +256,7 @@ as $function$
         where gle.player_user_id = r.player_user_id
           and gle.guardian_user_id = auth.uid()
           and gle.effective_status = 'active'
+               and gle.can_assist_registration is true
       ))
   order by r.created_at desc
   limit 50;
@@ -298,6 +300,7 @@ begin
     where gle.player_user_id = v_request.player_user_id
       and gle.guardian_user_id = auth.uid()
       and gle.effective_status = 'active'
+               and gle.can_assist_registration is true
   ) then
     v_role := 'guardian';
   else
@@ -405,6 +408,7 @@ begin
       where gle.player_user_id = v_request.player_user_id
         and gle.guardian_user_id = v_request.consented_by
         and gle.effective_status = 'active'
+               and gle.can_assist_registration is true
     ) then
       raise exception 'guardian_consent_no_longer_valid';
     end if;
