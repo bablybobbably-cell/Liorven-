@@ -273,7 +273,7 @@ as $function$
          r.consent_role
   from private.player_transfer_requests r
   join public.player_records pr on pr.user_id = r.player_user_id
-  where r.status in ('pending_consent','consented','declined','expired','completed')
+  where r.status in ('pending_consent','consented','declined','expired','cancelled','completed')
     and (r.player_user_id = auth.uid()
       or exists (
         select 1 from public.guardian_links_effective gle
