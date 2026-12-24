@@ -10,7 +10,7 @@ create table if not exists private.player_transfer_requests (
   player_name_snapshot text not null,
   destination_name_snapshot text not null,
   status text not null default 'pending_consent'
-    check (status in ('pending_consent','consented','declined','expired','completed')),
+    check (status in ('pending_consent','consented','declined','expired','cancelled','completed')),
   consented_by uuid references auth.users(id) on delete restrict,
   consent_role text check (consent_role in ('player','guardian')),
   consented_at timestamptz,
@@ -128,6 +128,7 @@ declare
   v_destination_name text;
   v_existing uuid;
   v_request_id uuid;
+  v_cancelled_ids uuid[];
 begin
   if not private.is_platform_owner() then
     raise exception 'not_platform_owner' using errcode = '42501';
@@ -185,6 +186,29 @@ begin
   limit 1
   for update;
   if v_existing is not null then return v_existing; end if;
+
+  -- A player may have only one live transfer proposal per affiliation type.
+  -- A newly selected destination cancels older pending/consented proposals of that type.
+  with cancelled as (
+    update private.player_transfer_requests
+       set status='cancelled'
+     where player_user_id=p_player_user_id
+       and entity_type=p_entity_type
+       and destination_id<>p_destination_id
+       and status in ('pending_consent','consented')
+       and expires_at>now()
+    returning id
+  )
+  select coalesce(array_agg(id), '{}'::uuid[]) into v_cancelled_ids from cancelled;
+
+  if cardinality(v_cancelled_ids)>0 then
+    perform private.write_audit_event(
+      p_player_user_id,'player_transfer_request',v_request_id::text,
+      'player_transfer_requests_cancelled',
+      jsonb_build_object('cancelled_request_ids',to_jsonb(v_cancelled_ids),
+        'replacement_destination_id',p_destination_id)
+    );
+  end if;
 
   if exists (
     select 1 from public.player_affiliations pa
