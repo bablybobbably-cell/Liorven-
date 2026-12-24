@@ -85,7 +85,7 @@ begin
   if not private.is_platform_owner() then
     raise exception 'not_platform_owner' using errcode = '42501';
   end if;
-  if p_entity_type not in ('club','academy') then
+  if p_entity_type is null or p_entity_type not in ('club','academy') then
     raise exception 'invalid_entity_type';
   end if;
 
@@ -132,9 +132,16 @@ begin
   if not private.is_platform_owner() then
     raise exception 'not_platform_owner' using errcode = '42501';
   end if;
-  if p_player_user_id is null or p_destination_id is null or p_entity_type not in ('club','academy') then
+  if p_player_user_id is null or p_destination_id is null or p_entity_type is null or p_entity_type not in ('club','academy') then
     raise exception 'invalid_transfer_request';
   end if;
+
+  perform 1 from auth.users u where u.id = p_player_user_id for update;
+  if not found then raise exception 'player_account_not_found'; end if;
+  update private.player_transfer_requests set status='expired'
+    where player_user_id=p_player_user_id and entity_type=p_entity_type
+      and destination_id=p_destination_id and status in ('pending_consent','consented')
+      and expires_at <= now();
 
   select u.email::text, pr.date_of_birth, pr.registration_status, pr.verified_at,
          coalesce(nullif(btrim(p.display_name),''), u.email::text)
@@ -301,11 +308,15 @@ begin
     update private.player_transfer_requests
       set status='consented', consented_by=auth.uid(), consent_role=v_role, consented_at=now()
       where id=p_request_id;
+    perform private.write_audit_event(v_request.player_user_id,'player_transfer_request',p_request_id::text,
+      'player_transfer_consent_granted',jsonb_build_object('destination_name',v_request.destination_name_snapshot,'consent_role',v_role));
     return 'consented';
   else
     update private.player_transfer_requests
       set status='declined', consented_by=auth.uid(), consent_role=v_role, consented_at=now()
       where id=p_request_id;
+    perform private.write_audit_event(v_request.player_user_id,'player_transfer_request',p_request_id::text,
+      'player_transfer_consent_declined',jsonb_build_object('destination_name',v_request.destination_name_snapshot,'consent_role',v_role));
     return 'declined';
   end if;
 end;
@@ -370,7 +381,8 @@ begin
   if v_request.status <> 'consented' then raise exception 'transfer_consent_required'; end if;
   if v_request.expires_at <= now() then
     update private.player_transfer_requests set status='expired' where id=p_request_id;
-    raise exception 'transfer_request_expired';
+    return query select 'expired'::text,null::uuid,v_request.player_name_snapshot,v_request.destination_name_snapshot;
+    return;
   end if;
 
   select pr.date_of_birth, pr.registration_status, pr.verified_at
@@ -413,6 +425,8 @@ begin
       and a.status = 'active' and o.organization_type = 'academy' and o.status = 'active';
   end if;
   if v_org_id is null then raise exception 'destination_not_active'; end if;
+
+  perform 1 from auth.users u where u.id=v_request.player_user_id for update;
 
   perform 1 from public.player_affiliations pa
   where pa.player_user_id = v_request.player_user_id
