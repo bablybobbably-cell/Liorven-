@@ -44,6 +44,7 @@ const navItems = [
   { id: "highlight_reels", label: "فيديوهات اللاعبين للأندية", icon: Video },
   { id: "photographers", label: "شبكة المصورين الرياضيين", icon: Camera },
   { id: "coaches", label: "المدربون", icon: ClipboardList },
+  { id: "training_schedule", label: "جدول التدريبات والحصص", icon: CalendarDays },
   { id: "attendance", label: "الحضور والغياب", icon: CalendarDays },
   { id: "matches", label: "المباريات والبطولات", icon: Trophy },
   { id: "finance", label: "الحسابات", icon: Wallet },
@@ -181,6 +182,45 @@ function AcademyMembersCenter({ organizationId, role }) {
   </section>;
 }
 
+
+function WeeklyTrainingSchedule({ teams = [] }) {
+  const days = [{id:"saturday",label:"السبت"},{id:"sunday",label:"الأحد"},{id:"monday",label:"الاثنين"},{id:"tuesday",label:"الثلاثاء"},{id:"wednesday",label:"الأربعاء"},{id:"thursday",label:"الخميس"},{id:"friday",label:"الجمعة"}];
+  const [sessions,setSessions] = useState(() => { try { return JSON.parse(localStorage.getItem("liorven-weekly-training") || "[]"); } catch { return []; } });
+  const [dayFilter,setDayFilter] = useState("all"), [teamFilter,setTeamFilter] = useState("all");
+  const [form,setForm] = useState({title:"",day:"saturday",time:"17:00",duration:"90",team:"",coach:"",location:"",kind:"تدريب"});
+  const [notice,setNotice] = useState("");
+  useEffect(()=>{ localStorage.setItem("liorven-weekly-training",JSON.stringify(sessions)); },[sessions]);
+  function addSession(e) {
+    e.preventDefault();
+    if (!form.title.trim()) { setNotice("اكتب اسم الحصة أولًا."); return; }
+    const teamName = form.team || "عام";
+    setSessions(prev=>[...prev,{...form,id:crypto.randomUUID(),team:teamName,title:form.title.trim(),coach:form.coach.trim(),location:form.location.trim()}]);
+    setNotice("أُضيفت الحصة إلى جدول هذا الجهاز.");
+    setForm({title:"",day:"saturday",time:"17:00",duration:"90",team:"",coach:"",location:"",kind:"تدريب"});
+  }
+  const visible = sessions.filter(s=>(dayFilter==="all"||s.day===dayFilter)&&(teamFilter==="all"||s.team===teamFilter)).sort((a,b)=>a.time.localeCompare(b.time));
+  return <div className="training-schedule-page">
+    <div className="page-heading"><div><div className="eyebrow">WEEKLY TRAINING PLANNER</div><h1>جدول التدريبات والحصص</h1><p>تنظيم مواعيد التدريب الأسبوعية والفرق والمدربين ومكان الحصة.</p></div><span className="connection-pill pending">حفظ تجريبي على هذا الجهاز</span></div>
+    <section className="panel training-add-panel"><div className="panel-head"><div><h2>إضافة حصة جديدة</h2><p>يمكنك إضافة أكثر من حصة في اليوم نفسه.</p></div><CalendarDays color="#c7a45b"/></div>
+      <form className="training-form" onSubmit={addSession}>
+        <div><label>اسم الحصة *</label><input value={form.title} onChange={e=>setForm({...form,title:e.target.value})} placeholder="مثال: تدريب مهارات فردية" required/></div>
+        <div><label>اليوم</label><select value={form.day} onChange={e=>setForm({...form,day:e.target.value})}>{days.map(d=><option key={d.id} value={d.id}>{d.label}</option>)}</select></div>
+        <div><label>الوقت</label><input type="time" value={form.time} onChange={e=>setForm({...form,time:e.target.value})}/></div>
+        <div><label>المدة بالدقائق</label><input type="number" min="15" max="300" step="15" value={form.duration} onChange={e=>setForm({...form,duration:e.target.value})}/></div>
+        <div><label>الفريق</label><select value={form.team} onChange={e=>setForm({...form,team:e.target.value})}><option value="">عام / جميع الفرق</option>{teams.map(t=><option key={t.id} value={t.name}>{t.name}</option>)}</select></div>
+        <div><label>نوع الحصة</label><select value={form.kind} onChange={e=>setForm({...form,kind:e.target.value})}><option>تدريب</option><option>مباراة</option><option>اختبار بدني</option><option>استشفاء</option><option>اجتماع فني</option></select></div>
+        <div><label>المدرب المسؤول</label><input value={form.coach} onChange={e=>setForm({...form,coach:e.target.value})} placeholder="اسم المدرب (اختياري)"/></div>
+        <div><label>مكان الحصة</label><input value={form.location} onChange={e=>setForm({...form,location:e.target.value})} placeholder="الملعب أو المكان"/></div>
+        <button className="btn primary" type="submit"><Plus size={16}/> إضافة الحصة</button>
+      </form>{notice&&<p className="media-notice" role="status">{notice}</p>}
+    </section>
+    <section className="panel"><div className="panel-head"><div><h2>الحصص الأسبوعية</h2><p>{visible.length} حصة حسب التصفية الحالية</p></div><CalendarDays color="#c7a45b"/></div>
+      <div className="training-filters"><div><label>تصفية حسب اليوم</label><select value={dayFilter} onChange={e=>setDayFilter(e.target.value)}><option value="all">كل أيام الأسبوع</option>{days.map(d=><option key={d.id} value={d.id}>{d.label}</option>)}</select></div><div><label>تصفية حسب الفريق</label><select value={teamFilter} onChange={e=>setTeamFilter(e.target.value)}><option value="all">كل الفرق</option>{[...new Set(sessions.map(s=>s.team))].map(t=><option key={t} value={t}>{t}</option>)}</select></div></div>
+      {visible.length===0?<div className="empty-state">لا توجد حصص مطابقة. أضف أول حصة من النموذج أعلاه.</div>:<div className="training-week-grid">{days.filter(d=>dayFilter==="all"||d.id===dayFilter).map(day=><div className="training-day" key={day.id}><h3>{day.label}</h3>{visible.filter(s=>s.day===day.id).map(s=><article className="training-session" key={s.id}><div className="training-session-time">{s.time} · {s.duration} دقيقة</div><b>{s.title}</b><small>{s.team} · {s.kind}</small>{s.coach&&<small>المدرب: {s.coach}</small>}{s.location&&<small>المكان: {s.location}</small>}<button className="delete-btn" type="button" title="حذف الحصة" onClick={()=>setSessions(prev=>prev.filter(x=>x.id!==s.id))}><Trash2 size={14}/> حذف</button></article>)}</div>)}</div>}
+    </section>
+    <p className="security-muted">تنبيه: الجدول في هذه النسخة التجريبية محفوظ محليًا على الجهاز والمتصفح الحالي، ولا تتم مزامنته مع حسابات أخرى أو قاعدة البيانات بعد.</p>
+  </div>;
+}
 
 function DashboardApp({ workspace = null }) {
   const auth = useContext(AuthContext);
@@ -426,6 +466,7 @@ function DashboardApp({ workspace = null }) {
         <PlatformAdBanner surface="main" />
         {cloudNotice && <div className={`notice ${cloudNotice.startsWith("تعذر") ? "cloud-error" : "cloud-ok"}`} role="status"><div className="notice-icon"><ShieldCheck size={18}/></div><div><b>{organizationId ? "حالة قاعدة البيانات" : "وضع التخزين المحلي"}</b><p>{cloudNotice}</p></div></div>}
         {cloudLoading ? <div className="panel coming-soon"><h2>جارٍ تحميل بيانات المؤسسة...</h2><p>لن نعرض بيانات تجريبية بدلًا من بيانات حسابك أثناء المزامنة.</p></div> : active === "platform_admin" && workspace?.role === "platform_owner" ? <PlatformAdminDashboard /> : active === "club_affiliation_links" && workspace?.role === "platform_owner" ? <ClubAffiliationLinkCenter /> : active === "pages_network" ? <ClubNewsPagesCenter user={auth?.user} isOwner={workspace?.role === "platform_owner"}/> : active === "ads" && workspace?.role === "platform_owner" ? <AdvertisingCenter /> : active === "commercial_network" ? <CommercialNetwork isOwner={workspace?.role === "platform_owner"} /> : active === "doctors" ? <DoctorsNetwork isOwner={workspace?.role === "platform_owner"} /> : active === "physiotherapy" ? (workspace?.role === "platform_owner" ? <PhysiotherapyNetwork /> : <PhysiotherapyPublicNetwork />) : active === "behavioral_support" ? <SupportPublicNetwork networkType="behavioral" user={auth?.user} /> : active === "mental_health" ? <SupportPublicNetwork networkType="mental_health" user={auth?.user} /> : active === "support_network_admin" && workspace?.role === "platform_owner" ? <SupportNetworkAdmin /> : active === "support_promotion" ? <SupportPromotionCenter user={auth?.user} isOwner={workspace?.role === "platform_owner"}/> : active === "security" ? <AccountSecurityCenter user={auth?.user}/> : active === "social" ? <SocialCommunicationCenter user={auth?.user} isPlatformOwner={workspace?.role === "platform_owner"}/> : active === "notifications" ? <NotificationsCenter organizationId={organizationId} user={auth?.user} /> : active === "finance" ? <FinanceCenter organizationId={organizationId} role={workspace?.role} players={data.players} /> : active === "payroll" ? <PayrollCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "staff_attendance" ? <StaffAttendanceCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "staff_reviews" ? <StaffPerformanceReviews organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "branch_reports" ? <BranchDepartmentReports organizationId={organizationId} role={workspace?.role} /> : active === "staff_contracts" ? <StaffContractsCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "staff_profiles" ? <StaffProfessionalProfiles organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "recruitment" ? <RecruitmentCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "org_structure" ? <OrganizationStructureCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "branch_scopes" ? <BranchManagerScopesCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "access_control" ? <AccessGovernanceCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "academy_members" ? <AcademyMembersCenter organizationId={organizationId} role={workspace?.role} /> : active === "dashboard" ? <Dashboard counts={counts} data={data} onNavigate={setActive} onBackup={exportBackup} cloudConnected={Boolean(organizationId)}/> :
+          active === "training_schedule" ? <WeeklyTrainingSchedule teams={data.teams} /> :
           active === "attendance" ? <PlayerAttendanceCenter organizationId={organizationId} /> :
           active === "matches" ? <MatchesTournamentsCenter organizationId={organizationId} /> :
           active === "player_media" ? <PlayerMediaLibrary players={data.players} organizationId={organizationId} /> :
@@ -444,7 +485,7 @@ function DashboardApp({ workspace = null }) {
       <div className="modal profile-modal">
         <div className="modal-head"><div><h3>الملف الرياضي — {selectedPlayer.name}</h3><p>بيانات رياضية أساسية قابلة للتحديث.</p></div><button className="icon-btn" onClick={() => setSelectedPlayer(null)}><X/></button></div>
         <section className="passport-card" aria-label="جواز سفر كروي عام">
-          <div className="passport-card-top"><span className="passport-kicker">LIORVEN · GLOBAL FOOTBALL PASSPORT</span><span className="passport-star">★</span></div>
+          <div className="passport-card-top"><span className="passport-kicker">LIORVEN · GLOBAL FOOTBALL PASSPORT</span><button type="button" className="passport-print" onClick={()=>window.print()}>طباعة جواز اللاعب</button></div>
           <div className="passport-card-body">
             <div className="passport-emblem"><Trophy size={30}/><b>LIORVEN</b></div>
             <div className="passport-player">
