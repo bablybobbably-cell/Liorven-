@@ -4114,6 +4114,8 @@ function PlayerSelfRegistrationStart({user}) {
   const [affiliations,setAffiliations] = useState([]);
   const [documents,setDocuments] = useState([]);
   const [phone,setPhone] = useState(user.phone || "");
+  const [clubName,setClubName] = useState("");
+  const [clubClaim,setClubClaim] = useState(null);
   const [smsCode,setSmsCode] = useState("");
   const [phoneCodeSent,setPhoneCodeSent] = useState(false);
   const [documentFile,setDocumentFile] = useState(null);
@@ -4131,13 +4133,15 @@ function PlayerSelfRegistrationStart({user}) {
       supabase.from("player_records").select("user_id,date_of_birth,playing_position,registration_status,verified_at,rejection_reason,submitted_at,contact_phone").eq("user_id",user.id).maybeSingle(),
       supabase.rpc("get_joinable_entities"),
       supabase.from("player_affiliations").select("id,entity_type,organization_id,academy_id,status,joined_at").eq("player_user_id",user.id).order("joined_at",{ascending:false}),
-      supabase.from("player_documents").select("id,document_type,review_status,rejection_reason,submitted_at").eq("player_user_id",user.id).order("submitted_at",{ascending:false})
+      supabase.from("player_documents").select("id,document_type,review_status,rejection_reason,submitted_at").eq("player_user_id",user.id).order("submitted_at",{ascending:false}),
+      supabase.rpc("get_my_player_club_claim")
     ]);
     if (r.error) setNotice("تعذر تحميل ملف اللاعب: "+r.error.message);
     else { setRecord(r.data || null); if (r.data?.contact_phone) setPhone(r.data.contact_phone); }
     setEntities(!e.error && Array.isArray(e.data) ? e.data : []);
     setAffiliations(!a.error && Array.isArray(a.data) ? a.data : []);
     setDocuments(!d.error && Array.isArray(d.data) ? d.data : []);
+    if(!c.error){const claim=Array.isArray(c.data)?c.data[0]||null:c.data||null;setClubClaim(claim);setClubName(claim?.club_name||"");}
     setBusy(false);
   }
   useEffect(()=>{refresh();},[user.id]);
@@ -4172,6 +4176,17 @@ function PlayerSelfRegistrationStart({user}) {
     setBusy(false);
     if(error) setNotice("تعذر حفظ رقم الهاتف: "+error.message);
     else setNotice("تم حفظ رقم الهاتف بصيغته الدولية. الرقم غير مؤكد بعد، ولن نعتبره موثقًا قبل نجاح التحقق الفعلي.");
+  }
+  async function saveClubName(event) {
+    event.preventDefault();
+    const value=clubName.trim();
+    if(value.length<2||value.length>160){setNotice("اكتب اسم النادي بطول من حرفين إلى 160 حرفًا.");return;}
+    setBusy(true);setNotice("");
+    const {error}=await supabase.rpc("save_my_player_club_claim",{p_club_name:value});
+    setBusy(false);
+    if(error){setNotice("تعذر حفظ اسم النادي: "+error.message);return;}
+    setNotice("تم حفظ اسم النادي كبيان انتماء غير موثّق. لا يعني ذلك موافقة النادي أو اعتماده للاعب.");
+    await refresh();
   }
   async function verifyPhoneCode() {
     if (!/^\d{6}$/.test(smsCode.trim())) {setNotice("أدخل رمز التحقق المكون من 6 أرقام.");return;}
@@ -4230,6 +4245,13 @@ function PlayerSelfRegistrationStart({user}) {
       <button className="btn primary auth-submit" disabled={busy}>إنشاء ملف اللاعب</button>
     </form> : <>
       <div className="auth-alert">حالة ملفك: <b>{record.registration_status==="approved"?"معتمد":record.registration_status==="rejected"?"يحتاج إلى استكمال أو تعديل":record.registration_status==="submitted"||record.registration_status==="under_review"?"قيد المراجعة":"غير مكتمل"}</b>{record.rejection_reason ? " — "+record.rejection_reason : ""}</div>
+      <section className="auth-form">
+        <h3>النادي الذي تلعب له</h3>
+        <p className="auth-foot">اكتب اسم ناديك حتى لو لم يشترك بعد في LIORVEN. سيُحفظ الانتماء بانتظار ربطه عند اشتراك النادي، دون ادعاء اعتماد النادي للاعب.</p>
+        <label>اسم النادي<input maxLength="160" value={clubName} onChange={e=>setClubName(e.target.value)} placeholder="مثال: الترسانة البحرية"/></label>
+        <button type="button" className="btn secondary auth-submit" onClick={saveClubName} disabled={busy||clubName.trim().length<2}>حفظ اسم النادي</button>
+        {clubClaim&&<p className="auth-foot">الحالة: {clubClaim.status==="linked"?"تم ربط اسم النادي من إدارة LIORVEN": "بانتظار ربط النادي"}{clubClaim.linked_club_name?" · "+clubClaim.linked_club_name:""}</p>}
+      </section>
       {!eligible ? <>
         <h3>استكمال التحقق من اللاعب</h3>
         <div className="auth-alert">البريد الإلكتروني: {user.email_confirmed_at?"مؤكد":"يحتاج إلى تأكيد من رسالة البريد"} · الهاتف: {user.phone_confirmed_at?"مؤكد":"غير مؤكد"}</div>
