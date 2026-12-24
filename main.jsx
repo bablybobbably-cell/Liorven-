@@ -4044,23 +4044,8 @@ function MySocialProfileSettings({ user }) {
 
 function PasswordUpdateScreen({ onComplete }) {
   const [password, setPassword] = useState("");
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useState(invitationToken ? "هذه دعوة LIORVEN. أدخل البريد الإلكتروني نفسه الذي استقبل الدعوة لإنشاء حساب اللاعب." : "");
   const [busy, setBusy] = useState(false);
-  useEffect(() => {
-    if (!configured || !invitationToken) return;
-    let alive = true;
-    supabase.rpc("get_organization_invitation", { p_token: invitationToken }).then(({ data, error }) => {
-      if (!alive) return;
-      const row = Array.isArray(data) ? data[0] : data;
-      if (error || !row?.email) {
-        setNotice("رابط الدعوة غير صالح أو انتهت صلاحيته. اطلب من مالك LIORVEN إنشاء دعوة جديدة.");
-        return;
-      }
-      setEmail(row.email);
-      setNotice("دعوة LIORVEN إلى " + row.organization_name + " — البريد المرتبط بالدعوة: " + row.email + ". أنشئ حساب اللاعب بهذا البريد.");
-    });
-    return () => { alive = false; };
-  }, [configured, invitationToken]);
   const submit = async (event) => {
     event.preventDefault(); setNotice("");
     if (password.length < 8) { setNotice("كلمة المرور يجب ألا تقل عن 8 أحرف."); return; }
@@ -4114,7 +4099,7 @@ function AuthScreen({ configured, onDemo, invitationToken = "" }) {
     {!configured && <div className="auth-alert">لا يمكن إنشاء حساب قبل إعداد Supabase. لم يتم تخزين أي كلمة مرور.</div>}
     <form onSubmit={submit} className="auth-form">
       {mode === "signup" && <label>الاسم الكامل<input type="text" value={displayName} onChange={e=>setDisplayName(e.target.value)} placeholder="اسم اللاعب" required minLength={3} autoComplete="name"/></label>}
-      <label>البريد الإلكتروني<input type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="name@example.com" required autoComplete="email" readOnly={Boolean(invitationToken)}/></label>
+      <label>البريد الإلكتروني<input type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="name@example.com" required autoComplete="email" /></label>
       {(mode === "login" || mode === "signup") && <label>كلمة المرور<input type="password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="8 أحرف على الأقل" required minLength={8} autoComplete={mode === "signup" ? "new-password" : "current-password"}/></label>}
       <button className="btn primary auth-submit" disabled={busy}>{busy ? "جارٍ التنفيذ..." : submitLabel}</button>
     </form>
