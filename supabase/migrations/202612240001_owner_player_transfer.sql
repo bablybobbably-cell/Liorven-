@@ -153,7 +153,7 @@ begin
   where u.id = p_player_user_id;
 
   if not found then raise exception 'player_account_not_found'; end if;
-  if v_status <> 'approved' or v_verified_at is null then
+  if v_status is distinct from 'approved' or v_verified_at is null then
     raise exception 'player_not_verified';
   end if;
   if v_dob is null then raise exception 'player_birth_date_required'; end if;
@@ -429,7 +429,7 @@ begin
   from public.player_records pr
   where pr.user_id = v_request.player_user_id
   for update;
-  if v_registration_status <> 'approved' or v_verified_at is null or v_dob is null then
+  if v_registration_status is distinct from 'approved' or v_verified_at is null or v_dob is null then
     raise exception 'player_verification_or_birth_date_invalid';
   end if;
 
