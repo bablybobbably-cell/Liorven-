@@ -4075,7 +4075,7 @@ function MySocialProfileSettings({ user, onOpenCommunication }) {
     setBusy(false);
   }
   const roleLabels={player:"صفحة اللاعب",coach:"صفحة المدرب",photographer:"صفحة المصور"};
-  return <section className="panel">
+  return <><section className="panel">
     <div className="panel-head"><div><h2>ملفي الشخصي</h2><p>حساب دخول واحد، مع ملف مستقل لكل صفة رياضية مرتبطة به.</p></div></div>
     {loading?<p>جارٍ تحميل بيانات الملف...</p>:profile? <>
       {profiles.length>1&&<div className="social-tabs profile-role-tabs">{profiles.map(row=><button key={row.account_type} className={selectedType===row.account_type?"active":""} onClick={()=>chooseProfile(row.account_type)}>{roleLabels[row.account_type]||row.account_type}</button>)}</div>}
