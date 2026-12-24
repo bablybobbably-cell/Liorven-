@@ -66,6 +66,7 @@ assert.match(mine, /r\.status = 'pending_consent' and r\.expires_at > now\(\)/i)
 const execute = functionBody("owner_execute_player_transfer");
 assert.match(execute, /v_registration_status is distinct from 'approved'/i);
 assert.match(execute, /guardian_consent_no_longer_valid/i);
+assert.match(execute, /v_org_id is distinct from v_request\.destination_organization_id/i);
 assert.match(execute, /player_consent_no_longer_valid/i);
 assert.match(execute, /for update/i);
 assert.match(execute, /update public\.team_memberships/i);
