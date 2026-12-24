@@ -157,6 +157,7 @@ begin
     raise exception 'player_not_verified';
   end if;
   if v_dob is null then raise exception 'player_birth_date_required'; end if;
+  if v_dob > current_date then raise exception 'player_birth_date_invalid'; end if;
 
   if p_entity_type = 'club' then
     select o.id, o.name into v_org_id, v_destination_name
@@ -326,6 +327,10 @@ begin
   from public.player_records pr
   where pr.user_id = v_request.player_user_id;
 
+  if v_dob is null or v_dob > current_date then
+    raise exception 'player_birth_date_invalid';
+  end if;
+
   if auth.uid() = v_request.player_user_id
      and v_dob <= (current_date - interval '18 years')::date then
     v_role := 'player';
@@ -437,7 +442,8 @@ begin
   from public.player_records pr
   where pr.user_id = v_request.player_user_id
   for update;
-  if v_registration_status is distinct from 'approved' or v_verified_at is null or v_dob is null then
+  if v_registration_status is distinct from 'approved' or v_verified_at is null
+     or v_dob is null or v_dob > current_date then
     raise exception 'player_verification_or_birth_date_invalid';
   end if;
 
