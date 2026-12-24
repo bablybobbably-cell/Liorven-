@@ -386,6 +386,7 @@ set search_path = ''
 as $function$
 declare
   v_request private.player_transfer_requests%rowtype;
+  v_player_user_id uuid;
   v_dob date;
   v_registration_status text;
   v_verified_at timestamptz;
@@ -399,6 +400,13 @@ begin
   if not private.is_platform_owner() then
     raise exception 'not_platform_owner' using errcode = '42501';
   end if;
+
+  -- Keep the same lock order as request creation: player account, then request.
+  select r.player_user_id into v_player_user_id
+  from private.player_transfer_requests r
+  where r.id=p_request_id;
+  if not found then raise exception 'transfer_request_not_found'; end if;
+  perform 1 from auth.users u where u.id=v_player_user_id for update;
 
   select * into v_request
   from private.player_transfer_requests
@@ -453,8 +461,6 @@ begin
       and a.status = 'active' and o.organization_type = 'academy' and o.status = 'active';
   end if;
   if v_org_id is null then raise exception 'destination_not_active'; end if;
-
-  perform 1 from auth.users u where u.id=v_request.player_user_id for update;
 
   perform 1 from public.player_affiliations pa
   where pa.player_user_id = v_request.player_user_id
