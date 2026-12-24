@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 import "./style.css";
 
-const APP_VERSION = "1.10.7";
+const APP_VERSION = "1.10.8";
 
 const AuthContext = createContext(null);
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || "";
@@ -443,6 +443,21 @@ function DashboardApp({ workspace = null }) {
     {selectedPlayer && <div className="modal-backdrop" onMouseDown={e => e.target === e.currentTarget && setSelectedPlayer(null)}>
       <div className="modal profile-modal">
         <div className="modal-head"><div><h3>الملف الرياضي — {selectedPlayer.name}</h3><p>بيانات رياضية أساسية قابلة للتحديث.</p></div><button className="icon-btn" onClick={() => setSelectedPlayer(null)}><X/></button></div>
+        <section className="passport-card" aria-label="جواز سفر كروي عام">
+          <div className="passport-card-top"><span className="passport-kicker">LIORVEN · GLOBAL FOOTBALL PASSPORT</span><span className="passport-star">★</span></div>
+          <div className="passport-card-body">
+            <div className="passport-emblem"><Trophy size={30}/><b>LIORVEN</b></div>
+            <div className="passport-player">
+              <small>جواز سفر كروي عام</small>
+              <h2>{selectedPlayer.name}</h2>
+              <p>{profileDraft.primary_position || selectedPlayer.primary_position || "المركز غير محدد"} · {profileDraft.nationality || selectedPlayer.nationality || "الجنسية غير محددة"}</p>
+              <div className="passport-facts"><span>رقم القميص <b>{profileDraft.jersey_number || selectedPlayer.jersey_number || "—"}</b></span><span>الفريق <b>{selectedPlayer.team || "غير محدد"}</b></span></div>
+            </div>
+            <div className="passport-qr" aria-label="رمز الاستجابة السريعة غير مفعل"><div className="passport-qr-pattern"><i/><i/><i/><i/><i/><i/><i/><i/><i/></div><small>QR غير مُفعّل بعد</small></div>
+          </div>
+          <div className="passport-card-foot"><span>رقم الجواز: يصدر بعد اعتماد ملف اللاعب</span><span className="passport-status">{selectedPlayer.status || "ملف قيد الاستكمال"}</span></div>
+          <p className="passport-disclaimer">بطاقة معاينة تصميمية فقط؛ لا تمثل اعتمادًا رسميًا ولا تحتوي حاليًا على رمز تحقق قابل للمسح.</p>
+        </section>
         <div className="profile-grid">
           <div><label>تاريخ الميلاد</label><input type="date" value={profileDraft.birth_date} onChange={e=>setProfileDraft({...profileDraft,birth_date:e.target.value})}/></div>
           <div><label>الجنسية</label><input value={profileDraft.nationality} onChange={e=>setProfileDraft({...profileDraft,nationality:e.target.value})} placeholder="الجنسية"/></div>
