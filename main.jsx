@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 import "./style.css";
 
-const APP_VERSION = "1.10.7";
+const APP_VERSION = "1.10.8";
 
 const AuthContext = createContext(null);
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || "";
@@ -21,6 +21,8 @@ const hiddenNonCoreNavIds = new Set(["finance", "payroll", "staff_attendance", "
 
 const navItems = [
   { id: "dashboard", label: "لوحة التحكم", icon: LayoutDashboard },
+  { id: "player_experience", label: "صفحة اللاعب — الجواز الكروي", icon: UserRound },
+  { id: "training_schedule", label: "جدول التدريبات والحصص", icon: CalendarDays },
   { id: "platform_admin", label: "إدارة LIORVEN المركزية", icon: ShieldCheck, ownerOnly: true },
   { id: "club_affiliation_links", label: "ربط انتماءات اللاعبين بالأندية", icon: Trophy, ownerOnly: true },
   { id: "pages_network", label: "صفحات الأندية والأخبار", icon: Newspaper },
@@ -426,6 +428,8 @@ function DashboardApp({ workspace = null }) {
         <PlatformAdBanner surface="main" />
         {cloudNotice && <div className={`notice ${cloudNotice.startsWith("تعذر") ? "cloud-error" : "cloud-ok"}`} role="status"><div className="notice-icon"><ShieldCheck size={18}/></div><div><b>{organizationId ? "حالة قاعدة البيانات" : "وضع التخزين المحلي"}</b><p>{cloudNotice}</p></div></div>}
         {cloudLoading ? <div className="panel coming-soon"><h2>جارٍ تحميل بيانات المؤسسة...</h2><p>لن نعرض بيانات تجريبية بدلًا من بيانات حسابك أثناء المزامنة.</p></div> : active === "platform_admin" && workspace?.role === "platform_owner" ? <PlatformAdminDashboard /> : active === "club_affiliation_links" && workspace?.role === "platform_owner" ? <ClubAffiliationLinkCenter /> : active === "pages_network" ? <ClubNewsPagesCenter user={auth?.user} isOwner={workspace?.role === "platform_owner"}/> : active === "ads" && workspace?.role === "platform_owner" ? <AdvertisingCenter /> : active === "commercial_network" ? <CommercialNetwork isOwner={workspace?.role === "platform_owner"} /> : active === "doctors" ? <DoctorsNetwork isOwner={workspace?.role === "platform_owner"} /> : active === "physiotherapy" ? (workspace?.role === "platform_owner" ? <PhysiotherapyNetwork /> : <PhysiotherapyPublicNetwork />) : active === "behavioral_support" ? <SupportPublicNetwork networkType="behavioral" user={auth?.user} /> : active === "mental_health" ? <SupportPublicNetwork networkType="mental_health" user={auth?.user} /> : active === "support_network_admin" && workspace?.role === "platform_owner" ? <SupportNetworkAdmin /> : active === "support_promotion" ? <SupportPromotionCenter user={auth?.user} isOwner={workspace?.role === "platform_owner"}/> : active === "security" ? <AccountSecurityCenter user={auth?.user}/> : active === "social" ? <SocialCommunicationCenter user={auth?.user} isPlatformOwner={workspace?.role === "platform_owner"}/> : active === "notifications" ? <NotificationsCenter organizationId={organizationId} user={auth?.user} /> : active === "finance" ? <FinanceCenter organizationId={organizationId} role={workspace?.role} players={data.players} /> : active === "payroll" ? <PayrollCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "staff_attendance" ? <StaffAttendanceCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "staff_reviews" ? <StaffPerformanceReviews organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "branch_reports" ? <BranchDepartmentReports organizationId={organizationId} role={workspace?.role} /> : active === "staff_contracts" ? <StaffContractsCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "staff_profiles" ? <StaffProfessionalProfiles organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "recruitment" ? <RecruitmentCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "org_structure" ? <OrganizationStructureCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "branch_scopes" ? <BranchManagerScopesCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "access_control" ? <AccessGovernanceCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "academy_members" ? <AcademyMembersCenter organizationId={organizationId} role={workspace?.role} /> : active === "dashboard" ? <Dashboard counts={counts} data={data} onNavigate={setActive} onBackup={exportBackup} cloudConnected={Boolean(organizationId)}/> :
+          active === "player_experience" ? <PlayerExperienceCenter players={data.players} user={auth?.user}/> :
+          active === "training_schedule" ? <TrainingScheduleCenter teams={data.teams}/> :
           active === "attendance" ? <PlayerAttendanceCenter organizationId={organizationId} /> :
           active === "matches" ? <MatchesTournamentsCenter organizationId={organizationId} /> :
           active === "player_media" ? <PlayerMediaLibrary players={data.players} organizationId={organizationId} /> :
@@ -628,6 +632,11 @@ function UniversalMediaUpload({ user }) {
     if(error){setNotice("تعذر فتح الملف: "+error.message);return;}
     window.open(data.signedUrl,"_blank","noopener,noreferrer");
   }
+  async function downloadFile(item) {
+    const {data,error}=await supabase.storage.from(bucket).createSignedUrl(item.object_path,60,{download:item.title||true});
+    if(error){setNotice("تعذر إنشاء رابط تحميل آمن: "+error.message);return;}
+    const a=document.createElement("a");a.href=data.signedUrl;a.download=item.title||"liorven-media";a.rel="noopener noreferrer";a.click();
+  }
   return <section className="universal-media-bar" aria-label="رفع الملفات الشخصية">
     <div className="universal-media-actions">
       <button className="btn secondary" type="button" disabled={busy} onClick={()=>imageRef.current?.click()}><Images size={16}/> رفع صورة</button>
@@ -639,7 +648,7 @@ function UniversalMediaUpload({ user }) {
     </div>
     {notice&&<p className="universal-media-notice" role="status">{notice}</p>}
     {libraryOpen&&<div className="universal-media-library"><div className="panel-head"><div><b>مكتبتي الشخصية</b><p>ملفات خاصة بهذا الحساب فقط.</p></div><button className="btn secondary small" onClick={loadLibrary}>تحديث</button></div>
-      {!supabase||!user?.id?<p>سجّل الدخول واربط قاعدة البيانات لاستخدام المكتبة.</p>:items.length===0?<p>لا توجد ملفات محفوظة بعد.</p>:<div className="universal-media-list">{items.map(item=><div key={item.id}><span>{item.kind==="image"?<Images size={16}/>:<Video size={16}/>}</span><b title={item.title}>{item.title}</b><small>{(item.size_bytes/1048576).toFixed(1)} MB</small><button className="btn secondary small" onClick={()=>openFile(item)}>فتح</button></div>)}</div>}
+      {!supabase||!user?.id?<p>سجّل الدخول واربط قاعدة البيانات لاستخدام المكتبة.</p>:items.length===0?<p>لا توجد ملفات محفوظة بعد.</p>:<div className="universal-media-list">{items.map(item=><div key={item.id}><span>{item.kind==="image"?<Images size={16}/>:<Video size={16}/>}</span><b title={item.title}>{item.title}</b><small>{(item.size_bytes/1048576).toFixed(1)} MB</small><div className="media-row-actions"><button className="btn secondary small" onClick={()=>openFile(item)}>فتح</button><button className="btn gold small" onClick={()=>downloadFile(item)}><Download size={13}/> تحميل</button></div></div>)}</div>}
     </div>}
   </section>;
 }
@@ -2948,6 +2957,96 @@ function MatchesTournamentsCenter({ organizationId }) {
     <section className="panel"><h2>البطولات المسجلة</h2>{tournaments.length?<ul>{tournaments.map(t=><li key={t.id}>{t.name} · {t.starts_on||"لم يحدد تاريخ البداية"}</li>)}</ul>:<p className="security-muted">لا توجد بطولات مسجلة.</p>}</section>
   </>;
 }
+
+
+function PlayerExperienceCenter({players=[],user}) {
+  const [selectedId,setSelectedId]=useState(players[0]?.id||"");
+  const [language,setLanguage]=useState("ar");
+  useEffect(()=>{if(!players.some(p=>String(p.id)===String(selectedId)))setSelectedId(players[0]?.id||"");},[players,selectedId]);
+  const player=players.find(p=>String(p.id)===String(selectedId))||players[0]||null;
+  const officialClubs=[
+    {name:"الاتحاد السكندري",url:"https://www.itthadalexsc.com/"},
+    {name:"سموحة",url:"https://smouhasportingclub.com/"},
+    {name:"سبورتنج",url:"https://alexsportingclub.com/"},
+    {name:"الأوليمبي",url:"https://olympiclub.com/"},
+    {name:"حرس الحدود",url:"https://haraselhodoud.com/"},
+    {name:"الأهلي",url:"https://www.alahlyegypt.com/ar"},
+    {name:"الزمالك",url:"https://www.zamaleksc.com/"},
+    {name:"زد",url:"https://zedfootballclub.com/"},
+    {name:"إنبي",url:"https://enppisc.com/"}
+  ];
+  const contentCards=[
+    {icon:BookOpen,title:"الأكاديمية الإلكترونية",description:"مركز التدريب والتعليم للاعبين."},
+    {icon:Store,title:"المحال الرياضية",description:"دليل المحال والخدمات الرياضية المعتمدة."},
+    {icon:HeartHandshake,title:"برامج التغذية",description:"إرشادات وبرامج تغذية رياضية."},
+    {icon:Trophy,title:"الألعاب الرياضية",description:"محتوى رياضي وأنشطة متنوعة."},
+    {icon:Activity,title:"تحليلات الدوري الإنجليزي والأوروبي",description:"تحليلات ومتابعة كروية دون بث مباشر."},
+    {icon:Video,title:"أهداف ومقاطع اللاعبين القدامى",description:"مكتبة مرئية تعليمية وإلهامية."}
+  ];
+  return <div className="player-experience-page">
+    <div className="page-heading"><div><div className="eyebrow">LIORVEN PLAYER PASSPORT</div><h1>صفحة اللاعب</h1><p>الجواز الكروي والملف الرياضي والأدوات الأساسية في مساحة واحدة.</p></div>
+      {players.length>1&&<label className="player-select-label">اختيار اللاعب<select value={selectedId} onChange={e=>setSelectedId(e.target.value)}>{players.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>}
+    </div>
+    <section className="player-passport-hero">
+      <div className="passport-emblem"><Trophy size={30}/></div>
+      <div className="passport-main"><span className="passport-kicker">LIORVEN · GLOBAL FOOTBALL IDENTITY</span><h2>جواز سفر كروي عام</h2><h3>{player?.name||"ملف اللاعب"}</h3><p>{player?.team||"الارتباط الرياضي سيظهر بعد استكمال بيانات الملف"} · {player?.sport||"كرة القدم"}</p></div>
+      <div className="passport-code"><QrCode size={27}/><b>رمز QR</b><small>يُفعّل بعد اعتماد الرقم الكودي</small></div>
+    </section>
+    <div className="player-passport-grid">
+      <article className="player-info-card"><span>الرقم الكودي للاعب</span><strong>يُخصص بعد اعتماد الملف</strong><small>معرّف موحد لملف اللاعب داخل LIORVEN.</small></article>
+      <article className="player-info-card"><span>حالة الملف الرياضي</span><strong>{player?.status||"بانتظار استكمال البيانات"}</strong><small>لا يُعرض أي توثيق قبل المراجعة الفعلية.</small></article>
+      <article className="player-info-card"><span>الباقة واستهلاكها</span><strong>لم تُفعّل باقة بعد</strong><small>سيظهر الرصيد والاستهلاك عند تفعيل نظام الباقات.</small></article>
+    </div>
+    <section className="panel player-tools-panel">
+      <div className="panel-head"><div><h2>أدوات اللاعب</h2><p>الوصول السريع إلى خدمات الحساب والوسائط والتواصل.</p></div><UserRound/></div>
+      <div className="player-tool-grid">
+        <div className="player-tool-card"><Images/><b>الصور والفيديو</b><small>استخدم أزرار الرفع ومكتبتي أعلى الصفحة، مع تحميل آمن لكل ملف.</small></div>
+        <div className="player-tool-card"><Languages/><b>الترجمة</b><select value={language} onChange={e=>setLanguage(e.target.value)}><option value="ar">العربية</option><option value="en">English</option><option value="fr">Français</option><option value="es">Español</option><option value="de">Deutsch</option><option value="it">Italiano</option><option value="pt">Português</option><option value="tr">Türkçe</option><option value="ru">Русский</option><option value="zh">中文</option></select><small>اختيار اللغة محفوظ في المعاينة؛ الترجمة الشاملة لمحتوى الحساب قيد الربط.</small></div>
+        <div className="player-tool-card"><PhoneCall/><b>المكالمات الصوتية والمرئية</b><small>واجهة الاتصال ستظهر بعد تفعيل خدمة الاتصال والصلاحيات.</small><div className="player-tool-actions"><button className="btn secondary small" disabled>مكالمة صوتية</button><button className="btn secondary small" disabled>مكالمة فيديو</button></div></div>
+        <div className="player-tool-card"><ShieldCheck/><b>الخصوصية والتحكم</b><small>بيانات الاتصال الخاصة لا تظهر للعامة، وتخضع لصلاحيات الحساب وموافقة اللاعب أو ولي الأمر.</small></div>
+      </div>
+    </section>
+    <section className="panel">
+      <div className="panel-head"><div><h2>صفحات الأندية الرسمية</h2><p>روابط مباشرة إلى المواقع الرسمية للأندية التسعة.</p></div><Globe2/></div>
+      <div className="official-club-grid">{officialClubs.map(club=><a key={club.name} href={club.url} target="_blank" rel="noopener noreferrer" className="official-club-link"><span>{club.name}</span><small>فتح الصفحة الرسمية ↗</small></a>)}</div>
+    </section>
+    <section className="panel">
+      <div className="panel-head"><div><h2>مركز التدريب والمعرفة الرياضية</h2><p>أقسام محتوى اللاعب المعتمدة ضمن LIORVEN.</p></div><BookOpen/></div>
+      <div className="player-content-grid">{contentCards.map(item=>{const Icon=item.icon;return <article className="player-content-card" key={item.title}><Icon/><b>{item.title}</b><p>{item.description}</p><span>واجهة القسم جاهزة · المحتوى يُفعّل تدريجيًا</span></article>;})}</div>
+    </section>
+    <p className="player-preview-note">هذه معاينة واجهة: الرقم الكودي وQR والباقة والاتصال والترجمة الكاملة لا تُعرض كخدمات مفعّلة قبل ربطها والتحقق منها فعليًا.</p>
+  </div>;
+}
+
+function TrainingScheduleCenter({teams=[]}) {
+  const days=[["sat","السبت"],["sun","الأحد"],["mon","الإثنين"],["tue","الثلاثاء"],["wed","الأربعاء"],["thu","الخميس"],["fri","الجمعة"]];
+  const [sessions,setSessions]=useState([]);
+  const [teamFilter,setTeamFilter]=useState("all");
+  const [dayFilter,setDayFilter]=useState("all");
+  const [form,setForm]=useState({title:"تدريب كرة قدم",team:teams[0]?.name||"",day:"sat",time:"17:00",duration:"90",location:"",notes:""});
+  const [notice,setNotice]=useState("");
+  useEffect(()=>{try{const saved=JSON.parse(localStorage.getItem("liorven-weekly-training")||"[]");setSessions(Array.isArray(saved)?saved:[]);}catch{setSessions([]);}},[]);
+  useEffect(()=>{if(!form.team&&teams[0]?.name)setForm(v=>({...v,team:teams[0].name}));},[teams]);
+  function addSession(e){e.preventDefault();if(!form.title.trim()||!form.team||!form.time){setNotice("أكمل اسم الحصة والفريق والموعد.");return;}const item={...form,id:String(Date.now())+"-"+String(sessions.length+1)};const next=[...sessions,item];setSessions(next);localStorage.setItem("liorven-weekly-training",JSON.stringify(next));setNotice("تمت إضافة الحصة إلى جدول المعاينة الأسبوعي على هذا الجهاز.");}
+  function removeSession(id){const next=sessions.filter(x=>x.id!==id);setSessions(next);localStorage.setItem("liorven-weekly-training",JSON.stringify(next));}
+  const visible=sessions.filter(x=>(teamFilter==="all"||x.team===teamFilter)&&(dayFilter==="all"||x.day===dayFilter));
+  return <div className="training-schedule-page">
+    <div className="page-heading"><div><div className="eyebrow">WEEKLY TRAINING PLAN</div><h1>جدول التدريبات والحصص</h1><p>تنظيم أسبوعي واضح للحصص حسب الفريق واليوم.</p></div><span className="schedule-count">{visible.length} حصة ظاهرة</span></div>
+    {notice&&<div className="notice"><div><b>تحديث الجدول</b><p>{notice}</p></div></div>}
+    <section className="panel">
+      <div className="panel-head"><div><h2>تصفية الجدول</h2><p>اعرض حصص فريق محدد أو يوم محدد.</p></div><CalendarDays/></div>
+      <div className="schedule-filters"><label>الفريق<select value={teamFilter} onChange={e=>setTeamFilter(e.target.value)}><option value="all">كل الفرق</option>{teams.map(t=><option key={t.id} value={t.name}>{t.name}</option>)}</select></label><label>اليوم<select value={dayFilter} onChange={e=>setDayFilter(e.target.value)}><option value="all">كل أيام الأسبوع</option>{days.map(d=><option key={d[0]} value={d[0]}>{d[1]}</option>)}</select></label></div>
+      <div className="weekly-schedule-grid">{days.map(([key,label])=><article className="schedule-day" key={key}><h3>{label}</h3>{visible.filter(x=>x.day===key).sort((a,b)=>a.time.localeCompare(b.time)).map(item=><div className="schedule-session" key={item.id}><b>{item.title}</b><span>{item.time} · {item.duration} دقيقة</span><small>{item.team}{item.location?" · "+item.location:""}</small>{item.notes&&<small>{item.notes}</small>}<button className="schedule-remove" onClick={()=>removeSession(item.id)}>حذف من المعاينة</button></div>)}{visible.every(x=>x.day!==key)&&<p className="schedule-empty">لا توجد حصص</p>}</article>)}</div>
+    </section>
+    <form className="panel schedule-form" onSubmit={addSession}>
+      <div className="panel-head"><div><h2>إضافة حصة تدريبية</h2><p>أدخل بيانات الحصة لتظهر في الجدول الأسبوعي.</p></div><Plus/></div>
+      <div className="schedule-form-grid"><label>اسم الحصة<input value={form.title} onChange={e=>setForm(v=>({...v,title:e.target.value}))} required maxLength={100}/></label><label>الفريق<select value={form.team} onChange={e=>setForm(v=>({...v,team:e.target.value}))} required><option value="">اختر الفريق</option>{teams.map(t=><option key={t.id} value={t.name}>{t.name}</option>)}</select></label><label>اليوم<select value={form.day} onChange={e=>setForm(v=>({...v,day:e.target.value}))}>{days.map(d=><option key={d[0]} value={d[0]}>{d[1]}</option>)}</select></label><label>الوقت<input type="time" value={form.time} onChange={e=>setForm(v=>({...v,time:e.target.value}))} required/></label><label>المدة بالدقائق<input type="number" min="15" max="300" step="15" value={form.duration} onChange={e=>setForm(v=>({...v,duration:e.target.value}))}/></label><label>مكان التدريب<input value={form.location} onChange={e=>setForm(v=>({...v,location:e.target.value}))} placeholder="اختياري"/></label><label className="schedule-wide">ملاحظات<textarea rows="2" value={form.notes} onChange={e=>setForm(v=>({...v,notes:e.target.value}))} placeholder="تعليمات الحصة (اختياري)"/></label></div>
+      <button className="btn gold" type="submit"><Plus size={16}/> إضافة إلى الجدول</button>
+      <p className="schedule-local-note">حاليًا يُحفظ هذا الجدول محليًا على جهاز المعاينة فقط؛ لم يتم إنشاء جداول أو تعديل قاعدة بيانات LIORVEN.</p>
+    </form>
+  </div>;
+}
+
 
 function Section({ active, title, rows, search, setSearch, onAdd, onDelete, onBackup, onOpenPlayer }) {
   const config = {
