@@ -80,4 +80,25 @@ assert.doesNotMatch(sql, /insert\s+into\s+auth\.users/i, "transfer must not crea
 assert.match(sql, /revoke all on function public\.owner_execute_player_transfer\(uuid\) from public, anon, authenticated/i);
 assert.match(sql, /grant execute on function public\.owner_execute_player_transfer\(uuid\) to authenticated/i);
 
-console.log(`LIORVEN transfer static checks passed (${functions.length} RPCs; SQL runtime tests still required).`);
+
+const appPath = new URL("../main.jsx", import.meta.url);
+const app = readFileSync(appPath, "utf8");
+const featuredClubNames = [
+  "الاتحاد السكندري",
+  "سموحة السكندري",
+  "سبورتنج السكندري",
+  "الأوليمبي السكندري",
+  "حرس الحدود السكندري",
+  "الأهلي القاهري",
+  "الزمالك القاهري",
+  "زد القاهري",
+  "إنبي القاهري",
+];
+for (const clubName of featuredClubNames) {
+  assert.ok(app.includes(`name: "${clubName}"`), `missing featured club link: ${clubName}`);
+}
+assert.match(app, /function FeaturedClubOfficialLinks\(\)/, "player official-club links component must exist");
+assert.match(app, /profile\.account_type==="player"&&<FeaturedClubOfficialLinks\/>/, "official-club links must appear on player profile");
+assert.match(app, /<FeaturedClubOfficialLinks\/>/, "official-club links must be reusable in player profile views");
+
+console.log(`LIORVEN transfer and player club-link static checks passed (${functions.length} RPCs; SQL runtime tests still required).`);
