@@ -128,7 +128,7 @@ returns void
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   v_user_id uuid;
   v_player_id uuid;
@@ -199,7 +199,7 @@ begin
     end if;
   end if;
 end;
-$;
+$$;
 revoke all on function public.save_my_player_club_claim(text) from public, anon;
 revoke all on function public.get_my_player_club_claim() from public, anon;
 revoke all on function public.get_pending_player_club_claims() from public, anon;
