@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Activity, Apple, BookOpen, CalendarDays, ExternalLink, Gamepad2, LockKeyhole, MessageCircle, Phone, Printer, QrCode, ShieldCheck, Trophy, Video } from "lucide-react";
 import "./player-profile.css";
 
@@ -41,9 +41,16 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
     ["الرقم الرياضي",profile?.jersey_number || "غير مسجل"]
   ],[displayName,position,nationality,profile]);
 
+  useEffect(()=>{
+    const clearPrintMode=()=>{document.body.classList.remove("liorven-print-public","liorven-print-private");setPrintMode("");};
+    window.addEventListener("afterprint",clearPrintMode);
+    return ()=>window.removeEventListener("afterprint",clearPrintMode);
+  },[]);
   function printPassport(mode){
     setPrintMode(mode);
-    window.setTimeout(()=>window.print(),80);
+    document.body.classList.remove("liorven-print-public","liorven-print-private");
+    document.body.classList.add(mode==="public"?"liorven-print-public":"liorven-print-private");
+    window.setTimeout(()=>window.print(),100);
   }
   function nextQuestion(){
     if(quizAnswer===null)return;
