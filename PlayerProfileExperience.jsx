@@ -21,7 +21,7 @@ const QUIZ = [
   { q:"أي جزء من الجسم لا يجوز للاعب الميداني استخدامه عمدًا للعب الكرة؟", a:["الرأس","اليد والذراع","القدم"], correct:1 }
 ];
 
-export default function PlayerProfileExperience({ user, profile, onOpenCommunication, playerHistory = null, mediaPlayerId = null, organizationId = null, supabaseClient = null }) {
+export default function PlayerProfileExperience({ user, profile, onOpenCommunication, playerHistory = null, mediaPlayerId = null, organizationId = null, supabaseClient = null, selfProfile = false }) {
   const [tab,setTab]=useState("overview");
   const [printMode,setPrintMode]=useState("");
   const [quizIndex,setQuizIndex]=useState(0);
@@ -38,6 +38,11 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
   const [mediaLoading,setMediaLoading]=useState(false);
   const [mediaBusy,setMediaBusy]=useState(false);
   const [mediaNotice,setMediaNotice]=useState("");
+  const [registrationRecord,setRegistrationRecord]=useState(null);
+  const [registrationAffiliations,setRegistrationAffiliations]=useState([]);
+  const [registrationDocuments,setRegistrationDocuments]=useState([]);
+  const [registrationLoading,setRegistrationLoading]=useState(false);
+  const [registrationNotice,setRegistrationNotice]=useState("");
   const displayName=profile?.display_name || user?.user_metadata?.display_name || "لاعب LIORVEN";
   const position=profile?.primary_position || profile?.position || "غير محدد";
   const nationality=profile?.nationality || "غير محددة";
@@ -53,6 +58,37 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
     try { localStorage.setItem(nutritionKey, JSON.stringify(meals)); }
     catch { /* local storage may be unavailable; retain current session values */ }
   },[nutritionKey,meals]);
+  useEffect(()=>{
+    let alive=true;
+    async function loadOwnRegistration(){
+      if(!selfProfile || !user?.id || !supabaseClient){
+        setRegistrationRecord(null);setRegistrationAffiliations([]);setRegistrationDocuments([]);
+        setRegistrationLoading(false);return;
+      }
+      setRegistrationLoading(true);setRegistrationNotice("");
+      const [recordResult,affiliationResult,documentResult]=await Promise.all([
+        supabaseClient.from("player_records")
+          .select("user_id,date_of_birth,playing_position,registration_status,verified_at,rejection_reason,submitted_at,contact_phone")
+          .eq("user_id",user.id).maybeSingle(),
+        supabaseClient.from("player_affiliations")
+          .select("id,entity_type,organization_id,academy_id,status,joined_at")
+          .eq("player_user_id",user.id).order("joined_at",{ascending:false}),
+        supabaseClient.from("player_documents")
+          .select("id,document_type,review_status,rejection_reason,submitted_at")
+          .eq("player_user_id",user.id).order("submitted_at",{ascending:false})
+      ]);
+      if(!alive)return;
+      if(recordResult.error || affiliationResult.error || documentResult.error){
+        setRegistrationNotice("تعذر تحميل بعض بيانات التسجيل والانتماء وفق صلاحيات الحساب. لم نعرض بيانات بديلة أو تقديرية.");
+      }
+      setRegistrationRecord(recordResult.error?null:recordResult.data||null);
+      setRegistrationAffiliations(affiliationResult.error?[]:affiliationResult.data||[]);
+      setRegistrationDocuments(documentResult.error?[]:documentResult.data||[]);
+      setRegistrationLoading(false);
+    }
+    loadOwnRegistration();
+    return ()=>{alive=false;};
+  },[selfProfile,user?.id,supabaseClient]);
   useEffect(()=>{
     let alive=true;
     async function loadMedia(){
@@ -136,7 +172,7 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
   const tabs=[
     ["overview","نظرة عامة",Activity],["career","المسيرة والإحصائيات",Trophy],["media","الصور والفيديوهات",Images],["passports","الجواز الكروي",Trophy],
     ["nutrition","البرنامج الغذائي",Apple],["games","الألعاب",Gamepad2],
-    ["analysis","تحليلات خارجية",Video],["clubs","الأندية",BookOpen],["calls","المكالمات",Phone]
+    ["analysis","تحليلات خارجية",Video],["clubs","الأندية",BookOpen],["registration","التسجيل والانتماء",ShieldCheck],["calls","المكالمات",Phone]
   ];
   return <div className="player-experience" dir="rtl">
     <header className="player-experience-hero">
@@ -172,6 +208,24 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
         {playerHistory.matches?.length ? <div className="player-career-table"><table><thead><tr><th>التاريخ</th><th>المنافس</th><th>النتيجة</th><th>المشاركة</th><th>دقائق</th><th>أهداف</th><th>صناعة</th></tr></thead><tbody>{playerHistory.matches.map(row=>{const m=row.matches||{};return <tr key={row.id}><td>{m.starts_at?new Date(m.starts_at).toLocaleDateString("ar-EG"):"—"}</td><td>{m.opponent||"—"}</td><td>{m.team_score==null||m.opponent_score==null?"—":`${m.team_score} - ${m.opponent_score}`}</td><td>{row.participation_status==="played"?"شارك":row.selection_status==="starter"?"أساسي ولم يشارك":"احتياطي ولم يشارك"}</td><td>{row.participation_status==="played"?(row.minutes_played??0):0}</td><td>{row.participation_status==="played"?(row.goals??0):0}</td><td>{row.participation_status==="played"?(row.assists??0):0}</td></tr>;})}</tbody></table></div> : <p className="player-inline-note">لا توجد مباريات مسجلة بعد.</p>}
       </> : <div className="player-inline-note">سجل المباريات متاح حاليًا من ملف اللاعب الإداري المرتبط بالمؤسسة. لم يتم ربط حساب اللاعب الشخصي بهذا السجل بعد.</div>}
       <p className="player-feature-note">الأرقام محسوبة من سجلات التشكيل والمشاركة المسجلة فقط، ولا تشمل مؤسسات أو بطولات غير متصلة بـ LIORVEN.</p>
+    </section>}
+    {tab==="registration"&&<section className="player-feature-section">
+      <div className="player-section-heading"><div><span className="player-eyebrow">PLAYER REGISTRATION</span><h3>بيانات التسجيل والانتماء الرياضي</h3><p>بيانات حساب اللاعب نفسه كما هي محفوظة في LIORVEN.</p></div><ShieldCheck/></div>
+      {!selfProfile?<div className="player-inline-note">هذه البيانات خاصة بصاحب الحساب، ولا تُعرض من ملف إداري أو ملف لاعب آخر.</div>:registrationLoading?<p className="player-inline-note">جارٍ تحميل بيانات التسجيل...</p>:<>
+        {registrationRecord?<div className="player-career-stats">
+          <div><b>{registrationRecord.registration_status==="approved"?"معتمد":registrationRecord.registration_status==="submitted"?"قيد المراجعة":registrationRecord.registration_status==="rejected"?"يحتاج استكمالًا":"غير مكتمل"}</b><small>حالة التسجيل</small></div>
+          <div><b>{registrationRecord.date_of_birth||"—"}</b><small>تاريخ الميلاد</small></div>
+          <div><b>{registrationRecord.playing_position||"—"}</b><small>المركز المسجل</small></div>
+          <div><b>{registrationRecord.verified_at?"تم التحقق":"لم يتم التحقق"}</b><small>اعتماد الهوية</small></div>
+        </div>:<div className="player-inline-note">لا يوجد سجل تسجيل لاعب مرتبط بهذا الحساب حتى الآن.</div>}
+        {registrationRecord?.rejection_reason&&<div className="player-inline-note">ملاحظات المراجعة: {registrationRecord.rejection_reason}</div>}
+        <h4 className="player-subheading">مستندات إثبات الهوية</h4>
+        {registrationDocuments.length?<div className="player-career-table"><table><thead><tr><th>نوع المستند</th><th>الحالة</th><th>تاريخ الإرسال</th><th>ملاحظة</th></tr></thead><tbody>{registrationDocuments.map(doc=><tr key={doc.id}><td>{doc.document_type==="identity"?"إثبات هوية":doc.document_type}</td><td>{doc.review_status==="approved"?"معتمد":doc.review_status==="rejected"?"مرفوض":doc.review_status==="pending"?"قيد المراجعة":doc.review_status}</td><td>{doc.submitted_at?new Date(doc.submitted_at).toLocaleDateString("ar-EG"):"—"}</td><td>{doc.rejection_reason||"—"}</td></tr>)}</tbody></table></div>:<p className="player-inline-note">لا توجد مستندات مسجلة.</p>}
+        <h4 className="player-subheading">الانتماءات الرياضية</h4>
+        {registrationAffiliations.length?<div className="player-career-table"><table><thead><tr><th>النوع</th><th>الحالة</th><th>تاريخ التسجيل</th></tr></thead><tbody>{registrationAffiliations.map(item=><tr key={item.id}><td>{item.entity_type==="club"?"نادي":item.entity_type==="academy"?"أكاديمية":"جهة رياضية"}</td><td>{item.status==="active"?"نشط":item.status==="pending"?"قيد المراجعة":item.status==="rejected"?"مرفوض":item.status||"—"}</td><td>{item.joined_at?new Date(item.joined_at).toLocaleDateString("ar-EG"):"—"}</td></tr>)}</tbody></table></div>:<p className="player-inline-note">لا توجد انتماءات موثقة مرتبطة بهذا الحساب. يمكن أن يكون اسم النادي المدخل في طلب الربط غير موثق حتى تتم مراجعته.</p>}
+        <div className="player-inline-note">حالة التسجيل لا تعني تلقائيًا اعتماد النادي أو الأكاديمية. بيانات الهاتف والمستندات لا تظهر في الجواز العام.</div>
+      </>}
+      {registrationNotice&&<p className="player-media-notice" role="status">{registrationNotice}</p>}
     </section>}
     {tab==="media"&&<section className="player-feature-section">
       <div className="player-section-heading"><div><span className="player-eyebrow">PLAYER MEDIA VAULT</span><h3>الصور والفيديوهات والمستندات</h3><p>ملفات اللاعب الخاصة مع إمكانية العرض والتنزيل.</p></div><Images/></div>
