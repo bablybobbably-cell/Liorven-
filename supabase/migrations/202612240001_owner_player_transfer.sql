@@ -525,7 +525,7 @@ begin
   -- Keep old organization rosters consistent with the affiliation history.
   -- Close active team memberships and deactivate only the old organization player rows.
   update public.team_memberships tm
-     set left_on=current_date
+     set left_on=greatest(current_date, tm.joined_on)
    where tm.left_on is null
      and exists (
        select 1
