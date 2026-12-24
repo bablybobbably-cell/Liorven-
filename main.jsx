@@ -1706,7 +1706,7 @@ function OwnerPlayerTransferCenter() {
     setNotice(result?.result_status==="already_linked"?"اللاعب مرتبط بالفعل بهذه الجهة؛ لم يُنشأ ارتباط مكرر.":"تم نقل ارتباط اللاعب بنجاح مع الاحتفاظ بسجله السابق.");
     await loadRequests();
   }
-  const statusLabels={pending_consent:"بانتظار موافقة اللاعب/ولي الأمر",consented:"تمت الموافقة — جاهز للتنفيذ",declined:"تم رفض الطلب",expired:"انتهت صلاحية الطلب",completed:"اكتمل النقل"};
+  const statusLabels={pending_consent:"بانتظار موافقة اللاعب/ولي الأمر",consented:"تمت الموافقة — جاهز للتنفيذ",declined:"تم رفض الطلب",expired:"انتهت صلاحية الطلب",cancelled:"أُلغي بطلب أحدث لنفس نوع الانتقال",completed:"اكتمل النقل"};
   const eligible=player?.registration_status==="approved"&&Boolean(player?.verified_at)&&Boolean(player?.date_of_birth);
   return <section className="panel platform-section">
     <div className="platform-section-head"><div><h2>نقل وربط ملف لاعب مسجل</h2><p>يُستخدم الحساب نفسه دون إنشاء حساب جديد أو دمج ملفات اعتمادًا على تشابه الأسماء.</p></div><ArrowLeftRight/></div>
