@@ -1664,7 +1664,7 @@ function OwnerPlayerTransferCenter() {
     if(error){setNotice("تعذر تحميل طلبات النقل: "+error.message);return;}
     setRequests(data||[]);
   }
-  useEffect(()=>{loadDestinations("club");loadRequests();},[]);
+  useEffect(()=>{loadRequests();},[]);
   useEffect(()=>{loadDestinations(entityType);},[entityType]);
 
   async function searchPlayer(e) {
