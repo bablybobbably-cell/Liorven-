@@ -59,6 +59,16 @@ This implementation is still a draft until the unchecked database and end-to-end
 - Preserve all old affiliation rows, player records, auth account, profile history, and statistics.
 - If the player is already actively affiliated with the selected destination, return an idempotent “already linked” result without duplicating rows.
 
+## Static validation
+
+Run the source-level regression checks with:
+
+```bash
+npm run test:transfer-static
+```
+
+These checks guard key SQL invariants (RPC security settings, owner gates, RLS/direct grants, consent and expiry checks, roster history, audit events, and no new Auth account creation). They do not execute PostgreSQL and do not replace isolated-database or browser end-to-end tests.
+
 ## Test matrix
 
 - Non-owner cannot search, list destinations, request, consent on behalf of a player, or execute.
