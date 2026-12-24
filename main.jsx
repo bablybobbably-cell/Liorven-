@@ -4247,6 +4247,12 @@ function PlayerSelfRegistrationStart({user}) {
     else setNotice("تم إنشاء ملف اللاعب وحفظ الجنسية وكود الدولة. أكمل تأكيد الهاتف ومستندات إثبات الهوية حتى تراجع LIORVEN التسجيل.");
     await refresh();
   }
+  async function saveCountryPreferences() {
+    setBusy(true);setNotice("");
+    const {error}=await supabase.auth.updateUser({data:{...(user.user_metadata||{}),nationality,phone_country_code:phoneCountryCode}});
+    setBusy(false);
+    setNotice(error ? "تعذر حفظ إعدادات الجنسية وكود الدولة: "+error.message : "تم حفظ الجنسية وكود الدولة.");
+  }
   async function saveContactPhone() {
     const localNumber=phone.replace(/\D/g,"");
     const value=phoneCountryCode+localNumber;
@@ -4333,6 +4339,21 @@ function PlayerSelfRegistrationStart({user}) {
     </form> : <>
       <div className="auth-alert">حالة ملفك: <b>{record.registration_status==="approved"?"معتمد":record.registration_status==="rejected"?"يحتاج إلى استكمال أو تعديل":record.registration_status==="submitted"||record.registration_status==="under_review"?"قيد المراجعة":"غير مكتمل"}</b>{record.rejection_reason ? " — "+record.rejection_reason : ""}</div>
       <section className="auth-form">
+        <h3>الجنسية وبيانات الهاتف</h3>
+        <label>الجنسية
+          <select value={nationality} onChange={e=>{const next=e.target.value;setNationality(next);const country=PLAYER_COUNTRIES.find(x=>x[0]===next);if(country)setPhoneCountryCode(country[2]);}}>
+            {PLAYER_COUNTRIES.map(([code,name])=><option key={code} value={code}>{name}</option>)}
+          </select>
+        </label>
+        <label>كود دولة الهاتف
+          <select value={phoneCountryCode} onChange={e=>setPhoneCountryCode(e.target.value)}>
+            {[...new Map(PLAYER_COUNTRIES.map(x=>[x[2],x])).values()].map(([code,name,dial])=><option key={dial} value={dial}>{name} ({dial})</option>)}
+          </select>
+        </label>
+        <p className="auth-foot">كود الهاتف يتغير تلقائيًا مع الجنسية، ويمكنك اختيار كود مختلف إذا كان رقمك من دولة أخرى.</p>
+        <button type="button" className="btn secondary auth-submit" onClick={saveCountryPreferences} disabled={busy}>حفظ بيانات الجنسية</button>
+      </section>
+      <section className="auth-form">
         <h3>النادي الذي تلعب له</h3>
         <p className="auth-foot">اكتب اسم ناديك حتى لو لم يشترك بعد في LIORVEN. سيُحفظ الانتماء بانتظار ربطه عند اشتراك النادي، دون ادعاء اعتماد النادي للاعب.</p>
         <label>اسم النادي<input maxLength="160" value={clubName} onChange={e=>setClubName(e.target.value)} placeholder="مثال: الترسانة البحرية"/></label>
@@ -4343,16 +4364,6 @@ function PlayerSelfRegistrationStart({user}) {
         <h3>استكمال التحقق من اللاعب</h3>
         <div className="auth-alert">البريد الإلكتروني: {user.email_confirmed_at?"مؤكد":"يحتاج إلى تأكيد من رسالة البريد"} · الهاتف: {user.phone_confirmed_at?"مؤكد":"غير مؤكد"}</div>
         {!user.phone_confirmed_at && <div className="auth-form">
-          <label>الجنسية
-            <select value={nationality} onChange={e=>{const next=e.target.value;setNationality(next);const country=PLAYER_COUNTRIES.find(x=>x[0]===next);if(country)setPhoneCountryCode(country[2]);}}>
-              {PLAYER_COUNTRIES.map(([code,name])=><option key={code} value={code}>{name}</option>)}
-            </select>
-          </label>
-          <label>كود دولة الهاتف
-            <select value={phoneCountryCode} onChange={e=>setPhoneCountryCode(e.target.value)}>
-              {[...new Map(PLAYER_COUNTRIES.map(x=>[x[2],x])).values()].map(([code,name,dial])=><option key={dial} value={dial}>{name} ({dial})</option>)}
-            </select>
-          </label>
           <label>رقم الهاتف<input type="tel" inputMode="numeric" value={phone} onChange={e=>setPhone(e.target.value.replace(/[^\d\s()-]/g,""))} placeholder="رقم الهاتف بدون كود الدولة" autoComplete="tel-national"/></label>
           <p className="auth-foot">يُضبط كود الهاتف تلقائيًا حسب الجنسية، ويمكن تغييره إذا كان رقمك من دولة أخرى.</p>
           <button type="button" className="btn secondary auth-submit" onClick={saveContactPhone} disabled={busy}>حفظ الجنسية ورقم الهاتف</button>
