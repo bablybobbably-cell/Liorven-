@@ -22,9 +22,12 @@ Status: draft implementation on `feat/owner-player-transfer`. The UI, SQL migrat
 - [x] Deactivate only prior-organization roster rows and close open team memberships while preserving history; keep a reused destination roster row active when moving between academies under the same organization.
 - [x] Audit request, consent, cancellation, and execution events.
 - [x] Cancel older live requests of the same affiliation type when a new destination is selected.
+- [x] Present pending/consented requests as expired after their deadline and disable consent actions for expired requests.
+- [x] Clear a reused destination roster row's stale branch assignment when the transfer does not select a specific branch.
+- [x] Reject missing or future birth dates at request, consent, and execution boundaries.
 - [x] Add owner and player/guardian UI.
 - [x] Vercel preview build for the latest branch commit.
-- [ ] Apply and test the migration on an isolated database.
+- [ ] Apply and test the migration on an isolated database (not available without a separate database; production remains untouched).
 - [ ] Run SQL authorization, consent, expiry, concurrency, and regression tests.
 - [ ] Complete browser-level end-to-end testing.
 
@@ -66,6 +69,8 @@ This implementation is still a draft until the unchecked database and end-to-end
 - Minor transfer requires active authorized guardian consent; adulthood requires direct player consent unless an explicit valid adult delegation is in effect.
 - Expired/revoked guardian link cannot approve.
 - Concurrent duplicate requests/executions do not create duplicate active affiliations.
+- Expired pending/consented requests are displayed as expired and cannot accept consent or execute.
+- Missing/future birth dates are rejected at all transfer boundaries.
 - Club transfer ends only prior club affiliation; academy transfer ends only prior academy affiliation.
 - Destination player row is created/reused and active for the same `auth.users.id`; old organization roster rows become inactive and open team memberships receive `left_on`; no new auth account is created.
 - Full audit event is written atomically with the transfer.
