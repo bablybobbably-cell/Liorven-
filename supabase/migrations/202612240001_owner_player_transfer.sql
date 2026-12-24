@@ -57,7 +57,7 @@ begin
   return query
   select u.id,
          u.email::text,
-         coalesce(nullif(btrim(p.display_name),''), u.email::text),
+         coalesce(nullif(btrim(p.display_name),''), u.email::text, 'لاعب LIORVEN'),
          pr.date_of_birth,
          pr.registration_status,
          pr.verified_at
@@ -144,7 +144,7 @@ begin
       and expires_at <= now();
 
   select u.email::text, pr.date_of_birth, pr.registration_status, pr.verified_at,
-         coalesce(nullif(btrim(p.display_name),''), u.email::text)
+         coalesce(nullif(btrim(p.display_name),''), u.email::text, 'لاعب LIORVEN')
     into v_email, v_dob, v_status, v_verified_at, v_player_name
   from auth.users u
   join public.player_records pr on pr.user_id = u.id
