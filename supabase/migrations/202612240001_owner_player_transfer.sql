@@ -258,16 +258,22 @@ security definer
 set search_path = ''
 as $function$
   select r.id, r.player_user_id, r.player_name_snapshot, r.entity_type,
-         r.destination_name_snapshot, r.status, r.expires_at, r.created_at,
+         r.destination_name_snapshot,
+         case when r.status in ('pending_consent','consented') and r.expires_at <= now()
+           then 'expired' else r.status end as status,
+         r.expires_at, r.created_at,
          (
-           (r.player_user_id = auth.uid()
-             and pr.date_of_birth <= (current_date - interval '18 years')::date)
-           or exists (
-             select 1 from public.guardian_links_effective gle
-             where gle.player_user_id = r.player_user_id
-               and gle.guardian_user_id = auth.uid()
-               and gle.effective_status = 'active'
-               and gle.can_assist_registration is true
+           r.status = 'pending_consent' and r.expires_at > now()
+           and (
+             (r.player_user_id = auth.uid()
+               and pr.date_of_birth <= (current_date - interval '18 years')::date)
+             or exists (
+               select 1 from public.guardian_links_effective gle
+               where gle.player_user_id = r.player_user_id
+                 and gle.guardian_user_id = auth.uid()
+                 and gle.effective_status = 'active'
+                 and gle.can_assist_registration is true
+             )
            )
          ) as can_respond,
          r.consent_role
@@ -375,7 +381,9 @@ begin
   end if;
   return query
     select r.id, r.player_name_snapshot, r.entity_type, r.destination_name_snapshot,
-           r.status, r.created_at, r.expires_at, r.consent_role, r.executed_at
+           case when r.status in ('pending_consent','consented') and r.expires_at <= now()
+             then 'expired' else r.status end,
+           r.created_at, r.expires_at, r.consent_role, r.executed_at
     from private.player_transfer_requests r
     order by r.created_at desc
     limit 50;
@@ -512,7 +520,9 @@ begin
     returning id into v_player_id;
   else
     update public.players
-       set status='active', birth_date=coalesce(birth_date,v_dob)
+       set status='active',
+           birth_date=coalesce(birth_date,v_dob),
+           branch_id=null
      where id=v_player_id;
   end if;
 
