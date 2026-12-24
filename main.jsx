@@ -1774,7 +1774,7 @@ function MyPlayerTransferRequests() {
     setNotice(data==="consented"?"تم تسجيل موافقتك. سيُكمل مالك LIORVEN النقل بعد المراجعة.":data==="declined"?"تم تسجيل رفض الطلب.":"انتهت صلاحية الطلب.");
     await refresh();
   }
-  const labels={pending_consent:"بانتظار الرد",consented:"تمت الموافقة — بانتظار تنفيذ المالك",declined:"مرفوض",expired:"منتهي الصلاحية",completed:"اكتمل النقل"};
+  const labels={pending_consent:"بانتظار الرد",consented:"تمت الموافقة — بانتظار تنفيذ المالك",declined:"مرفوض",expired:"منتهي الصلاحية",cancelled:"أُلغي بطلب أحدث لنفس نوع الانتقال",completed:"اكتمل النقل"};
   return <div className="platform-admin-page">
     <div className="page-heading"><div><div className="eyebrow">PLAYER AFFILIATION</div><h1>طلبات نقل ملف اللاعب</h1><p>راجع الجهة المطلوبة قبل الموافقة. لن يتغير ارتباطك حتى ينفذ مالك LIORVEN الطلب.</p></div><button className="btn secondary" onClick={refresh} disabled={loading}><RefreshCw size={16}/>{loading?"جارٍ التحديث...":"تحديث"}</button></div>
     {notice&&<div className="notice" role="status"><p>{notice}</p></div>}
