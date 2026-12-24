@@ -3851,6 +3851,7 @@ function WorkspaceGate({ user }) {
   if (membership?.role === "platform_owner") return <DashboardApp workspace={membership}/>;
   if (!membership && playerAccount) return <PlayerSelfRegistrationStart user={user}/>;
   if (physioPlayers.length && (!membership || ["player","guardian"].includes(membership.role))) return <PlayerPhysiotherapyPortal user={user} players={physioPlayers}/>;
+  if (membership?.role === "player") return <PlayerSelfRegistrationStart user={user}/>;
   if (membership) return <DashboardApp workspace={membership}/>;
   if (physioProfile) return <PhysiotherapistPortal user={user} profile={physioProfile}/>;
   if (supportProfiles.length) return <StandaloneSupportProfessionalPortal user={user}/>;
