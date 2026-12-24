@@ -3,7 +3,7 @@ create table if not exists public.player_club_affiliation_claims (
   id uuid primary key default gen_random_uuid(),
   player_user_id uuid not null unique references auth.users(id) on delete cascade,
   club_name text not null,
-  normalized_club_name text generated always as (lower(regexp_replace(btrim(club_name), '\\s+', ' ', 'g'))) stored,
+  normalized_club_name text generated always as (lower(regexp_replace(btrim(club_name), '\s+', ' ', 'g'))) stored,
   status text not null default 'pending' check (status in ('pending','linked')),
   organization_id uuid references public.organizations(id) on delete restrict,
   linked_by uuid references auth.users(id) on delete restrict,
@@ -47,22 +47,22 @@ begin
   on conflict (player_user_id) do update
     set club_name = excluded.club_name,
         status = case
-          when public.player_club_affiliation_claims.normalized_club_name = lower(regexp_replace(btrim(excluded.club_name), '\\s+', ' ', 'g'))
+          when public.player_club_affiliation_claims.normalized_club_name = lower(regexp_replace(btrim(excluded.club_name), '\s+', ' ', 'g'))
             then public.player_club_affiliation_claims.status
           else 'pending'
         end,
         organization_id = case
-          when public.player_club_affiliation_claims.normalized_club_name = lower(regexp_replace(btrim(excluded.club_name), '\\s+', ' ', 'g'))
+          when public.player_club_affiliation_claims.normalized_club_name = lower(regexp_replace(btrim(excluded.club_name), '\s+', ' ', 'g'))
             then public.player_club_affiliation_claims.organization_id
           else null
         end,
         linked_by = case
-          when public.player_club_affiliation_claims.normalized_club_name = lower(regexp_replace(btrim(excluded.club_name), '\\s+', ' ', 'g'))
+          when public.player_club_affiliation_claims.normalized_club_name = lower(regexp_replace(btrim(excluded.club_name), '\s+', ' ', 'g'))
             then public.player_club_affiliation_claims.linked_by
           else null
         end,
         linked_at = case
-          when public.player_club_affiliation_claims.normalized_club_name = lower(regexp_replace(btrim(excluded.club_name), '\\s+', ' ', 'g'))
+          when public.player_club_affiliation_claims.normalized_club_name = lower(regexp_replace(btrim(excluded.club_name), '\s+', ' ', 'g'))
             then public.player_club_affiliation_claims.linked_at
           else null
         end,
