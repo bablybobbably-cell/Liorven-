@@ -542,6 +542,7 @@ begin
   update public.players old_player
      set status='inactive'
    where old_player.user_id=v_request.player_user_id
+     and old_player.organization_id<>v_org_id
      and exists (
        select 1
        from public.player_affiliations pa
