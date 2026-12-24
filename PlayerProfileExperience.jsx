@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Activity, Apple, BookOpen, CalendarDays, ExternalLink, Gamepad2, LockKeyhole, MessageCircle, Phone, Printer, QrCode, ShieldCheck, Trophy, Video } from "lucide-react";
+import { Activity, Apple, BookOpen, Download, ExternalLink, FileText, Gamepad2, Images, LockKeyhole, MessageCircle, Phone, Printer, QrCode, ShieldCheck, Trophy, Upload, Video } from "lucide-react";
 import "./player-profile.css";
 
 const EFA_CLUBS = "https://www.efa.com.eg/ar/%D8%A3%D9%86%D8%AF%D9%8A%D8%A9/";
@@ -38,7 +38,6 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
   const [mediaLoading,setMediaLoading]=useState(false);
   const [mediaBusy,setMediaBusy]=useState(false);
   const [mediaNotice,setMediaNotice]=useState("");
-  const [careerNotice,setCareerNotice]=useState("");
   const displayName=profile?.display_name || user?.user_metadata?.display_name || "لاعب LIORVEN";
   const position=profile?.primary_position || profile?.position || "غير محدد";
   const nationality=profile?.nationality || "غير محددة";
@@ -50,6 +49,66 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
     ["الرقم الرياضي",profile?.jersey_number || "غير مسجل"]
   ],[displayName,position,nationality,profile]);
 
+  useEffect(()=>{
+    try { localStorage.setItem(nutritionKey, JSON.stringify(meals)); }
+    catch { /* local storage may be unavailable; retain current session values */ }
+  },[nutritionKey,meals]);
+  useEffect(()=>{
+    let alive=true;
+    async function loadMedia(){
+      if(!supabaseClient || !organizationId || !mediaPlayerId){setMediaItems([]);setMediaLoading(false);return;}
+      setMediaLoading(true);setMediaNotice("");
+      const {data,error}=await supabaseClient.from("player_personal_media")
+        .select("id,player_id,title,kind,mime_type,size_bytes,created_at,object_path,bucket_name")
+        .eq("organization_id",organizationId).eq("player_id",mediaPlayerId)
+        .order("created_at",{ascending:false}).limit(100);
+      if(!alive)return;
+      if(error){setMediaItems([]);setMediaNotice("تعذر تحميل ملفات اللاعب وفق صلاحيات الحساب: "+error.message);}
+      else setMediaItems(data||[]);
+      setMediaLoading(false);
+    }
+    loadMedia();
+    return ()=>{alive=false;};
+  },[supabaseClient,organizationId,mediaPlayerId]);
+  async function uploadPlayerMedia(event){
+    const file=event.target.files?.[0];event.target.value="";
+    if(!file)return;
+    if(!supabaseClient||!organizationId||!mediaPlayerId){setMediaNotice("رفع الملفات من هذه الصفحة يحتاج ربط سجل اللاعب بمكتبة المؤسسة.");return;}
+    const allowed=["image/jpeg","image/png","image/webp","image/gif","video/mp4","video/webm","video/quicktime","application/pdf"];
+    if(!allowed.includes(file.type)){setMediaNotice("المسموح: صور JPG وPNG وWebP وGIF، وفيديو MP4 وWebM وMOV، وPDF.");return;}
+    if(file.size>100*1024*1024){setMediaNotice("الحد الأقصى لحجم الملف 100 ميجابايت.");return;}
+    setMediaBusy(true);setMediaNotice("");
+    const bucket="liorven-player-media";
+    const safeName=file.name.normalize("NFKC").replace(/[^\\p{L}\\p{N}._-]+/gu,"_").slice(-90)||"file";
+    const path=`${organizationId}/${mediaPlayerId}/${crypto.randomUUID()}-${safeName}`;
+    const {error:uploadError}=await supabaseClient.storage.from(bucket).upload(path,file,{contentType:file.type,upsert:false});
+    if(uploadError){setMediaNotice("تعذر رفع الملف: "+uploadError.message);setMediaBusy(false);return;}
+    const kind=file.type.startsWith("image/")?"image":file.type.startsWith("video/")?"video":"document";
+    const {error:rowError}=await supabaseClient.from("player_personal_media").insert({
+      organization_id:organizationId,player_id:mediaPlayerId,uploaded_by:user?.id||null,
+      bucket_name:bucket,object_path:path,kind,title:file.name,mime_type:file.type,size_bytes:file.size
+    });
+    if(rowError){
+      await supabaseClient.storage.from(bucket).remove([path]);
+      setMediaNotice("أُلغي رفع الملف لأن حفظ بياناته لم يكتمل: "+rowError.message);
+    }else{
+      const {data}=await supabaseClient.from("player_personal_media")
+        .select("id,player_id,title,kind,mime_type,size_bytes,created_at,object_path,bucket_name")
+        .eq("organization_id",organizationId).eq("player_id",mediaPlayerId)
+        .order("created_at",{ascending:false}).limit(100);
+      setMediaItems(data||[]);setMediaNotice("تم رفع الملف إلى مكتبة اللاعب الخاصة.");
+    }
+    setMediaBusy(false);
+  }
+  async function openPlayerMedia(item,download=false){
+    if(!supabaseClient)return;
+    const bucket=item.bucket_name||"liorven-player-media";
+    const {data,error}=await supabaseClient.storage.from(bucket).createSignedUrl(item.object_path,60,download?{download:item.title||true}:{});
+    if(error){setMediaNotice("تعذر إنشاء رابط آمن للملف: "+error.message);return;}
+    if(download){
+      const link=document.createElement("a");link.href=data.signedUrl;link.download=item.title||"";link.rel="noopener noreferrer";link.click();
+    }else window.open(data.signedUrl,"_blank","noopener,noreferrer");
+  }
   useEffect(()=>{
     const clearPrintMode=()=>{document.body.classList.remove("liorven-print-public","liorven-print-private");setPrintMode("");};
     window.addEventListener("afterprint",clearPrintMode);
