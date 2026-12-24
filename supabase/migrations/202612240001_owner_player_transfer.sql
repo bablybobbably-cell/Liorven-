@@ -203,7 +203,7 @@ begin
 
   if cardinality(v_cancelled_ids)>0 then
     perform private.write_audit_event(
-      p_player_user_id,'player_transfer_request',v_request_id::text,
+      p_player_user_id,'player_transfer_request',array_to_string(v_cancelled_ids, ','),
       'player_transfer_requests_cancelled',
       jsonb_build_object('cancelled_request_ids',to_jsonb(v_cancelled_ids),
         'replacement_destination_id',p_destination_id)
