@@ -10,6 +10,15 @@ on:
       - "scripts/check-owner-player-transfer.mjs"
       - "supabase/migrations/202612240001_owner_player_transfer.sql"
       - ".github/workflows/transfer-static.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "main.jsx"
+      - "package.json"
+      - "scripts/check-owner-player-transfer.mjs"
+      - "supabase/migrations/202612240001_owner_player_transfer.sql"
+      - ".github/workflows/transfer-static.yml"
   workflow_dispatch:
 
 permissions:
