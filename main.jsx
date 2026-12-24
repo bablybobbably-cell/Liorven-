@@ -4158,6 +4158,15 @@ function AuthScreen({ configured, onDemo }) {
     <p className="auth-foot">التسجيل الذاتي هنا لحساب اللاعب فقط. لا يمنح الحساب صلاحيات إدارية، ولا يتطلب الانضمام موافقة النادي أو الأكاديمية.</p></div></div>;
 }
 
+const PLAYER_COUNTRIES = [["EG","مصر","+20"],["SA","السعودية","+966"],["AE","الإمارات","+971"],["KW","الكويت","+965"],["QA","قطر","+974"],["BH","البحرين","+973"],["OM","عُمان","+968"],["JO","الأردن","+962"],["PS","فلسطين","+970"],["IQ","العراق","+964"],["LB","لبنان","+961"],["SY","سوريا","+963"],["YE","اليمن","+967"],["SD","السودان","+249"],["LY","ليبيا","+218"],["TN","تونس","+216"],["DZ","الجزائر","+213"],["MA","المغرب","+212"],["US","الولايات المتحدة","+1"],["CA","كندا","+1"],["GB","المملكة المتحدة","+44"],["FR","فرنسا","+33"],["DE","ألمانيا","+49"],["ES","إسبانيا","+34"],["IT","إيطاليا","+39"],["PT","البرتغال","+351"],["TR","تركيا","+90"],["RU","روسيا","+7"],["CN","الصين","+86"],["BR","البرازيل","+55"]];
+function splitInternationalPhone(value, preferredCode = "") {
+  const raw = String(value || "").trim();
+  if (!raw.startsWith("+")) return { code: preferredCode || "+20", number: raw.replace(/\D/g, "") };
+  const codes = [...new Set([preferredCode, ...PLAYER_COUNTRIES.map(x=>x[2])].filter(Boolean))].sort((a,b)=>b.length-a.length);
+  const match = codes.find(code => raw.startsWith(code));
+  return match ? { code: match, number: raw.slice(match.length).replace(/\D/g, "") } : { code: preferredCode || "+20", number: raw.replace(/\D/g, "") };
+}
+
 function PlayerSelfRegistrationStart({user}) {
   const [record,setRecord] = useState(null);
   const [birthDate,setBirthDate] = useState("");
@@ -4170,7 +4179,11 @@ function PlayerSelfRegistrationStart({user}) {
   const [branchLoading,setBranchLoading] = useState(false);
   const [affiliations,setAffiliations] = useState([]);
   const [documents,setDocuments] = useState([]);
-  const [phone,setPhone] = useState(user.phone || "");
+  const savedMeta = user.user_metadata || {};
+  const initialPhone = splitInternationalPhone(user.phone || "", savedMeta.phone_country_code || "");
+  const [nationality,setNationality] = useState(savedMeta.nationality || "EG");
+  const [phoneCountryCode,setPhoneCountryCode] = useState(savedMeta.phone_country_code || initialPhone.code);
+  const [phone,setPhone] = useState(initialPhone.number);
   const [clubName,setClubName] = useState("");
   const [clubClaim,setClubClaim] = useState(null);
   const [smsCode,setSmsCode] = useState("");
@@ -4194,7 +4207,14 @@ function PlayerSelfRegistrationStart({user}) {
       supabase.rpc("get_my_player_club_claim")
     ]);
     if (r.error) setNotice("تعذر تحميل ملف اللاعب: "+r.error.message);
-    else { setRecord(r.data || null); if (r.data?.contact_phone) setPhone(r.data.contact_phone); }
+    else {
+      setRecord(r.data || null);
+      if (r.data?.contact_phone) {
+        const parsed = splitInternationalPhone(r.data.contact_phone, phoneCountryCode);
+        setPhoneCountryCode(parsed.code);
+        setPhone(parsed.number);
+      }
+    }
     setEntities(!e.error && Array.isArray(e.data) ? e.data : []);
     setAffiliations(!a.error && Array.isArray(a.data) ? a.data : []);
     setDocuments(!d.error && Array.isArray(d.data) ? d.data : []);
@@ -4218,21 +4238,26 @@ function PlayerSelfRegistrationStart({user}) {
     event.preventDefault(); setNotice("");
     if (!birthDate || birthDate > new Date().toISOString().slice(0,10)) { setNotice("أدخل تاريخ ميلاد صحيحًا."); return; }
     setBusy(true);
+    const metaResult=await supabase.auth.updateUser({data:{...(user.user_metadata||{}),nationality,phone_country_code:phoneCountryCode}});
+    if(metaResult.error){setBusy(false);setNotice("تعذر حفظ الجنسية وكود الدولة: "+metaResult.error.message);return;}
     const {error} = await supabase.from("player_records").insert({
       user_id:user.id,date_of_birth:birthDate,playing_position:position,registration_status:"incomplete"
     });
     if (error) setNotice("تعذر حفظ بيانات اللاعب: "+error.message);
-    else setNotice("تم إنشاء ملف اللاعب. أكمل تأكيد الهاتف ومستندات إثبات الهوية حتى تراجع LIORVEN التسجيل.");
+    else setNotice("تم إنشاء ملف اللاعب وحفظ الجنسية وكود الدولة. أكمل تأكيد الهاتف ومستندات إثبات الهوية حتى تراجع LIORVEN التسجيل.");
     await refresh();
   }
   async function saveContactPhone() {
-    const value=phone.trim();
-    if (!/^\+[1-9]\d{7,14}$/.test(value)) {setNotice("اكتب رقم الهاتف بالصيغة الدولية، مثل +201xxxxxxxxx.");return;}
+    const localNumber=phone.replace(/\D/g,"");
+    const value=phoneCountryCode+localNumber;
+    if (!/^\+[1-9]\d{7,14}$/.test(value)) {setNotice("راجع كود الدولة ورقم الهاتف؛ يجب أن يكون الرقم بصيغة دولية صحيحة.");return;}
     setBusy(true);setNotice("");
+    const metaResult=await supabase.auth.updateUser({data:{...(user.user_metadata||{}),nationality,phone_country_code:phoneCountryCode}});
+    if(metaResult.error){setBusy(false);setNotice("تعذر حفظ الجنسية وكود الدولة: "+metaResult.error.message);return;}
     const {error}=await supabase.from("player_records").update({contact_phone:value}).eq("user_id",user.id);
     setBusy(false);
-    if(error) setNotice("تعذر حفظ رقم الهاتف: "+error.message);
-    else setNotice("تم حفظ رقم الهاتف بصيغته الدولية. الرقم غير مؤكد بعد، ولن نعتبره موثقًا قبل نجاح التحقق الفعلي.");
+    if(error) setNotice("تم حفظ إعدادات الجنسية وكود الدولة، لكن تعذر حفظ رقم الهاتف: "+error.message);
+    else setNotice("تم حفظ الجنسية ورقم الهاتف بصيغته الدولية. الرقم غير مؤكد بعد، ولن نعتبره موثقًا قبل نجاح التحقق الفعلي.");
   }
   async function saveClubName(event) {
     event.preventDefault();
@@ -4297,6 +4322,11 @@ function PlayerSelfRegistrationStart({user}) {
     <h1>مرحبًا بك في LIORVEN</h1>
     <p className="auth-sub">حساب اللاعب مستقل عن حسابات الأندية والأكاديميات.</p>
     {!record ? <form className="auth-form" onSubmit={createPlayerRecord}>
+      <label>الجنسية
+        <select value={nationality} onChange={e=>{const next=e.target.value;setNationality(next);const country=PLAYER_COUNTRIES.find(x=>x[0]===next);if(country)setPhoneCountryCode(country[2]);}}>
+          {PLAYER_COUNTRIES.map(([code,name])=><option key={code} value={code}>{name}</option>)}
+        </select>
+      </label>
       <label>تاريخ الميلاد<input type="date" value={birthDate} onChange={e=>setBirthDate(e.target.value)} required max={new Date().toISOString().slice(0,10)}/></label>
       <label>مركز اللعب<select value={position} onChange={e=>setPosition(e.target.value)}>{positions.map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label>
       <button className="btn primary auth-submit" disabled={busy}>إنشاء ملف اللاعب</button>
@@ -4313,8 +4343,19 @@ function PlayerSelfRegistrationStart({user}) {
         <h3>استكمال التحقق من اللاعب</h3>
         <div className="auth-alert">البريد الإلكتروني: {user.email_confirmed_at?"مؤكد":"يحتاج إلى تأكيد من رسالة البريد"} · الهاتف: {user.phone_confirmed_at?"مؤكد":"غير مؤكد"}</div>
         {!user.phone_confirmed_at && <div className="auth-form">
-          <label>رقم الهاتف بالصيغة الدولية<input type="tel" value={phone} onChange={e=>setPhone(e.target.value)} placeholder="+201xxxxxxxxx" autoComplete="tel"/></label>
-          <button type="button" className="btn secondary auth-submit" onClick={saveContactPhone} disabled={busy}>حفظ رقم الهاتف</button>
+          <label>الجنسية
+            <select value={nationality} onChange={e=>{const next=e.target.value;setNationality(next);const country=PLAYER_COUNTRIES.find(x=>x[0]===next);if(country)setPhoneCountryCode(country[2]);}}>
+              {PLAYER_COUNTRIES.map(([code,name])=><option key={code} value={code}>{name}</option>)}
+            </select>
+          </label>
+          <label>كود دولة الهاتف
+            <select value={phoneCountryCode} onChange={e=>setPhoneCountryCode(e.target.value)}>
+              {[...new Map(PLAYER_COUNTRIES.map(x=>[x[2],x])).values()].map(([code,name,dial])=><option key={dial} value={dial}>{name} ({dial})</option>)}
+            </select>
+          </label>
+          <label>رقم الهاتف<input type="tel" inputMode="numeric" value={phone} onChange={e=>setPhone(e.target.value.replace(/[^\d\s()-]/g,""))} placeholder="رقم الهاتف بدون كود الدولة" autoComplete="tel-national"/></label>
+          <p className="auth-foot">يُضبط كود الهاتف تلقائيًا حسب الجنسية، ويمكن تغييره إذا كان رقمك من دولة أخرى.</p>
+          <button type="button" className="btn secondary auth-submit" onClick={saveContactPhone} disabled={busy}>حفظ الجنسية ورقم الهاتف</button>
           <p className="auth-foot">يمكن حفظ رقم الهاتف الآن. تأكيده برسالة SMS مؤجل لحين إعداد خدمة إرسال الرسائل؛ لن يظهر الرقم كموثق قبل التحقق الحقيقي.</p>
         </div>}
         <div className="auth-form">
