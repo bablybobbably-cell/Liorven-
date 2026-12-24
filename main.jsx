@@ -1703,7 +1703,12 @@ function OwnerPlayerTransferCenter() {
     setBusy(false);
     if(error){setNotice("تعذر تنفيذ النقل: "+error.message);return;}
     const result=Array.isArray(data)?data[0]:data;
-    setNotice(result?.result_status==="already_linked"?"اللاعب مرتبط بالفعل بهذه الجهة؛ لم يُنشأ ارتباط مكرر.":"تم نقل ارتباط اللاعب بنجاح مع الاحتفاظ بسجله السابق.");
+    const messages={
+      transferred:"تم نقل ارتباط اللاعب بنجاح مع الاحتفاظ بسجله السابق.",
+      already_linked:"اللاعب مرتبط بالفعل بهذه الجهة؛ لم يُنشأ ارتباط مكرر.",
+      expired:"انتهت صلاحية طلب النقل قبل التنفيذ؛ لم يتغير ارتباط اللاعب.",
+    };
+    setNotice(messages[result?.result_status]||"لم يؤكد النظام إتمام النقل. راجع حالة الطلب قبل إعادة المحاولة.");
     await loadRequests();
   }
   const statusLabels={pending_consent:"بانتظار موافقة اللاعب/ولي الأمر",consented:"تمت الموافقة — جاهز للتنفيذ",declined:"تم رفض الطلب",expired:"انتهت صلاحية الطلب",cancelled:"أُلغي بطلب أحدث لنفس نوع الانتقال",completed:"اكتمل النقل"};
