@@ -4127,13 +4127,13 @@ function PlayerSelfRegistrationStart({user}) {
   async function refresh() {
     setBusy(true);
     const [r,e,a,d] = await Promise.all([
-      supabase.from("player_records").select("user_id,date_of_birth,playing_position,registration_status,verified_at,rejection_reason,submitted_at").eq("user_id",user.id).maybeSingle(),
+      supabase.from("player_records").select("user_id,date_of_birth,playing_position,registration_status,verified_at,rejection_reason,submitted_at,contact_phone").eq("user_id",user.id).maybeSingle(),
       supabase.rpc("get_joinable_entities"),
       supabase.from("player_affiliations").select("id,entity_type,organization_id,academy_id,status,joined_at").eq("player_user_id",user.id).order("joined_at",{ascending:false}),
       supabase.from("player_documents").select("id,document_type,review_status,rejection_reason,submitted_at").eq("player_user_id",user.id).order("submitted_at",{ascending:false})
     ]);
     if (r.error) setNotice("تعذر تحميل ملف اللاعب: "+r.error.message);
-    else setRecord(r.data || null);
+    else { setRecord(r.data || null); if (r.data?.contact_phone) setPhone(r.data.contact_phone); }
     setEntities(!e.error && Array.isArray(e.data) ? e.data : []);
     setAffiliations(!a.error && Array.isArray(a.data) ? a.data : []);
     setDocuments(!d.error && Array.isArray(d.data) ? d.data : []);
@@ -4163,14 +4163,14 @@ function PlayerSelfRegistrationStart({user}) {
     else setNotice("تم إنشاء ملف اللاعب. أكمل تأكيد الهاتف ومستندات إثبات الهوية حتى تراجع LIORVEN التسجيل.");
     await refresh();
   }
-  async function sendPhoneCode() {
+  async function saveContactPhone() {
     const value=phone.trim();
-    if (!/^\+[1-9]\d{7,14}$/.test(value)) {setNotice("اكتب رقم الهاتف بالصيغة الدولية، مثل +201xxxxxxxxx.");return;}
+    if (!/^\\+[1-9]\\d{7,14}$/.test(value)) {setNotice("اكتب رقم الهاتف بالصيغة الدولية، مثل +201xxxxxxxxx.");return;}
     setBusy(true);setNotice("");
-    const {error}=await supabase.auth.updateUser({phone:value});
+    const {error}=await supabase.from("player_records").update({contact_phone:value}).eq("user_id",user.id);
     setBusy(false);
-    if(error) setNotice("تعذر إرسال رمز الهاتف: "+error.message);
-    else {setPhoneCodeSent(true);setNotice("أرسلنا رمز تحقق للهاتف إذا كانت خدمة SMS مفعلة. أدخل الرمز هنا.");}
+    if(error) setNotice("تعذر حفظ رقم الهاتف: "+error.message);
+    else setNotice("تم حفظ رقم الهاتف بصيغته الدولية. الرقم غير مؤكد بعد، ولن نعتبره موثقًا قبل نجاح التحقق الفعلي.");
   }
   async function verifyPhoneCode() {
     if (!/^\d{6}$/.test(smsCode.trim())) {setNotice("أدخل رمز التحقق المكون من 6 أرقام.");return;}
@@ -4233,11 +4233,9 @@ function PlayerSelfRegistrationStart({user}) {
         <h3>استكمال التحقق من اللاعب</h3>
         <div className="auth-alert">البريد الإلكتروني: {user.email_confirmed_at?"مؤكد":"يحتاج إلى تأكيد من رسالة البريد"} · الهاتف: {user.phone_confirmed_at?"مؤكد":"غير مؤكد"}</div>
         {!user.phone_confirmed_at && <div className="auth-form">
-          <label>رقم الهاتف بالصيغة الدولية<input type="tel" value={phone} onChange={e=>setPhone(e.target.value)} placeholder="+201xxxxxxxxx"/></label>
-          {!phoneCodeSent ? <button type="button" className="btn secondary auth-submit" onClick={sendPhoneCode} disabled={busy}>إرسال رمز الهاتف</button> : <>
-            <label>رمز التحقق<input inputMode="numeric" value={smsCode} onChange={e=>setSmsCode(e.target.value)} maxLength={6} placeholder="6 أرقام"/></label>
-            <button type="button" className="btn secondary auth-submit" onClick={verifyPhoneCode} disabled={busy}>تأكيد الهاتف</button>
-          </>}
+          <label>رقم الهاتف بالصيغة الدولية<input type="tel" value={phone} onChange={e=>setPhone(e.target.value)} placeholder="+201xxxxxxxxx" autoComplete="tel"/></label>
+          <button type="button" className="btn secondary auth-submit" onClick={saveContactPhone} disabled={busy}>حفظ رقم الهاتف</button>
+          <p className="auth-foot">يمكن حفظ رقم الهاتف الآن. تأكيده برسالة SMS مؤجل لحين إعداد خدمة إرسال الرسائل؛ لن يظهر الرقم كموثق قبل التحقق الحقيقي.</p>
         </div>}
         <div className="auth-form">
           <label>نوع مستند الإثبات<select value={documentType} onChange={e=>setDocumentType(e.target.value)}><option value="identity">إثبات هوية</option><option value="birth_certificate">شهادة ميلاد</option><option value="guardian_authorization">موافقة ولي الأمر</option><option value="other_required">مستند آخر مطلوب</option></select></label>
