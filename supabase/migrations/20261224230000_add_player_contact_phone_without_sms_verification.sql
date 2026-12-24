@@ -11,7 +11,13 @@ begin
   ) then
     alter table public.player_records
       add constraint player_records_contact_phone_e164_check
-      check (contact_phone is null or contact_phone ~ '^\\+[1-9][0-9]{7,14}$');
+      check (contact_phone is null or contact_phone ~ '^\+[1-9][0-9]{7,14});
+  end if;
+end
+$$;
+
+grant select (contact_phone) on public.player_records to authenticated;
+grant update (contact_phone) on public.player_records to authenticated;);
   end if;
 end
 $$;
