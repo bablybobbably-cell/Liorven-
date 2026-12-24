@@ -21,7 +21,7 @@ const QUIZ = [
   { q:"أي جزء من الجسم لا يجوز للاعب الميداني استخدامه عمدًا للعب الكرة؟", a:["الرأس","اليد والذراع","القدم"], correct:1 }
 ];
 
-export default function PlayerProfileExperience({ user, profile, onOpenCommunication }) {
+export default function PlayerProfileExperience({ user, profile, onOpenCommunication, playerHistory = null, mediaPlayerId = null, organizationId = null, supabaseClient = null }) {
   const [tab,setTab]=useState("overview");
   const [printMode,setPrintMode]=useState("");
   const [quizIndex,setQuizIndex]=useState(0);
@@ -29,7 +29,16 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
   const [quizScore,setQuizScore]=useState(0);
   const [quizDone,setQuizDone]=useState(false);
   const [analysisUrl,setAnalysisUrl]=useState("");
-  const [meals,setMeals]=useState({ breakfast:"", snack:"", lunch:"", dinner:"" });
+  const nutritionKey = `liorven-nutrition:${user?.id || "demo"}`;
+  const [meals,setMeals]=useState(()=>{
+    try { return JSON.parse(localStorage.getItem(nutritionKey) || '{"breakfast":"","snack":"","lunch":"","dinner":""}'); }
+    catch { return { breakfast:"", snack:"", lunch:"", dinner:"" }; }
+  });
+  const [mediaItems,setMediaItems]=useState([]);
+  const [mediaLoading,setMediaLoading]=useState(false);
+  const [mediaBusy,setMediaBusy]=useState(false);
+  const [mediaNotice,setMediaNotice]=useState("");
+  const [careerNotice,setCareerNotice]=useState("");
   const displayName=profile?.display_name || user?.user_metadata?.display_name || "لاعب LIORVEN";
   const position=profile?.primary_position || profile?.position || "غير محدد";
   const nationality=profile?.nationality || "غير محددة";
@@ -66,7 +75,7 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
     }catch{window.alert("أدخل رابطًا صحيحًا يبدأ بـ https:// أو http://");}
   }
   const tabs=[
-    ["overview","نظرة عامة",Activity],["passports","الجواز الكروي",Trophy],
+    ["overview","نظرة عامة",Activity],["career","المسيرة والإحصائيات",Trophy],["media","الصور والفيديوهات",Images],["passports","الجواز الكروي",Trophy],
     ["nutrition","البرنامج الغذائي",Apple],["games","الألعاب",Gamepad2],
     ["analysis","تحليلات خارجية",Video],["clubs","الأندية",BookOpen],["calls","المكالمات",Phone]
   ];
@@ -89,6 +98,31 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
       <article className="player-feature-card"><div className="player-feature-icon"><Phone/></div><h3>التواصل والمكالمات</h3><p>الوصول إلى مركز الرسائل والبريد الصوتي. المكالمات الحية تحتاج مزود اتصال قبل تفعيلها.</p><button onClick={()=>setTab("calls")}>فتح التواصل</button></article>
     </div>}
 
+    {tab==="career"&&<section className="player-feature-section">
+      <div className="player-section-heading"><div><span className="player-eyebrow">PLAYER CAREER</span><h3>المسيرة الرياضية والإحصائيات</h3><p>سجل المشاركات المسجل داخل المؤسسة الحالية فقط.</p></div><Trophy/></div>
+      {playerHistory ? <>
+        {playerHistory.matches?.length>0 ? <div className="player-career-stats">
+          <div><b>{playerHistory.matches.filter(x=>x.participation_status==="played").length}</b><small>مشاركات فعلية</small></div>
+          <div><b>{playerHistory.matches.reduce((n,x)=>n+(x.participation_status==="played"?Number(x.goals||0):0),0)}</b><small>أهداف</small></div>
+          <div><b>{playerHistory.matches.reduce((n,x)=>n+(x.participation_status==="played"?Number(x.assists||0):0),0)}</b><small>صناعة أهداف</small></div>
+          <div><b>{playerHistory.matches.reduce((n,x)=>n+(x.participation_status==="played"?Number(x.minutes_played||0):0),0)}</b><small>دقائق لعب</small></div>
+        </div> : <div className="player-inline-note">لا توجد مشاركات مباريات مسجلة لهذا اللاعب حتى الآن. لن نعرض أرقامًا تقديرية.</div>}
+        <h4 className="player-subheading">الفرق والانتماءات داخل المؤسسة</h4>
+        {playerHistory.memberships?.length ? <div className="player-career-table"><table><thead><tr><th>الفريق</th><th>من</th><th>حتى</th><th>الحالة</th></tr></thead><tbody>{playerHistory.memberships.map(m=><tr key={m.id}><td>{m.teams?.name||"فريق غير محدد"}</td><td>{m.joined_on||"—"}</td><td>{m.left_on||"—"}</td><td>{m.left_on?"سابق":"حالي"}</td></tr>)}</tbody></table></div> : <p className="player-inline-note">لا توجد عضويات فرق مسجلة.</p>}
+        <h4 className="player-subheading">سجل المباريات</h4>
+        {playerHistory.matches?.length ? <div className="player-career-table"><table><thead><tr><th>التاريخ</th><th>المنافس</th><th>النتيجة</th><th>المشاركة</th><th>دقائق</th><th>أهداف</th><th>صناعة</th></tr></thead><tbody>{playerHistory.matches.map(row=>{const m=row.matches||{};return <tr key={row.id}><td>{m.starts_at?new Date(m.starts_at).toLocaleDateString("ar-EG"):"—"}</td><td>{m.opponent||"—"}</td><td>{m.team_score==null||m.opponent_score==null?"—":`${m.team_score} - ${m.opponent_score}`}</td><td>{row.participation_status==="played"?"شارك":row.selection_status==="starter"?"أساسي ولم يشارك":"احتياطي ولم يشارك"}</td><td>{row.participation_status==="played"?(row.minutes_played??0):0}</td><td>{row.participation_status==="played"?(row.goals??0):0}</td><td>{row.participation_status==="played"?(row.assists??0):0}</td></tr>;})}</tbody></table></div> : <p className="player-inline-note">لا توجد مباريات مسجلة بعد.</p>}
+      </> : <div className="player-inline-note">سجل المباريات متاح حاليًا من ملف اللاعب الإداري المرتبط بالمؤسسة. لم يتم ربط حساب اللاعب الشخصي بهذا السجل بعد.</div>}
+      <p className="player-feature-note">الأرقام محسوبة من سجلات التشكيل والمشاركة المسجلة فقط، ولا تشمل مؤسسات أو بطولات غير متصلة بـ LIORVEN.</p>
+    </section>}
+    {tab==="media"&&<section className="player-feature-section">
+      <div className="player-section-heading"><div><span className="player-eyebrow">PLAYER MEDIA VAULT</span><h3>الصور والفيديوهات والمستندات</h3><p>ملفات اللاعب الخاصة مع إمكانية العرض والتنزيل.</p></div><Images/></div>
+      {mediaPlayerId&&organizationId&&supabaseClient ? <>
+        <label className="player-media-upload"><Upload size={16}/>{mediaBusy?"جارٍ الرفع...":"رفع صورة أو فيديو أو PDF"}<input type="file" accept="image/*,video/*,application/pdf" onChange={uploadPlayerMedia} disabled={mediaBusy}/></label>
+        {mediaLoading?<p className="player-inline-note">جارٍ تحميل ملفات اللاعب...</p>:mediaItems.length?<div className="player-media-list">{mediaItems.map(item=><article key={item.id} className="player-media-item"><div className="player-media-type">{item.kind==="image"?<Images/>:item.kind==="video"?<Video/>:<FileText/>}</div><div className="player-media-details"><b>{item.title}</b><small>{item.kind==="image"?"صورة":item.kind==="video"?"فيديو":"مستند"} · {(Number(item.size_bytes||0)/1048576).toFixed(2)} MB · {new Date(item.created_at).toLocaleDateString("ar-EG")}</small></div><div className="player-media-actions"><button type="button" onClick={()=>openPlayerMedia(item,false)}>عرض</button><button type="button" onClick={()=>openPlayerMedia(item,true)}><Download size={14}/> تنزيل</button></div></article>)}</div>:<p className="player-inline-note">لا توجد ملفات مضافة لهذا اللاعب حتى الآن.</p>}
+      </> : <div className="player-inline-note">المكتبة السحابية موجودة في LIORVEN، لكن هذا العرض الشخصي لم يُربط بعد بمعرّف سجل اللاعب داخل المؤسسة. لن نعرض ملفات لاعب آخر أو نستخدم معرّفًا غير مؤكد.</div>}
+      {mediaNotice&&<p className="player-media-notice" role="status">{mediaNotice}</p>}
+      <p className="player-feature-note">روابط العرض والتنزيل مؤقتة لمدة دقيقة، وتظل صلاحيات التخزين وقاعدة البيانات هي التي تحدد من يستطيع الوصول.</p>
+    </section>}
     {tab==="passports"&&<section className="player-feature-section">
       <div className="player-section-heading"><div><span className="player-eyebrow">PLAYER IDENTITY</span><h3>جواز السفر الكروي</h3><p>نسختان منفصلتان: عامة للتعريف، وخاصة للاستخدام المصرح به.</p></div><ShieldCheck/></div>
       <div className="player-passport-grid">
@@ -115,7 +149,7 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
       <div className="player-section-heading"><div><span className="player-eyebrow">PLAYER WELLNESS</span><h3>البرنامج الغذائي</h3><p>منظم يومي للوجبات يمكن تعبئته ومراجعته مع ولي الأمر أو أخصائي التغذية.</p></div><Apple/></div>
       <div className="player-nutrition-alert"><ShieldCheck size={18}/><p>إرشادات تنظيمية عامة فقط. لا تُعد هذه الصفحة حمية علاجية أو توصية بسعرات أو مكملات. أي خطة فردية، خصوصًا للقُصّر، تعتمد من أخصائي تغذية وبموافقة ولي الأمر.</p></div>
       <div className="player-meal-grid">{[["breakfast","الإفطار"],["snack","وجبة خفيفة"],["lunch","الغداء"],["dinner","العشاء"]].map(([key,label])=><label key={key}>{label}<textarea rows="3" value={meals[key]} onChange={e=>setMeals(v=>({...v,[key]:e.target.value}))} placeholder="اكتب الوجبة أو الملاحظات..."/></label>)}</div>
-      <div className="player-inline-note">الملاحظات المدخلة هنا مؤقتة داخل الجلسة الحالية ولا تُحفظ في قاعدة البيانات أو على الجهاز بعد إغلاق الصفحة.</div>
+      <div className="player-inline-note">تُحفظ الملاحظات محليًا على هذا الجهاز وداخل هذا الحساب في المتصفح فقط؛ لا تتم مزامنتها سحابيًا أو بين الأجهزة. لا تستخدمها لتسجيل بيانات طبية أو معلومات حساسة.</div>
     </section>}
 
     {tab==="games"&&<section className="player-feature-section">
