@@ -61,6 +61,35 @@ const navItems = [
   { id: "updates", label: "التحديثات", icon: RefreshCw },
 ];
 
+const featuredEgyptianClubs = [
+  { name: "الاتحاد السكندري", url: "https://www.itthadalexsc.com/", area: "الإسكندرية" },
+  { name: "سموحة السكندري", url: "https://www.smouhaclub.com/", area: "الإسكندرية" },
+  { name: "سبورتنج السكندري", url: "https://www.alexsportingclub.com/", area: "الإسكندرية" },
+  { name: "الأوليمبي السكندري", url: "https://olympiclub.com/", area: "الإسكندرية" },
+  { name: "حرس الحدود السكندري", url: "https://www.facebook.com/HarasElhodoud", area: "الإسكندرية" },
+  { name: "الأهلي القاهري", url: "https://www.alahlyegypt.com/ar", area: "القاهرة" },
+  { name: "الزمالك القاهري", url: "https://www.zamaleksc.com/", area: "القاهرة" },
+  { name: "زد القاهري", url: "https://zedfootballclub.com/", area: "القاهرة" },
+  { name: "إنبي القاهري", url: "https://enppiclub.org/", area: "القاهرة" }
+];
+
+function FeaturedClubOfficialLinks() {
+  return <section className="profile-history featured-club-links">
+    <h4>الصفحات الرسمية للأندية المصرية</h4>
+    <p className="security-muted">تابع أخبار الأندية من مواقعها وصفحاتها الرسمية. هذه الروابط للاطلاع فقط ولا تعني ارتباط اللاعب بأي نادٍ.</p>
+    <div className="form-grid">
+      {featuredEgyptianClubs.map(club => <a
+        key={club.name}
+        className="btn secondary"
+        href={club.url}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label={`فتح الصفحة الرسمية لنادي ${club.name}`}
+      >{club.name} <span aria-hidden="true">↗</span></a>)}
+    </div>
+  </section>;
+}
+
 const initialData = {
   academies: [{ id: 1, name: "أكاديمية ليورڤن التجريبية", city: "الإسكندرية", branches: 1, status: "نشطة" }],
   teams: [{ id: 1, name: "فريق الناشئين", sport: "كرة القدم", age: "تحت 15 سنة", players: 18 }],
@@ -443,6 +472,7 @@ function DashboardApp({ workspace = null }) {
     {selectedPlayer && <div className="modal-backdrop" onMouseDown={e => e.target === e.currentTarget && setSelectedPlayer(null)}>
       <div className="modal profile-modal">
         <div className="modal-head"><div><h3>الملف الرياضي — {selectedPlayer.name}</h3><p>بيانات رياضية أساسية قابلة للتحديث.</p></div><button className="icon-btn" onClick={() => setSelectedPlayer(null)}><X/></button></div>
+        <FeaturedClubOfficialLinks/>
         <div className="profile-grid">
           <div><label>تاريخ الميلاد</label><input type="date" value={profileDraft.birth_date} onChange={e=>setProfileDraft({...profileDraft,birth_date:e.target.value})}/></div>
           <div><label>الجنسية</label><input value={profileDraft.nationality} onChange={e=>setProfileDraft({...profileDraft,nationality:e.target.value})} placeholder="الجنسية"/></div>
@@ -4179,6 +4209,7 @@ function MySocialProfileSettings({ user }) {
     {loading?<p>جارٍ تحميل بيانات الملف...</p>:profile? <>
       {profiles.length>1&&<div className="social-tabs profile-role-tabs">{profiles.map(row=><button key={row.account_type} className={selectedType===row.account_type?"active":""} onClick={()=>chooseProfile(row.account_type)}>{roleLabels[row.account_type]||row.account_type}</button>)}</div>}
       <div className="social-profile-detail-head"><div className="social-avatar large profile-avatar-preview">{avatarUrl?<img src={`${avatarUrl}${avatarUrl.includes("?")?"&":"?"}v=${avatarVersion}`} alt="صورة الحساب"/>:(displayName||"؟").trim().slice(0,1)}</div><div><h3>{displayName||profile.display_name}</h3><p>{roleLabels[profile.account_type]||profile.account_type}{profile.sport_name?` · ${profile.sport_name}`:""}</p></div></div>
+      {profile.account_type==="player"&&<FeaturedClubOfficialLinks/>}
       <div className="auth-form profile-avatar-upload"><label>صورة الحساب (JPG أو PNG أو WebP، بحد أقصى 5 ميجابايت)<input type="file" accept="image/jpeg,image/png,image/webp" onChange={uploadAvatar} disabled={avatarBusy||busy}/></label><small>الصورة محفوظة في مساحة خاصة، وتُعرض وفق صلاحيات الخصوصية.</small>{avatarBusy&&<small>جارٍ رفع الصورة...</small>}</div>
       <div className="auth-form"><label>اسم العرض المشترك بين الصفحات<input value={displayName} onChange={e=>setDisplayName(e.target.value)} maxLength={120} /></label><button className="btn primary" onClick={save} disabled={busy||displayName.trim().length<2}>{busy?"جارٍ الحفظ...":"حفظ الاسم"}</button></div>
       {profile.account_type==="player"||profile.account_type==="photographer"?<div className="auth-form profile-summary-editor"><label>النبذة المهنية<textarea value={summaryDraft} onChange={e=>setSummaryDraft(e.target.value)} maxLength={profile.account_type==="photographer"?1500:1200} rows={5} placeholder="اكتب نبذة مختصرة عن خبرتك أو ملفك الرياضي..." /></label><small>{summaryDraft.length}/{profile.account_type==="photographer"?1500:1200} حرف</small><button className="btn primary" onClick={saveSummary} disabled={busy}>{busy?"جارٍ الحفظ...":"حفظ النبذة"}</button></div>:<div className="social-security-note">التخصص المهني للمدرب: {profile.profile_summary||"غير مسجل"}. تعديل التخصص والمؤهلات يتم من خلال المؤسسة أو مراجعة LIORVEN.</div>}
