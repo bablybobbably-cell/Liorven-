@@ -300,6 +300,10 @@ declare
   v_dob date;
   v_role text;
 begin
+  if p_approve is null then
+    raise exception 'invalid_transfer_consent_response';
+  end if;
+
   select * into v_request
   from private.player_transfer_requests
   where id = p_request_id
