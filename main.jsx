@@ -22,6 +22,7 @@ const hiddenNonCoreNavIds = new Set(["finance", "payroll", "staff_attendance", "
 const navItems = [
   { id: "dashboard", label: "لوحة التحكم", icon: LayoutDashboard },
   { id: "platform_admin", label: "إدارة LIORVEN المركزية", icon: ShieldCheck, ownerOnly: true },
+  { id: "club_affiliation_links", label: "ربط انتماءات اللاعبين بالأندية", icon: Trophy, ownerOnly: true },
   { id: "pages_network", label: "صفحات الأندية والأخبار", icon: Newspaper },
   { id: "ads", label: "الإعلانات والرعاية", icon: Megaphone, ownerOnly: true },
   { id: "commercial_network", label: "شبكة الفيتنس والمحلات", icon: Store },
@@ -424,7 +425,7 @@ function DashboardApp({ workspace = null }) {
         <UniversalMediaUpload user={auth?.user} />
         <PlatformAdBanner surface="main" />
         {cloudNotice && <div className={`notice ${cloudNotice.startsWith("تعذر") ? "cloud-error" : "cloud-ok"}`} role="status"><div className="notice-icon"><ShieldCheck size={18}/></div><div><b>{organizationId ? "حالة قاعدة البيانات" : "وضع التخزين المحلي"}</b><p>{cloudNotice}</p></div></div>}
-        {cloudLoading ? <div className="panel coming-soon"><h2>جارٍ تحميل بيانات المؤسسة...</h2><p>لن نعرض بيانات تجريبية بدلًا من بيانات حسابك أثناء المزامنة.</p></div> : active === "platform_admin" && workspace?.role === "platform_owner" ? <PlatformAdminDashboard /> : active === "pages_network" ? <ClubNewsPagesCenter user={auth?.user} isOwner={workspace?.role === "platform_owner"}/> : active === "ads" && workspace?.role === "platform_owner" ? <AdvertisingCenter /> : active === "commercial_network" ? <CommercialNetwork isOwner={workspace?.role === "platform_owner"} /> : active === "doctors" ? <DoctorsNetwork isOwner={workspace?.role === "platform_owner"} /> : active === "physiotherapy" ? (workspace?.role === "platform_owner" ? <PhysiotherapyNetwork /> : <PhysiotherapyPublicNetwork />) : active === "behavioral_support" ? <SupportPublicNetwork networkType="behavioral" user={auth?.user} /> : active === "mental_health" ? <SupportPublicNetwork networkType="mental_health" user={auth?.user} /> : active === "support_network_admin" && workspace?.role === "platform_owner" ? <SupportNetworkAdmin /> : active === "support_promotion" ? <SupportPromotionCenter user={auth?.user} isOwner={workspace?.role === "platform_owner"}/> : active === "security" ? <AccountSecurityCenter user={auth?.user}/> : active === "social" ? <SocialCommunicationCenter user={auth?.user} isPlatformOwner={workspace?.role === "platform_owner"}/> : active === "notifications" ? <NotificationsCenter organizationId={organizationId} user={auth?.user} /> : active === "finance" ? <FinanceCenter organizationId={organizationId} role={workspace?.role} players={data.players} /> : active === "payroll" ? <PayrollCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "staff_attendance" ? <StaffAttendanceCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "staff_reviews" ? <StaffPerformanceReviews organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "branch_reports" ? <BranchDepartmentReports organizationId={organizationId} role={workspace?.role} /> : active === "staff_contracts" ? <StaffContractsCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "staff_profiles" ? <StaffProfessionalProfiles organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "recruitment" ? <RecruitmentCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "org_structure" ? <OrganizationStructureCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "branch_scopes" ? <BranchManagerScopesCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "access_control" ? <AccessGovernanceCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "academy_members" ? <AcademyMembersCenter organizationId={organizationId} role={workspace?.role} /> : active === "dashboard" ? <Dashboard counts={counts} data={data} onNavigate={setActive} onBackup={exportBackup} cloudConnected={Boolean(organizationId)}/> :
+        {cloudLoading ? <div className="panel coming-soon"><h2>جارٍ تحميل بيانات المؤسسة...</h2><p>لن نعرض بيانات تجريبية بدلًا من بيانات حسابك أثناء المزامنة.</p></div> : active === "platform_admin" && workspace?.role === "platform_owner" ? <PlatformAdminDashboard /> : active === "club_affiliation_links" && workspace?.role === "platform_owner" ? <ClubAffiliationLinkCenter /> : active === "pages_network" ? <ClubNewsPagesCenter user={auth?.user} isOwner={workspace?.role === "platform_owner"}/> : active === "ads" && workspace?.role === "platform_owner" ? <AdvertisingCenter /> : active === "commercial_network" ? <CommercialNetwork isOwner={workspace?.role === "platform_owner"} /> : active === "doctors" ? <DoctorsNetwork isOwner={workspace?.role === "platform_owner"} /> : active === "physiotherapy" ? (workspace?.role === "platform_owner" ? <PhysiotherapyNetwork /> : <PhysiotherapyPublicNetwork />) : active === "behavioral_support" ? <SupportPublicNetwork networkType="behavioral" user={auth?.user} /> : active === "mental_health" ? <SupportPublicNetwork networkType="mental_health" user={auth?.user} /> : active === "support_network_admin" && workspace?.role === "platform_owner" ? <SupportNetworkAdmin /> : active === "support_promotion" ? <SupportPromotionCenter user={auth?.user} isOwner={workspace?.role === "platform_owner"}/> : active === "security" ? <AccountSecurityCenter user={auth?.user}/> : active === "social" ? <SocialCommunicationCenter user={auth?.user} isPlatformOwner={workspace?.role === "platform_owner"}/> : active === "notifications" ? <NotificationsCenter organizationId={organizationId} user={auth?.user} /> : active === "finance" ? <FinanceCenter organizationId={organizationId} role={workspace?.role} players={data.players} /> : active === "payroll" ? <PayrollCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "staff_attendance" ? <StaffAttendanceCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "staff_reviews" ? <StaffPerformanceReviews organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "branch_reports" ? <BranchDepartmentReports organizationId={organizationId} role={workspace?.role} /> : active === "staff_contracts" ? <StaffContractsCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "staff_profiles" ? <StaffProfessionalProfiles organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "recruitment" ? <RecruitmentCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "org_structure" ? <OrganizationStructureCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "branch_scopes" ? <BranchManagerScopesCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "access_control" ? <AccessGovernanceCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "academy_members" ? <AcademyMembersCenter organizationId={organizationId} role={workspace?.role} /> : active === "dashboard" ? <Dashboard counts={counts} data={data} onNavigate={setActive} onBackup={exportBackup} cloudConnected={Boolean(organizationId)}/> :
           active === "attendance" ? <PlayerAttendanceCenter organizationId={organizationId} /> :
           active === "matches" ? <MatchesTournamentsCenter organizationId={organizationId} /> :
           active === "player_media" ? <PlayerMediaLibrary players={data.players} organizationId={organizationId} /> :
@@ -4259,6 +4260,50 @@ function PlayerSelfRegistrationStart({user}) {
     {notice&&<p className="auth-notice" role="status">{notice}</p>}
     <button className="btn secondary auth-submit" onClick={()=>supabase.auth.signOut()}>تسجيل الخروج</button>
   </div></div>;
+}
+
+
+function ClubAffiliationLinkCenter() {
+  const [claims,setClaims]=useState([]);
+  const [clubs,setClubs]=useState([]);
+  const [selected,setSelected]=useState({});
+  const [loading,setLoading]=useState(true);
+  const [busy,setBusy]=useState(false);
+  const [notice,setNotice]=useState("");
+  async function refresh(){
+    if(!supabase){setNotice("اتصال قاعدة البيانات غير متاح.");setLoading(false);return;}
+    setLoading(true);
+    const [a,b]=await Promise.all([
+      supabase.rpc("get_pending_player_club_claims"),
+      supabase.rpc("get_active_clubs_for_owner")
+    ]);
+    if(a.error||b.error){setNotice("تعذر تحميل طلبات ربط الأندية: "+(a.error?.message||b.error?.message));setClaims([]);setClubs([]);}
+    else {setClaims(a.data||[]);setClubs(b.data||[]);setNotice("");}
+    setLoading(false);
+  }
+  useEffect(()=>{refresh();},[]);
+  async function linkClaim(claim){
+    const orgId=selected[claim.id];
+    if(!orgId){setNotice("اختر النادي المشترك أولًا.");return;}
+    setBusy(true);setNotice("");
+    const {error}=await supabase.rpc("link_player_club_claim",{p_claim_id:claim.id,p_organization_id:orgId});
+    setBusy(false);
+    if(error){setNotice("تعذر ربط اللاعب بالنادي: "+error.message);return;}
+    setNotice("تم ربط اسم النادي بسجل اللاعب. هذا الربط لا يمثل اعتماد النادي للاعب.");
+    await refresh();
+  }
+  return <div className="platform-admin-page">
+    <div className="page-heading"><div><div className="eyebrow">LIORVEN · CLUB AFFILIATIONS</div><h1>ربط انتماءات اللاعبين بالأندية</h1><p>يربط مالك المنصة اسم النادي الذي سجله اللاعب بالنادي المشترك، دون إنشاء حساب جديد أو ادعاء اعتماد النادي.</p></div><button className="btn secondary" onClick={refresh} disabled={loading||busy}><RefreshCw size={16}/> تحديث</button></div>
+    <div className="notice"><div className="notice-icon"><ShieldCheck size={18}/></div><div><b>تنبيه الصلاحيات</b><p>اختيار النادي هنا يثبت جهة الانتماء المسجلة على LIORVEN فقط. اعتماد اللاعب رسميًا من النادي خطوة منفصلة.</p></div></div>
+    {notice&&<div className="notice" role="status"><p>{notice}</p></div>}
+    {loading?<section className="panel"><p>جارٍ تحميل طلبات الربط...</p></section>:<section className="panel">
+      <div className="panel-head"><div><h2>انتماءات بانتظار الربط ({claims.length})</h2><p>اللاعبون الذين سجلوا اسم نادي غير مربوط بمؤسسة مشتركة بعد.</p></div></div>
+      {!claims.length?<div className="empty-state">لا توجد انتماءات تنتظر الربط حاليًا.</div>:<div className="platform-org-list">{claims.map(claim=><article className="platform-org" key={claim.id}>
+        <div className="platform-org-main"><b>{claim.player_name||"لاعب LIORVEN"}</b><small>النادي الذي كتبه اللاعب: {claim.club_name}</small><small>تاريخ التسجيل: {new Date(claim.created_at).toLocaleDateString("ar-EG")}</small></div>
+        <div className="platform-org-actions"><select value={selected[claim.id]||""} onChange={e=>setSelected(prev=>({...prev,[claim.id]:e.target.value}))}><option value="">اختر النادي المشترك</option>{clubs.map(club=><option key={club.id} value={club.id}>{club.name}</option>)}</select><button className="btn primary" disabled={busy||!selected[claim.id]} onClick={()=>linkClaim(claim)}>ربط اللاعب بالنادي</button></div>
+      </article>)}</div>}
+    </section>}
+  </div>;
 }
 
 function App() { return <AuthGate/>; }
