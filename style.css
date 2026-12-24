@@ -285,3 +285,29 @@
   .workspace-card .auth-brand .brand-mark{width:48px;height:48px}
   .workspace-card .auth-form input,.workspace-card select{min-height:48px;font-size:16px}
 }
+
+
+/* LIORVEN universal football passport card */
+.passport-card{position:relative;overflow:hidden;margin:0 0 22px;padding:20px 22px 14px;border:1px solid rgba(211,174,92,.55);border-radius:18px;background:radial-gradient(circle at 85% 15%,rgba(35,104,153,.42),transparent 35%),linear-gradient(125deg,#071426 0%,#102d4b 58%,#081626 100%);color:#f8f3e8;box-shadow:0 14px 34px rgba(3,13,27,.22)}
+.passport-card:before{content:"";position:absolute;inset:8px;border:1px solid rgba(221,187,112,.22);border-radius:12px;pointer-events:none}
+.passport-card-top,.passport-card-foot{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.passport-kicker{font-size:10px;letter-spacing:2px;color:#e1c17b;font-weight:800}
+.passport-star{color:#e4c57f;font-size:22px}
+.passport-card-body{position:relative;display:grid;grid-template-columns:90px minmax(0,1fr) 96px;align-items:center;gap:18px;padding:22px 4px}
+.passport-emblem{display:flex;flex-direction:column;align-items:center;gap:7px;color:#e6c77e}
+.passport-emblem b{font-size:11px;letter-spacing:1.5px}
+.passport-player small{color:#e4c47c;font-size:12px}
+.passport-player h2{margin:5px 0;font-size:clamp(20px,4vw,28px);color:#fff}
+.passport-player p{margin:0 0 13px;color:#d4dfeb;font-size:13px}
+.passport-facts{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:11px;color:#c6d4e3}
+.passport-facts span{display:flex;gap:6px}
+.passport-facts b{color:#f4d994}
+.passport-qr{display:flex;flex-direction:column;align-items:center;gap:6px;color:#f2d995;font-size:9px;text-align:center}
+.passport-qr-pattern{width:70px;height:70px;padding:6px;background:#fff;border-radius:7px;display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.passport-qr-pattern i{display:block;background:#12253a;border-radius:2px}
+.passport-qr-pattern i:nth-child(2),.passport-qr-pattern i:nth-child(4),.passport-qr-pattern i:nth-child(8){background:#fff;border:4px solid #12253a}
+.passport-card-foot{padding-top:10px;border-top:1px solid rgba(221,187,112,.28);font-size:10px;color:#d8e1ea}
+.passport-status{color:#e7c77f}
+.passport-disclaimer{position:relative;margin:9px 0 0;color:#aebed0;font-size:10px}
+@media(max-width:560px){.passport-card{padding:16px 14px 12px}.passport-card-body{grid-template-columns:55px minmax(0,1fr) 70px;gap:9px;padding:17px 0}.passport-emblem svg{width:24px}.passport-emblem b{font-size:9px}.passport-qr-pattern{width:58px;height:58px;gap:3px;padding:5px}.passport-player h2{font-size:19px}.passport-player p{font-size:11px}.passport-facts{font-size:10px;gap:6px 10px}.passport-card-foot{font-size:9px}}
+@media print{body *{visibility:hidden!important}.profile-modal,.profile-modal *{visibility:visible!important}.profile-modal{position:absolute!important;inset:0!important;width:100%!important;max-width:none!important;max-height:none!important;overflow:visible!important;box-shadow:none!important;background:#fff!important}.modal-backdrop{position:absolute!important;background:#fff!important;overflow:visible!important}.passport-card{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
