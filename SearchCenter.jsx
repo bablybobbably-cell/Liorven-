@@ -14,7 +14,7 @@ function ageFromBirthDate(value) {
 }
 const normalized = value => String(value ?? "").normalize("NFKC").toLocaleLowerCase("ar").trim();
 
-export default function SearchCenter({ data, organizationId, onOpenPlayer }) {
+export default function SearchCenter({ data, organizationId, onOpenPlayer, loading = false }) {
   const [query, setQuery] = useState("");
   const [kind, setKind] = useState("all");
   const [position, setPosition] = useState("");
@@ -48,10 +48,11 @@ export default function SearchCenter({ data, organizationId, onOpenPlayer }) {
       .filter(row=>!team||(row.type==="player"&&row.team===team)).filter(row=>!branch||(row.type==="player"&&row.branch===branch))
       .filter(row=>!nationality||(row.type==="player"&&row.nationality===nationality)).filter(row=>!foot||(row.type==="player"&&row.foot===foot))
       .filter(row=>!minAge||(row.type==="player"&&row.age!==null&&row.age>=Number(minAge))).filter(row=>!maxAge||(row.type==="player"&&row.age!==null&&row.age<=Number(maxAge)))
-      .sort((a,b)=>{ const ae=q&&normalized(a.name)===q?1:0; const be=q&&normalized(b.name)===q?1:0; return be-ae||a.name.localeCompare(b.name,"ar"); });
+      .sort((a,b)=>{ const ae=q&&normalized(a.name)===q?1:0; const be=q&&normalized(b.name)===q?1:0; return be-ae||String(a.name||"").localeCompare(String(b.name||""),"ar"); });
   }, [categories,query,kind,position,team,branch,nationality,foot,minAge,maxAge]);
   function clearFilters(){setQuery("");setKind("all");setPosition("");setTeam("");setBranch("");setNationality("");setFoot("");setMinAge("");setMaxAge("");}
   if (!organizationId) return <div className="search-center" dir="rtl"><div className="search-hero"><span>LIORVEN DISCOVERY</span><h1>محرك البحث الشامل</h1><p>اربط مساحة عمل مؤسستك لعرض السجلات التي تسمح صلاحيات حسابك بالوصول إليها.</p></div><div className="search-empty"><ShieldCheck size={25}/><b>لا توجد مساحة عمل متصلة</b><p>لن نعرض بيانات تجريبية أو نجمع بيانات من مؤسسات أخرى.</p></div></div>;
+  if (loading) return <div className="search-center" dir="rtl"><div className="search-hero"><span>LIORVEN DISCOVERY</span><h1>محرك البحث الشامل</h1><p>جارٍ تحميل سجلات المؤسسة والتحقق من نطاق البيانات...</p></div><div className="search-empty" role="status"><ShieldCheck size={25}/><b>جارٍ تحميل البيانات بأمان</b><p>لن نعرض السجلات المحلية أو التجريبية أثناء تحميل بيانات المؤسسة.</p></div></div>;
   return <div className="search-center" dir="rtl">
     <div className="search-hero"><span>LIORVEN DISCOVERY</span><h1>محرك البحث الشامل</h1><p>ابحث داخل السجلات المتاحة لحسابك في مساحة العمل الحالية فقط.</p><label className="search-main-input"><Search size={21}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="ابحث باسم لاعب أو مدرب أو فريق أو أكاديمية..." aria-label="عبارة البحث"/></label><div className="search-scope"><ShieldCheck size={15}/> النتائج محصورة في المؤسسة الحالية وضمن صلاحيات الوصول المطبقة.</div></div>
     <section className="search-panel"><div className="search-panel-head"><div><h2><Filter size={18}/> تصفية النتائج</h2><p>الفلاتر الرياضية متاحة لملفات اللاعبين التي تحتوي على البيانات.</p></div><button type="button" className="search-text-button" onClick={()=>setFiltersOpen(v=>!v)}>{filtersOpen?"إخفاء الفلاتر":"إظهار الفلاتر"}</button></div>
