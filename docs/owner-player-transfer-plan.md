@@ -78,6 +78,7 @@ These checks guard key SQL invariants (RPC security settings, owner gates, RLS/d
 - Player consent is bound to the exact destination and expires if destination/request changes.
 - Minor transfer requires active authorized guardian consent; adulthood requires direct player consent unless an explicit valid adult delegation is in effect.
 - Expired/revoked guardian link cannot approve.
+- Academy parent-organization reassignment after consent is rejected; the destination organization must still match the request snapshot.
 - Concurrent duplicate requests/executions do not create duplicate active affiliations.
 - Expired pending/consented requests are displayed as expired and cannot accept consent or execute.
 - Missing/future birth dates are rejected at all transfer boundaries.
