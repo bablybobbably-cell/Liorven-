@@ -1,0 +1,27 @@
+name: LIORVEN transfer static checks
+
+on:
+  push:
+    branches:
+      - feat/owner-player-transfer
+    paths:
+      - "main.jsx"
+      - "package.json"
+      - "scripts/check-owner-player-transfer.mjs"
+      - "supabase/migrations/202612240001_owner_player_transfer.sql"
+      - ".github/workflows/transfer-static.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  transfer-static:
+    name: Transfer SQL source invariants
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
+      - name: Run static regression checks
+        run: npm run test:transfer-static
