@@ -4165,7 +4165,7 @@ function PlayerSelfRegistrationStart({user}) {
   }
   async function saveContactPhone() {
     const value=phone.trim();
-    if (!/^\\+[1-9]\\d{7,14}$/.test(value)) {setNotice("اكتب رقم الهاتف بالصيغة الدولية، مثل +201xxxxxxxxx.");return;}
+    if (!/^\+[1-9]\d{7,14}$/.test(value)) {setNotice("اكتب رقم الهاتف بالصيغة الدولية، مثل +201xxxxxxxxx.");return;}
     setBusy(true);setNotice("");
     const {error}=await supabase.from("player_records").update({contact_phone:value}).eq("user_id",user.id);
     setBusy(false);
