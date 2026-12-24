@@ -479,6 +479,9 @@ begin
       and a.status = 'active' and o.organization_type = 'academy' and o.status = 'active';
   end if;
   if v_org_id is null then raise exception 'destination_not_active'; end if;
+  if v_org_id is distinct from v_request.destination_organization_id then
+    raise exception 'destination_organization_changed_since_request';
+  end if;
 
   perform 1 from public.player_affiliations pa
   where pa.player_user_id = v_request.player_user_id
