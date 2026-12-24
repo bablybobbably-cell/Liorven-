@@ -46,6 +46,7 @@ const navItems = [
   { id: "coaches", label: "المدربون", icon: ClipboardList },
   { id: "attendance", label: "الحضور والغياب", icon: CalendarDays },
   { id: "matches", label: "المباريات والبطولات", icon: Trophy },
+  { id: "historic_goals", label: "أجمل أهداف كرة القدم عبر التاريخ", icon: Trophy },
   { id: "finance", label: "الحسابات", icon: Wallet },
   { id: "payroll", label: "الرواتب والمكافآت", icon: Banknote },
   { id: "staff_attendance", label: "حضور وانصراف الموظفين", icon: CalendarCheck },
@@ -87,6 +88,53 @@ function FeaturedClubOfficialLinks() {
         aria-label={`فتح الصفحة الرسمية لنادي ${club.name}`}
       >{club.name} <span aria-hidden="true">↗</span></a>)}
     </div>
+  </section>;
+}
+
+function HistoricGoalsCenter() {
+  const [league, setLeague] = useState("all");
+  const [query, setQuery] = useState("");
+  const sources = [
+    { id:"premier", name:"الدوري الإنجليزي الممتاز", channel:"@premierleague", url:"https://www.youtube.com/@premierleague", search:"Premier League classic best goals all time" },
+    { id:"laliga", name:"الدوري الإسباني", channel:"@LaLiga", url:"https://www.youtube.com/@LaLiga", search:"LALIGA classic best goals all time" },
+    { id:"seriea", name:"الدوري الإيطالي", channel:"@seriea", url:"https://www.youtube.com/@seriea", search:"Serie A classic best goals all time" },
+    { id:"bundesliga", name:"الدوري الألماني", channel:"@bundesliga", url:"https://www.youtube.com/@bundesliga", search:"Bundesliga classic best goals all time" },
+    { id:"ligue1", name:"الدوري الفرنسي", channel:"@Ligue1", url:"https://www.youtube.com/@Ligue1", search:"Ligue 1 vintage best goals all time" },
+    { id:"uefa", name:"دوريات وبطولات أوروبا", channel:"@UEFA", url:"https://www.youtube.com/@UEFA", search:"UEFA classic football goals all time" },
+    { id:"fifa", name:"كأس العالم والمنتخبات", channel:"@FIFA", url:"https://www.youtube.com/@FIFA", search:"FIFA World Cup greatest goals all time" }
+  ];
+  const selected = sources.find(item => item.id === league);
+  const term = query.trim();
+  const allQuery = term
+    ? `${term} greatest football goals career all leagues`
+    : "greatest football goals of all time all leagues classic goals";
+  const searchUrl = (text) => `https://www.youtube.com/results?search_query=${encodeURIComponent(text)}`;
+  const items = selected ? [selected] : sources;
+  return <section className="panel" dir="rtl">
+    <div className="panel-head"><div><div className="eyebrow">LIORVEN · FOOTBALL ARCHIVE</div><h2>أجمل أهداف كرة القدم عبر التاريخ</h2><p>استكشف أهداف النجوم واللحظات التاريخية من الدوريات والبطولات حول العالم.</p></div></div>
+    <div className="form-grid">
+      <div className="form-field"><label>اختر الدوري أو البطولة</label><select value={league} onChange={e=>setLeague(e.target.value)}><option value="all">كل الدوريات والبطولات</option>{sources.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select></div>
+      <div className="form-field"><label>ابحث باسم لاعب أو نادٍ أو نوع هدف</label><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="مثال: ميسي، رونالدو، مارادونا، هدف مقصية"/></div>
+    </div>
+    <div className="social-actions" style={{marginTop:12}}>
+      <a className="btn primary" href={searchUrl(selected ? `${selected.search} ${term}` : allQuery)} target="_blank" rel="noopener noreferrer">ابحث عن الأهداف</a>
+      {term&&<a className="btn secondary" href={searchUrl(`${term} best goals official football`)} target="_blank" rel="noopener noreferrer">بحث عالمي عن اللاعب</a>}
+    </div>
+    <div className="profile-history" style={{marginTop:18}}>
+      <h4>{selected ? selected.name : "مصادر الدوريات والبطولات"}</h4>
+      <p className="security-muted">روابط لقنوات رسمية مجانية على YouTube. افتح القناة أو ابحث داخل نتائج YouTube عن الأهداف التاريخية. توافر بعض المقاطع قد يختلف حسب البلد وحقوق النشر.</p>
+      <div className="form-grid">
+        {items.map(item=><article className="panel" key={item.id}>
+          <h3>{item.name}</h3>
+          <p className="security-muted">القناة: {item.channel}</p>
+          <div className="social-actions">
+            <a className="btn secondary small" href={item.url} target="_blank" rel="noopener noreferrer">القناة الرسمية</a>
+            <a className="btn primary small" href={searchUrl(`${item.search} ${term}`)} target="_blank" rel="noopener noreferrer">أجمل الأهداف</a>
+          </div>
+        </article>)}
+      </div>
+    </div>
+    <div className="auth-alert" style={{marginTop:16}}>المشاهدة من المصادر المجانية فقط. LIORVEN لا تستضيف الفيديوهات ولا تنسخها أو تعيد رفعها، ولا تستخدم اشتراكات أو خدمات مدفوعة. إذا لم يتوفر مقطع مجانًا، لن نستخدم بديلًا مدفوعًا.</div>
   </section>;
 }
 
@@ -454,7 +502,7 @@ function DashboardApp({ workspace = null }) {
         <UniversalMediaUpload user={auth?.user} />
         <PlatformAdBanner surface="main" />
         {cloudNotice && <div className={`notice ${cloudNotice.startsWith("تعذر") ? "cloud-error" : "cloud-ok"}`} role="status"><div className="notice-icon"><ShieldCheck size={18}/></div><div><b>{organizationId ? "حالة قاعدة البيانات" : "وضع التخزين المحلي"}</b><p>{cloudNotice}</p></div></div>}
-        {cloudLoading ? <div className="panel coming-soon"><h2>جارٍ تحميل بيانات المؤسسة...</h2><p>لن نعرض بيانات تجريبية بدلًا من بيانات حسابك أثناء المزامنة.</p></div> : active === "platform_admin" && workspace?.role === "platform_owner" ? <PlatformAdminDashboard /> : active === "player_transfer_requests" ? <MyPlayerTransferRequests /> : active === "pages_network" ? <ClubNewsPagesCenter user={auth?.user} isOwner={workspace?.role === "platform_owner"}/> : active === "ads" && workspace?.role === "platform_owner" ? <AdvertisingCenter /> : active === "commercial_network" ? <CommercialNetwork isOwner={workspace?.role === "platform_owner"} /> : active === "doctors" ? <DoctorsNetwork isOwner={workspace?.role === "platform_owner"} /> : active === "physiotherapy" ? (workspace?.role === "platform_owner" ? <PhysiotherapyNetwork /> : <PhysiotherapyPublicNetwork />) : active === "behavioral_support" ? <SupportPublicNetwork networkType="behavioral" user={auth?.user} /> : active === "mental_health" ? <SupportPublicNetwork networkType="mental_health" user={auth?.user} /> : active === "support_network_admin" && workspace?.role === "platform_owner" ? <SupportNetworkAdmin /> : active === "support_promotion" ? <SupportPromotionCenter user={auth?.user} isOwner={workspace?.role === "platform_owner"}/> : active === "security" ? <AccountSecurityCenter user={auth?.user}/> : active === "social" ? <SocialCommunicationCenter user={auth?.user} isPlatformOwner={workspace?.role === "platform_owner"}/> : active === "notifications" ? <NotificationsCenter organizationId={organizationId} user={auth?.user} /> : active === "finance" ? <FinanceCenter organizationId={organizationId} role={workspace?.role} players={data.players} /> : active === "payroll" ? <PayrollCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "staff_attendance" ? <StaffAttendanceCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "staff_reviews" ? <StaffPerformanceReviews organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "branch_reports" ? <BranchDepartmentReports organizationId={organizationId} role={workspace?.role} /> : active === "staff_contracts" ? <StaffContractsCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "staff_profiles" ? <StaffProfessionalProfiles organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "recruitment" ? <RecruitmentCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "org_structure" ? <OrganizationStructureCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "branch_scopes" ? <BranchManagerScopesCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "access_control" ? <AccessGovernanceCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "academy_members" ? <AcademyMembersCenter organizationId={organizationId} role={workspace?.role} /> : active === "dashboard" ? <Dashboard counts={counts} data={data} onNavigate={setActive} onBackup={exportBackup} cloudConnected={Boolean(organizationId)}/> :
+        {cloudLoading ? <div className="panel coming-soon"><h2>جارٍ تحميل بيانات المؤسسة...</h2><p>لن نعرض بيانات تجريبية بدلًا من بيانات حسابك أثناء المزامنة.</p></div> : active === "platform_admin" && workspace?.role === "platform_owner" ? <PlatformAdminDashboard /> : active === "player_transfer_requests" ? <MyPlayerTransferRequests /> : active === "pages_network" ? <ClubNewsPagesCenter user={auth?.user} isOwner={workspace?.role === "platform_owner"}/> : active === "ads" && workspace?.role === "platform_owner" ? <AdvertisingCenter /> : active === "commercial_network" ? <CommercialNetwork isOwner={workspace?.role === "platform_owner"} /> : active === "doctors" ? <DoctorsNetwork isOwner={workspace?.role === "platform_owner"} /> : active === "physiotherapy" ? (workspace?.role === "platform_owner" ? <PhysiotherapyNetwork /> : <PhysiotherapyPublicNetwork />) : active === "behavioral_support" ? <SupportPublicNetwork networkType="behavioral" user={auth?.user} /> : active === "mental_health" ? <SupportPublicNetwork networkType="mental_health" user={auth?.user} /> : active === "support_network_admin" && workspace?.role === "platform_owner" ? <SupportNetworkAdmin /> : active === "support_promotion" ? <SupportPromotionCenter user={auth?.user} isOwner={workspace?.role === "platform_owner"}/> : active === "security" ? <AccountSecurityCenter user={auth?.user}/> : active === "social" ? <SocialCommunicationCenter user={auth?.user} isPlatformOwner={workspace?.role === "platform_owner"}/> : active === "notifications" ? <NotificationsCenter organizationId={organizationId} user={auth?.user} /> : active === "finance" ? <FinanceCenter organizationId={organizationId} role={workspace?.role} players={data.players} /> : active === "payroll" ? <PayrollCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "staff_attendance" ? <StaffAttendanceCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "staff_reviews" ? <StaffPerformanceReviews organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "branch_reports" ? <BranchDepartmentReports organizationId={organizationId} role={workspace?.role} /> : active === "staff_contracts" ? <StaffContractsCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "staff_profiles" ? <StaffProfessionalProfiles organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "recruitment" ? <RecruitmentCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "org_structure" ? <OrganizationStructureCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "branch_scopes" ? <BranchManagerScopesCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "access_control" ? <AccessGovernanceCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "academy_members" ? <AcademyMembersCenter organizationId={organizationId} role={workspace?.role} /> : active === "historic_goals" ? <HistoricGoalsCenter /> : active === "dashboard" ? <Dashboard counts={counts} data={data} onNavigate={setActive} onBackup={exportBackup} cloudConnected={Boolean(organizationId)}/> :
           active === "attendance" ? <PlayerAttendanceCenter organizationId={organizationId} /> :
           active === "matches" ? <MatchesTournamentsCenter organizationId={organizationId} /> :
           active === "player_media" ? <PlayerMediaLibrary players={data.players} organizationId={organizationId} /> :
