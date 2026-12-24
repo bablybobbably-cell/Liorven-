@@ -3709,6 +3709,10 @@ function AuthGate() {
   const [demoMode, setDemoMode] = useState(false);
   const [recoveryMode, setRecoveryMode] = useState(false);
   const [loading, setLoading] = useState(Boolean(supabase));
+  const invitationToken = useMemo(() => {
+    try { return new URLSearchParams(window.location.search).get("invite") || ""; }
+    catch { return ""; }
+  }, []);
   const [showInvitationWelcome, setShowInvitationWelcome] = useState(() => {
     if (!isInvitationEntry()) return false;
     try {
@@ -3729,7 +3733,7 @@ function AuthGate() {
   if (!supabase) return demoMode ? <AuthContext.Provider value={{ user: { email: "وضع تجريبي محلي" }, signOut: () => setDemoMode(false) }}><DashboardApp/></AuthContext.Provider> : <AuthScreen configured={false} onDemo={() => setDemoMode(true)}/>;
   if (loading) return <div className="auth-screen"><div className="auth-card"><div className="brand-mark">L</div><h1>LIORVEN</h1><p>جارٍ التحقق من جلسة الدخول...</p></div></div>;
   if (recoveryMode && session) return <PasswordUpdateScreen onComplete={() => setRecoveryMode(false)}/>;
-  if (!session) return <AuthScreen configured={true}/>;
+  if (!session) return <AuthScreen configured={true} invitationToken={invitationToken}/>;
   return <AuthContext.Provider value={authValue}><WorkspaceGate user={session.user}/></AuthContext.Provider>;
 }
 
@@ -4042,6 +4046,21 @@ function PasswordUpdateScreen({ onComplete }) {
   const [password, setPassword] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (!configured || !invitationToken) return;
+    let alive = true;
+    supabase.rpc("get_organization_invitation", { p_token: invitationToken }).then(({ data, error }) => {
+      if (!alive) return;
+      const row = Array.isArray(data) ? data[0] : data;
+      if (error || !row?.email) {
+        setNotice("رابط الدعوة غير صالح أو انتهت صلاحيته. اطلب من مالك LIORVEN إنشاء دعوة جديدة.");
+        return;
+      }
+      setEmail(row.email);
+      setNotice("دعوة LIORVEN إلى " + row.organization_name + " — البريد المرتبط بالدعوة: " + row.email + ". أنشئ حساب اللاعب بهذا البريد.");
+    });
+    return () => { alive = false; };
+  }, [configured, invitationToken]);
   const submit = async (event) => {
     event.preventDefault(); setNotice("");
     if (password.length < 8) { setNotice("كلمة المرور يجب ألا تقل عن 8 أحرف."); return; }
@@ -4054,8 +4073,8 @@ function PasswordUpdateScreen({ onComplete }) {
   return <div className="auth-screen" dir="rtl"><div className="auth-card"><div className="auth-brand"><div className="brand-mark">L</div><div><b>LIORVEN</b><small>تحديث كلمة المرور</small></div></div><h1>اختر كلمة مرور جديدة</h1><form onSubmit={submit} className="auth-form"><label>كلمة المرور الجديدة<input type="password" value={password} onChange={e=>setPassword(e.target.value)} minLength={8} required autoComplete="new-password"/></label><button className="btn primary auth-submit" disabled={busy}>{busy ? "جارٍ الحفظ..." : "حفظ كلمة المرور"}</button></form>{notice && <p className="auth-notice" role="status">{notice}</p>}</div></div>;
 }
 
-function AuthScreen({ configured, onDemo }) {
-  const [mode, setMode] = useState("login");
+function AuthScreen({ configured, onDemo, invitationToken = "" }) {
+  const [mode, setMode] = useState(invitationToken ? "signup" : "login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [displayName, setDisplayName] = useState("");
@@ -4074,7 +4093,7 @@ function AuthScreen({ configured, onDemo }) {
       else if (mode === "signup") result = await supabase.auth.signUp({
         email: email.trim(),
         password,
-        options: { emailRedirectTo: AUTH_REDIRECT_URL, data: { display_name: displayName.trim(), account_type: "player" } }
+        options: { emailRedirectTo: invitationToken ? `${AUTH_REDIRECT_URL}/?invite=${encodeURIComponent(invitationToken)}` : AUTH_REDIRECT_URL, data: { display_name: displayName.trim(), account_type: "player" } }
       });
       else if (mode === "reset") result = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: AUTH_REDIRECT_URL });
       else result = await supabase.auth.resend({ type: "signup", email: email.trim(), options: { emailRedirectTo: AUTH_REDIRECT_URL } });
@@ -4095,7 +4114,7 @@ function AuthScreen({ configured, onDemo }) {
     {!configured && <div className="auth-alert">لا يمكن إنشاء حساب قبل إعداد Supabase. لم يتم تخزين أي كلمة مرور.</div>}
     <form onSubmit={submit} className="auth-form">
       {mode === "signup" && <label>الاسم الكامل<input type="text" value={displayName} onChange={e=>setDisplayName(e.target.value)} placeholder="اسم اللاعب" required minLength={3} autoComplete="name"/></label>}
-      <label>البريد الإلكتروني<input type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="name@example.com" required autoComplete="email"/></label>
+      <label>البريد الإلكتروني<input type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="name@example.com" required autoComplete="email" readOnly={Boolean(invitationToken)}/></label>
       {(mode === "login" || mode === "signup") && <label>كلمة المرور<input type="password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="8 أحرف على الأقل" required minLength={8} autoComplete={mode === "signup" ? "new-password" : "current-password"}/></label>}
       <button className="btn primary auth-submit" disabled={busy}>{busy ? "جارٍ التنفيذ..." : submitLabel}</button>
     </form>
