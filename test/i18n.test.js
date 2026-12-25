@@ -24,6 +24,13 @@ test("translates shell labels and navigation in each supported locale", () => {
   }
 });
 
+test("translates every visible primary navigation entry in all locales", () => {
+  const ids = ["dashboard","e_academy","platform_admin","pages_network","ads","commercial_network","physiotherapy","doctors","behavioral_support","mental_health","support_network_admin","support_promotion","security","notifications","social","academies","academy_members","teams","players","player_media","official_docs","highlight_reels","photographers","coaches","attendance","matches","branch_reports","branch_scopes","access_control","accounts","updates"];
+  for (const locale of SUPPORTED_LOCALES) {
+    for (const id of ids) assert.notEqual(translate("nav." + id, locale), "nav." + id, locale + ":" + id);
+  }
+});
+
 test("falls back to Arabic for missing keys", () => {
   assert.equal(translate("nav.e_academy", "en"), "Digital Academy");
   assert.equal(translate("missing.key", "en"), "missing.key");
