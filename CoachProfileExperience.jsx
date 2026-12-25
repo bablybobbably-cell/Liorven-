@@ -11,7 +11,7 @@ const COPY = {
     loading: "جارٍ تحميل المواعيد...", empty: "لم تضف مواعيد تدريب حتى الآن.",
     error: "تعذر تحميل المواعيد: ", saveError: "تعذر حفظ الموعد: ",
     saved: "تمت إضافة موعد التدريب.", deleteError: "تعذر حذف الموعد: ",
-    deleted: "تم حذف الموعد.", remove: "حذف", days: ["السبت","الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة"],
+    deleted: "تم حذف الموعد.", notDeleted: "لم يُحذف الموعد؛ تأكد من صلاحية عضوية المدرب.", notUpdated: "لم تتغير الخصوصية؛ تأكد من صلاحية عضوية المدرب.", remove: "حذف", days: ["السبت","الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة"],
     minutes: "دقيقة", publicTag: "متاح للعامة", privateTag: "خاص", show: "إظهار للعامة", hide: "إخفاء من العامة", visibilityError: "تعذر تغيير الخصوصية: ", visibilityUpdated: "تم تحديث خصوصية الموعد.", invalid: "اكتب اسم الحصة ومكان التدريب بحرفين على الأقل، وتأكد من مدة التدريب."
   },
   en: {
@@ -23,7 +23,7 @@ const COPY = {
     loading: "Loading sessions...", empty: "No training times added yet.",
     error: "Could not load sessions: ", saveError: "Could not save session: ",
     saved: "Training time added.", deleteError: "Could not delete session: ",
-    deleted: "Session deleted.", remove: "Delete", days: ["Saturday","Sunday","Monday","Tuesday","Wednesday","Thursday","Friday"],
+    deleted: "Session deleted.", notDeleted: "No session was deleted; confirm the coach membership is active.", notUpdated: "Visibility was not changed; confirm the coach membership is active.", remove: "Delete", days: ["Saturday","Sunday","Monday","Tuesday","Wednesday","Thursday","Friday"],
     minutes: "min", publicTag: "Public", privateTag: "Private", show: "Make public", hide: "Hide from public", visibilityError: "Could not update visibility: ", visibilityUpdated: "Session visibility updated.", invalid: "Enter a session name and location with at least two characters, and check the duration."
   }
 };
@@ -98,8 +98,9 @@ export default function CoachProfileExperience({ user, language = "ar", supabase
     if (!user?.id || !supabaseClient) return;
     setBusy(true); setNotice("");
     try {
-      const { error } = await supabaseClient.from("coach_training_sessions").delete().eq("id", id).eq("coach_user_id", user.id);
+      const { data, error } = await supabaseClient.from("coach_training_sessions").delete().eq("id", id).eq("coach_user_id", user.id).select("id");
       if (error) throw error;
+      if (!data?.length) throw new Error(t.notDeleted);
       setSessions(rows => rows.filter(row => row.id !== id));
       setNotice(t.deleted);
     } catch (error) {
@@ -117,8 +118,11 @@ export default function CoachProfileExperience({ user, language = "ar", supabase
       const { error } = await supabaseClient.from("coach_training_sessions")
         .update({ is_public: nextVisibility })
         .eq("id", row.id)
-        .eq("coach_user_id", user.id);
+        .eq("coach_user_id", user.id)
+        .select("id")
+        .maybeSingle();
       if (error) throw error;
+      if (!data?.id) throw new Error(t.notUpdated);
       setSessions(rows => rows.map(item => item.id === row.id ? { ...item, is_public: nextVisibility } : item));
       setNotice(t.visibilityUpdated);
     } catch (error) {
