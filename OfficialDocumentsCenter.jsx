@@ -27,7 +27,7 @@ export default function OfficialDocumentsCenter({ players = [], coaches = [], la
   const [photoUrl, setPhotoUrl] = useState("");
   const [analysis, setAnalysis] = useState({ strengths:"", development:"", recommendations:"", summary:"" });
   const [approved, setApproved] = useState(false);
-  const [notice, setNotice] = useState("المستندات هنا تُجهّز محليًا للطباعة. لا يتم إصدار شهادة معتمدة أو إرسال ملف فعلي قبل ربط النظام بخادم ومراجعة المدير.");
+  const [notice, setNotice] = useState("");
   const player = players.find(p => String(p.id) === String(playerId));
   const documentTitle = kind === "certificate" ? t("certificate") : t("performance");
   const documentNo = "LVR-" + (kind === "certificate" ? "CERT" : "PERF") + "-" + String(player?.id || "DRAFT").slice(0,8) + "-" + date.replaceAll("-","");
@@ -59,7 +59,6 @@ export default function OfficialDocumentsCenter({ players = [], coaches = [], la
   function printDocument() {
     if (!player) { setNotice(t("noPlayer")); return; }
     if (!approved) { setNotice(t("noApproval")); return; }
-    if (!photoUrl) { setNotice(t("photoRequired")); return; }
     const win = window.open("", "_blank", "width=1000,height=800");
     if (!win) { setNotice(t("popup")); return; }
     win.document.open(); win.document.write(buildPrintableHtml()); win.document.close();
