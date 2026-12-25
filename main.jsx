@@ -122,6 +122,19 @@ const COMMUNICATION_EXTRA_TEXT = {
   zh:{status:"沟通状态",loading:"正在加载消息...",inboxHeading:"收件箱",inboxDesc:"按最新顺序排列。打开对话即可查看消息并标记为已读。",emptyInbox:"暂无收到的消息。",convoDefault:"对话",openMessage:"打开消息",privateOnly:"消息仅对话参与者可见。",chooseInbox:"请从收件箱中选择一个对话。",readStatus:"已读",deliveredStatus:"已送达",sentStatus:"已发送",requestsHeading:"联系请求",requestsDesc:"只有接收方同意后才会开启新对话。",emptyRequests:"没有待处理的联系请求。",accept:"接受并打开对话",reject:"拒绝",callsHeading:"通话记录",callsDesc:"您的语音和视频通话记录。",outgoingCall:"呼出",incomingCall:"呼入",video:"视频",audio:"语音",ended:"已结束",missedStatus:"未接",rejectedStatus:"已拒绝",cancelledStatus:"已取消",acceptedStatus:"进行中",ringingStatus:"响铃中",noCallHistory:"暂无通话记录。",incomingVoicemail:"收到的语音留言",voicemailDesc:"您未接听时来电者留下的留言。",noIncomingVoicemail:"没有收到语音留言。",listened:"已收听",new:"新留言",voiceMessage:"语音留言",missedCallsHeading:"未接来电",missedCallsDesc:"未接听来电后，您可以单独留下语音留言。",noEligibleMissed:"没有可留言的未接来电。",noReply:"未接听：",accountOwner:"账户持有人",sentVoicemailHeading:"已发送的语音留言",recipient:"接收人",directoryHeading:"搜索公开球员资料",directoryDesc:"仅显示已审核的公开资料，不会显示联系方式或私人文件。",queryPlaceholder:"球员姓名、位置或特征...",noPhoneNote:"电话号码、WhatsApp 信息和私人文件均为隐藏状态。仅显示已审核的公开资料；账户持有人同意后才会开启对话。",playerFallback:"LIORVEN 球员",positionUnknown:"未注明位置",ageUnknown:"年龄不可用",years:"岁",nationalityUnknown:"未注明国籍",footUnknown:"未注明惯用脚",sendRequest:"发送联系请求",seconds:"秒",minutesDeducted:"分钟已扣",loginRequired:"请登录后使用消息功能。",loadPartial:"无法加载部分沟通模块：",loadMessagesError:"无法加载消息：",sendMessageError:"无法发送消息：",contactError:"无法处理联系请求：",requestAccepted:"请求已接受，对话已开启。",requestRejected:"联系请求已拒绝。",minTwoChars:"请输入至少两个字符进行搜索。",searchError:"无法搜索公开球员资料：",noPublicProfiles:"没有匹配的公开资料。",requestSent:"联系请求已发送。账户持有人接受后才会开启对话。",recordLimit:"录音最长为 3 分钟。完成后请按停止。",micError:"无法访问麦克风。请检查权限和 HTTPS 连接。",voicemailUploadError:"无法上传语音留言：",voicemailSaveError:"无法保存语音留言：",voicemailSent:"语音留言已发送给对方。",voicemailOpenError:"无法打开语音留言：",audioPlayError:"此设备无法播放该音频文件。",newConversation:"新对话"}
 };
 
+const VOICEMAIL_PLAYBACK_TEXT = {
+ ar:{voicemailPreparing:"جارٍ تجهيز التسجيل...",voicemailReadError:"تعذر تحديث حالة الاستماع: "},
+ en:{voicemailPreparing:"Preparing audio...",voicemailReadError:"Unable to update listening status: "},
+ fr:{voicemailPreparing:"Préparation de l’audio...",voicemailReadError:"Impossible de mettre à jour l’état d’écoute : "},
+ es:{voicemailPreparing:"Preparando el audio...",voicemailReadError:"No se pudo actualizar el estado de escucha: "},
+ de:{voicemailPreparing:"Audio wird vorbereitet...",voicemailReadError:"Wiedergabestatus konnte nicht aktualisiert werden: "},
+ it:{voicemailPreparing:"Preparazione dell’audio...",voicemailReadError:"Impossibile aggiornare lo stato di ascolto: "},
+ pt:{voicemailPreparing:"Preparando o áudio...",voicemailReadError:"Não foi possível atualizar o estado de reprodução: "},
+ tr:{voicemailPreparing:"Ses hazırlanıyor...",voicemailReadError:"Dinleme durumu güncellenemedi: "},
+ ru:{voicemailPreparing:"Подготовка аудио...",voicemailReadError:"Не удалось обновить статус прослушивания: "},
+ zh:{voicemailPreparing:"正在准备音频...",voicemailReadError:"无法更新收听状态："}
+};
+
 const SHELL_TRANSLATIONS = {
   en:{workspace:"Workspace",mainMenu:"Main menu",logout:"Sign out",notifications:"Notifications"},
   fr:{workspace:"Espace de travail",mainMenu:"Menu principal",logout:"Déconnexion",notifications:"Notifications"},
@@ -3683,7 +3696,7 @@ function CoreMessagingCenter({ user, initialConversationId=null, initialTab="inb
   const recorderRef=useRef(null),recordTimerRef=useRef(null),recordStartedAtRef=useRef(0);
   const direction=language==="ar"?"rtl":"ltr";
   const locale=({ar:"ar-EG",en:"en-US",fr:"fr-FR",es:"es-ES",de:"de-DE",it:"it-IT",pt:"pt-PT",tr:"tr-TR",ru:"ru-RU",zh:"zh-CN"})[language]||"ar-EG";
-  const t=key=>COMMUNICATION_TEXT[language]?.[key]||COMMUNICATION_EXTRA_TEXT[language]?.[key]||({title:"الرسائل والمكالمات والبريد الصوتي",description:"صندوق وارد موحد ومحادثات خاصة ورسائل صوتية بعد المكالمات الفائتة.",refresh:"تحديث",inbox:"الرسائل الواردة",requests:"طلبات التواصل",calls:"سجل المكالمات",voicemail:"البريد الصوتي",directory:"البحث عن لاعب",open:"فتح الرسائل",send:"إرسال",placeholder:"اكتب رسالتك...",noInbox:"لا توجد رسائل واردة حتى الآن.",noRequests:"لا توجد طلبات تواصل معلقة.",incoming:"البريد الصوتي الوارد",missed:"المكالمات الفائتة",record:"تسجيل رسالة",stop:"إيقاف التسجيل",sendVoice:"إرسال البريد الصوتي",listen:"استماع",search:"بحث",request:"إرسال طلب تواصل"}[key]||key);
+  const t=key=>COMMUNICATION_TEXT[language]?.[key]||COMMUNICATION_EXTRA_TEXT[language]?.[key]||VOICEMAIL_PLAYBACK_TEXT[language]?.[key]||({title:"الرسائل والمكالمات والبريد الصوتي",description:"صندوق وارد موحد ومحادثات خاصة ورسائل صوتية بعد المكالمات الفائتة.",refresh:"تحديث",inbox:"الرسائل الواردة",requests:"طلبات التواصل",calls:"سجل المكالمات",voicemail:"البريد الصوتي",directory:"البحث عن لاعب",open:"فتح الرسائل",send:"إرسال",placeholder:"اكتب رسالتك...",noInbox:"لا توجد رسائل واردة حتى الآن.",noRequests:"لا توجد طلبات تواصل معلقة.",incoming:"البريد الصوتي الوارد",missed:"المكالمات الفائتة",record:"تسجيل رسالة",stop:"إيقاف التسجيل",sendVoice:"إرسال البريد الصوتي",listen:"استماع",search:"بحث",request:"إرسال طلب تواصل"}[key]||key);
 
   async function refresh(){
     if(!supabase||!user?.id){setLoading(false);setNotice(t("loginRequired"));return;}
