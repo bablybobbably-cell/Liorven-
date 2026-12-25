@@ -12,7 +12,7 @@ import SearchCenter from "./SearchCenter.jsx";
 import PublicPlayerPassport from "./PublicPlayerPassport.jsx";
 import OfficialDocumentsCenter from "./OfficialDocumentsCenter.jsx";
 
-const APP_VERSION = "1.10.19";
+const APP_VERSION = "1.10.20";
 
 const AuthContext = createContext(null);
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || "";
