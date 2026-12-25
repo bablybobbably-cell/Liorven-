@@ -344,3 +344,8 @@
 .profile-communication-shortcuts{margin-bottom:14px}
 .profile-communication-shortcuts .social-actions{display:flex;gap:9px;flex-wrap:wrap}
 .profile-communication-shortcuts .btn{display:inline-flex;align-items:center;gap:7px}
+
+.voicemail-person{display:flex;align-items:center;gap:10px;min-width:0}
+.voicemail-person>div:last-child{display:grid;gap:4px;min-width:0}
+.voicemail-person .social-avatar{flex:0 0 42px;overflow:hidden}
+.voicemail-person .social-avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%}
