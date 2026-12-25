@@ -189,13 +189,22 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
       registration_status:submit?"submitted":"incomplete",
       submitted_at:submit?new Date().toISOString():null
     };
-    const query=registrationRecord
-      ? supabaseClient.from("player_records").update(payload).eq("user_id",user.id)
-      : supabaseClient.from("player_records").insert(payload);
-    const {data,error}=await query.select("user_id,date_of_birth,playing_position,preferred_foot,height_cm,weight_kg,registration_status,verified_at,rejection_reason,submitted_at").single();
+    let result;
+    if(registrationRecord){
+      result=await supabaseClient.from("player_records").update(payload).eq("user_id",user.id)
+        .select("user_id,date_of_birth,playing_position,preferred_foot,height_cm,weight_kg,registration_status,verified_at,rejection_reason,submitted_at").single();
+    }else{
+      const initialPayload={...payload,registration_status:"incomplete",submitted_at:null};
+      result=await supabaseClient.from("player_records").insert(initialPayload)
+        .select("user_id,date_of_birth,playing_position,preferred_foot,height_cm,weight_kg,registration_status,verified_at,rejection_reason,submitted_at").single();
+      if(!result.error&&submit){
+        result=await supabaseClient.from("player_records").update({registration_status:"submitted",submitted_at:new Date().toISOString()}).eq("user_id",user.id)
+          .select("user_id,date_of_birth,playing_position,preferred_foot,height_cm,weight_kg,registration_status,verified_at,rejection_reason,submitted_at").single();
+      }
+    }
     setRegistrationSaving(false);
-    if(error){setRegistrationNotice("تعذر حفظ بيانات التسجيل: "+error.message);return;}
-    setRegistrationRecord(data);
+    if(result.error){setRegistrationNotice("تعذر حفظ بيانات التسجيل: "+result.error.message);return;}
+    setRegistrationRecord(result.data);
     setRegistrationNotice(submit?"تم إرسال بيانات التسجيل للمراجعة. لن يظهر الملف كمعتمد قبل مراجعة LIORVEN.":"تم حفظ مسودة بياناتك. يمكنك إرسالها للمراجعة عند اكتمالها.");
   }
   async function saveClubClaim(){
@@ -396,7 +405,7 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
           <p className="player-inline-note">يمكنك كتابة اسم النادي حتى لو لم يكن مشتركًا في LIORVEN. سيظل الانتماء غير موثق حتى تتم مراجعته وربطه رسميًا.</p>
           <div className="player-registration-form">
             <label>اسم النادي<input maxLength="160" value={clubClaimName} onChange={e=>setClubClaimName(e.target.value)} placeholder="اكتب اسم النادي"/></label>
-            <div className="player-registration-actions"><button type="button" className="player-action-button" disabled={clubClaimSaving||!registrationRecord||registrationRecord.registration_status!=="approved"} onClick={saveClubClaim}>{clubClaimSaving?"جارٍ التسجيل...":"حفظ طلب ربط النادي"}</button></div>
+            <div className="player-registration-actions"><button type="button" className="player-action-button" disabled={clubClaimSaving||!registrationRecord} onClick={saveClubClaim}>{clubClaimSaving?"جارٍ التسجيل...":"حفظ طلب ربط النادي"}</button></div>
           </div>
           {clubClaim&&<div className="player-inline-note">الانتماء: {clubClaim.club_name} · {clubClaim.status==="linked"?"تم ربط النادي داخل LIORVEN":"بانتظار ربط النادي — غير موثق"}</div>}
         </section>
