@@ -3736,8 +3736,20 @@ function CoreMessagingCenter({ user, initialConversationId=null, initialTab="inb
   useEffect(()=>{
     if(!selected?.conversation_id)return;
     let alive=true;
-    supabase.rpc("mark_conversation_messages_delivered",{p_conversation_id:selected.conversation_id});
-    supabase.rpc("mark_conversation_messages_read",{p_conversation_id:selected.conversation_id});
+    const updateReceipts=async()=>{
+      try{
+        const [deliveredResult,readResult]=await Promise.all([
+          supabase.rpc("mark_conversation_messages_delivered",{p_conversation_id:selected.conversation_id}),
+          supabase.rpc("mark_conversation_messages_read",{p_conversation_id:selected.conversation_id})
+        ]);
+        if(!alive)return;
+        const receiptError=deliveredResult.error||readResult.error;
+        if(receiptError)setNotice(t("loadMessagesError")+receiptError.message);
+      }catch(error){
+        if(alive)setNotice(t("loadMessagesError")+(error?.message||"Unknown error"));
+      }
+    };
+    updateReceipts();
     const loadMessages=async()=>{
       const {data,error}=await supabase.rpc("get_conversation_messages",{p_conversation_id:selected.conversation_id,p_limit:100});
       if(!alive)return;
