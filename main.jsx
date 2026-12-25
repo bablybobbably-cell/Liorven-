@@ -4568,19 +4568,19 @@ const PLAYER_REG_TEXT={ar:{loading:"جارٍ تحميل ملف اللاعب...",
     if (!birthDate || birthDate > new Date().toISOString().slice(0,10)) { setNotice(tx.dateError); return; }
     setBusy(true);
     const metaResult=await supabase.auth.updateUser({data:{...(user.user_metadata||{}),nationality,phone_country_code:phoneCountryCode}});
-    if(metaResult.error){setBusy(false);setNotice("تعذر حفظ الجنسية وكود الدولة: "+metaResult.error.message);return;}
+    if(metaResult.error){setBusy(false);setNotice(tx.saveMetaError+metaResult.error.message);return;}
     const {error} = await supabase.from("player_records").insert({
       user_id:user.id,date_of_birth:birthDate,playing_position:position,registration_status:"incomplete"
     });
-    if (error) setNotice("تعذر حفظ بيانات اللاعب: "+error.message);
-    else setNotice("تم إنشاء ملف اللاعب وحفظ الجنسية وكود الدولة. أكمل تأكيد الهاتف ومستندات إثبات الهوية حتى تراجع LIORVEN التسجيل.");
+    if (error) setNotice(tx.recordError+error.message);
+    else setNotice(tx.created);
     await refresh();
   }
   async function saveCountryPreferences() {
     setBusy(true);setNotice("");
     const {error}=await supabase.auth.updateUser({data:{...(user.user_metadata||{}),nationality,phone_country_code:phoneCountryCode}});
     setBusy(false);
-    setNotice(error ? "تعذر حفظ إعدادات الجنسية وكود الدولة: "+error.message : "تم حفظ الجنسية وكود الدولة.");
+    setNotice(error ? tx.savedMetaError+error.message : tx.savedMeta);
   }
   async function saveContactPhone() {
     const localNumber=phone.replace(/\D/g,"");
@@ -4588,30 +4588,30 @@ const PLAYER_REG_TEXT={ar:{loading:"جارٍ تحميل ملف اللاعب...",
     if (!/^\+[1-9]\d{7,14}$/.test(value)) {setNotice(tx.phoneFormat);return;}
     setBusy(true);setNotice("");
     const metaResult=await supabase.auth.updateUser({data:{...(user.user_metadata||{}),nationality,phone_country_code:phoneCountryCode}});
-    if(metaResult.error){setBusy(false);setNotice("تعذر حفظ الجنسية وكود الدولة: "+metaResult.error.message);return;}
+    if(metaResult.error){setBusy(false);setNotice(tx.saveMetaError+metaResult.error.message);return;}
     const {error}=await supabase.from("player_records").update({contact_phone:value}).eq("user_id",user.id);
     setBusy(false);
-    if(error) setNotice("تم حفظ إعدادات الجنسية وكود الدولة، لكن تعذر حفظ رقم الهاتف: "+error.message);
-    else setNotice("تم حفظ الجنسية ورقم الهاتف بصيغته الدولية. الرقم غير مؤكد بعد، ولن نعتبره موثقًا قبل نجاح التحقق الفعلي.");
+    if(error) setNotice(tx.phoneError+error.message);
+    else setNotice(tx.phoneSaved);
   }
   async function saveClubName(event) {
     event.preventDefault();
     const value=clubName.trim();
-    if(value.length<2||value.length>160){setNotice("اكتب اسم النادي بطول من حرفين إلى 160 حرفًا.");return;}
+    if(value.length<2||value.length>160){setNotice(tx.clubNameError);return;}
     setBusy(true);setNotice("");
     const {error}=await supabase.rpc("save_my_player_club_claim",{p_club_name:value});
     setBusy(false);
-    if(error){setNotice("تعذر حفظ اسم النادي: "+error.message);return;}
-    setNotice("تم حفظ اسم النادي كبيان انتماء غير موثّق. لا يعني ذلك موافقة النادي أو اعتماده للاعب.");
+    if(error){setNotice(tx.clubError+error.message);return;}
+    setNotice(tx.clubSaved);
     await refresh();
   }
   async function verifyPhoneCode() {
-    if (!/^\d{6}$/.test(smsCode.trim())) {setNotice("أدخل رمز التحقق المكون من 6 أرقام.");return;}
+    if (!/^\d{6}$/.test(smsCode.trim())) {setNotice(tx.smsCodeError);return;}
     setBusy(true);setNotice("");
     const {error}=await supabase.auth.verifyOtp({phone:phone.trim(),token:smsCode.trim(),type:"phone_change"});
     setBusy(false);
-    if(error) setNotice("تعذر تأكيد الهاتف: "+error.message);
-    else {setPhoneCodeSent(false);setNotice("تم تأكيد رقم الهاتف.");}
+    if(error) setNotice(tx.smsError+error.message);
+    else {setPhoneCodeSent(false);setNotice(tx.smsDone);}
   }
   async function uploadVerificationDocument() {
     if(!documentFile) {setNotice(tx.docChoose);return;}
@@ -4676,7 +4676,7 @@ const PLAYER_REG_TEXT={ar:{loading:"جارٍ تحميل ملف اللاعب...",
         </label>
         <label>{tx.phoneCode}
           <select value={phoneCountryCode} onChange={e=>setPhoneCountryCode(e.target.value)}>
-            {[...new Map(PLAYER_COUNTRIES.map(x=>[x[2],x])).values()].map(([code,name,dial])=><option key={dial} value={dial}>{name} ({dial})</option>)}
+            {[...new Map(PLAYER_COUNTRIES.map(x=>[x[2],x])).values()].map(([code,name,dial])=><option key={dial} value={dial}>{regionNames?.of(code)||name} ({dial})</option>)}
           </select>
         </label>
         <p className="auth-foot">{tx.phoneCodeHint}</p>
@@ -4687,7 +4687,7 @@ const PLAYER_REG_TEXT={ar:{loading:"جارٍ تحميل ملف اللاعب...",
         <p className="auth-foot">{tx.clubHint}</p>
         <label>{tx.clubName}<input maxLength="160" value={clubName} onChange={e=>setClubName(e.target.value)} placeholder={tx.clubPlaceholder}/></label>
         <button type="button" className="btn secondary auth-submit" onClick={saveClubName} disabled={busy||clubName.trim().length<2}>{tx.saveClub}</button>
-        {clubClaim&&<p className="auth-foot">الحالة: {clubClaim.status==="linked"?tx.linked: tx.waitingLink}{clubClaim.linked_club_name?" · "+clubClaim.linked_club_name:""}</p>}
+        {clubClaim&&<p className="auth-foot">{tx.status}: {clubClaim.status==="linked"?tx.linked:tx.waitingLink}{clubClaim.linked_club_name?" · "+clubClaim.linked_club_name:""}</p>}
       </section>
       {!eligible ? <>
         <h3>{tx.verify}</h3>
@@ -4703,7 +4703,7 @@ const PLAYER_REG_TEXT={ar:{loading:"جارٍ تحميل ملف اللاعب...",
           <label>{tx.document}<input type="file" accept=".pdf,image/jpeg,image/png" onChange={e=>setDocumentFile(e.target.files?.[0]||null)}/></label>
           <button type="button" className="btn secondary auth-submit" onClick={uploadVerificationDocument} disabled={busy||!documentFile}>{tx.upload}</button>
         </div>
-        {documents.length>0&&<div className="auth-alert"><b>{tx.documents}</b>{documents.map(d=><p key={d.id}>{d.document_type==="identity"?"إثبات هوية":d.document_type==="birth_certificate"?"شهادة ميلاد":d.document_type==="guardian_authorization"?"موافقة ولي الأمر":"مستند إضافي"} · {d.review_status==="approved"?"مقبول":d.review_status==="rejected"?"مرفوض":"قيد المراجعة"}{d.rejection_reason?" — "+d.rejection_reason:""}</p>)}</div>}
+        {documents.length>0&&<div className="auth-alert"><b>{tx.documents}</b>{documents.map(d=><p key={d.id}>{d.document_type==="identity"?tx.identity:d.document_type==="birth_certificate"?tx.birthCert:d.document_type==="guardian_authorization"?tx.guardian:tx.otherDoc} · {d.review_status==="approved"?tx.approved:d.review_status==="rejected"?tx.rejected:tx.review}{d.rejection_reason?" — "+d.rejection_reason:""}</p>)}</div>}
         <button type="button" className="btn primary auth-submit" onClick={submitPlayerReview} disabled={busy||record.registration_status==="submitted"||record.registration_status==="under_review"}>{tx.sendReview}</button>
         <p className="auth-foot">{tx.verifyInfo}</p>
       </> : <>
@@ -4714,7 +4714,7 @@ const PLAYER_REG_TEXT={ar:{loading:"جارٍ تحميل ملف اللاعب...",
           {entityType==="academy"&&entityId&&branchOptions.length>0&&<label>{tx.branch}<select value={branchId} onChange={e=>setBranchId(e.target.value)} required disabled={branchLoading}><option value="">{branchLoading?tx.loadingBranches:tx.selectBranch}</option>{branchOptions.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></label>}
           <button className="btn primary auth-submit" disabled={busy}>{tx.join}</button>
         </form>
-        {affiliations.length>0&&<div className="auth-alert"><b>{tx.affiliations}</b>{affiliations.map(x=><p key={x.id}>{x.entity_type==="academy"?tx.academy:tx.club} · {new Date(x.joined_at).toLocaleDateString("ar-EG")}</p>)}</div>}
+        {affiliations.length>0&&<div className="auth-alert"><b>{tx.affiliations}</b>{affiliations.map(x=><p key={x.id}>{x.entity_type==="academy"?tx.academy:tx.club} · {new Date(x.joined_at).toLocaleDateString(language==="ar"?"ar-EG":language)}</p>)}</div>}
       </>}
     </>}
     {notice&&<p className="auth-notice" role="status">{notice}</p>}
@@ -4732,7 +4732,7 @@ r="رقم الهاتف بدون كود الدولة" autoComplete="tel-national"
           <label>المستند (PDF أو JPG أو PNG)<input type="file" accept=".pdf,image/jpeg,image/png" onChange={e=>setDocumentFile(e.target.files?.[0]||null)}/></label>
           <button type="button" className="btn secondary auth-submit" onClick={uploadVerificationDocument} disabled={busy||!documentFile}>{tx.upload}</button>
         </div>
-        {documents.length>0&&<div className="auth-alert"><b>{tx.documents}</b>{documents.map(d=><p key={d.id}>{d.document_type==="identity"?"إثبات هوية":d.document_type==="birth_certificate"?"شهادة ميلاد":d.document_type==="guardian_authorization"?"موافقة ولي الأمر":"مستند إضافي"} · {d.review_status==="approved"?"مقبول":d.review_status==="rejected"?"مرفوض":"قيد المراجعة"}{d.rejection_reason?" — "+d.rejection_reason:""}</p>)}</div>}
+        {documents.length>0&&<div className="auth-alert"><b>{tx.documents}</b>{documents.map(d=><p key={d.id}>{d.document_type==="identity"?tx.identity:d.document_type==="birth_certificate"?tx.birthCert:d.document_type==="guardian_authorization"?tx.guardian:tx.otherDoc} · {d.review_status==="approved"?tx.approved:d.review_status==="rejected"?tx.rejected:tx.review}{d.rejection_reason?" — "+d.rejection_reason:""}</p>)}</div>}
         <button type="button" className="btn primary auth-submit" onClick={submitPlayerReview} disabled={busy||record.registration_status==="submitted"||record.registration_status==="under_review"}>إرسال ملف اللاعب لمراجعة LIORVEN</button>
         <p className="auth-foot">التحقق من الهوية يتم بواسطة LIORVEN لحماية الحسابات. لا يشترط موافقة النادي أو الأكاديمية على اختيارك أو انضمامك.</p>
       </> : <>
@@ -4743,7 +4743,7 @@ r="رقم الهاتف بدون كود الدولة" autoComplete="tel-national"
           {entityType==="academy"&&entityId&&branchOptions.length>0&&<label>{tx.branch}<select value={branchId} onChange={e=>setBranchId(e.target.value)} required disabled={branchLoading}><option value="">{branchLoading?tx.loadingBranches:tx.selectBranch}</option>{branchOptions.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></label>}
           <button className="btn primary auth-submit" disabled={busy}>{tx.join}</button>
         </form>
-        {affiliations.length>0&&<div className="auth-alert"><b>{tx.affiliations}</b>{affiliations.map(x=><p key={x.id}>{x.entity_type==="academy"?tx.academy:tx.club} · {new Date(x.joined_at).toLocaleDateString("ar-EG")}</p>)}</div>}
+        {affiliations.length>0&&<div className="auth-alert"><b>{tx.affiliations}</b>{affiliations.map(x=><p key={x.id}>{x.entity_type==="academy"?tx.academy:tx.club} · {new Date(x.joined_at).toLocaleDateString(language==="ar"?"ar-EG":language)}</p>)}</div>}
       </>}
     </>}
     {notice&&<p className="auth-notice" role="status">{notice}</p>}
