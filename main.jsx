@@ -329,6 +329,8 @@ function DashboardApp({ workspace = null }) {
   const organizationId = workspace?.organization_id || null;
   const [data, setData] = useState(loadData);
   const [branchOptions, setBranchOptions] = useState([]);
+  const [coachAccounts, setCoachAccounts] = useState([]);
+  const [coachLinkBusy, setCoachLinkBusy] = useState(false);
   const [cloudLoading, setCloudLoading] = useState(Boolean(organizationId));
   const [cloudNotice, setCloudNotice] = useState("");
   const [active, setActive] = useState("dashboard");
@@ -384,13 +386,35 @@ function DashboardApp({ workspace = null }) {
           coaches: (coachesRes.data || []).map(x => ({ id:x.id, user_id:x.user_id || null, status:x.status || "active", name:x.full_name, specialty:x.specialty || "غير محدد", teams:0 })),
           matches:[], attendance:[], finance:[]
         });
-        setCloudNotice("متصل بقاعدة بيانات المؤسسة — السجلات الأساسية تُحفظ سحابيًا.");
+        if (["platform_owner","org_admin"].includes(workspace?.role)) {
+          const membersRes = await supabase.from("organization_members")
+            .select("user_id,role,status,profiles(display_name)")
+            .eq("organization_id", organizationId)
+            .eq("status", "active")
+            .eq("role", "coach")
+            .order("created_at", { ascending: true })
+            .limit(300);
+          if (!alive) return;
+          if (membersRes.error) {
+            setCoachAccounts([]);
+            setCloudNotice("تم تحميل بيانات المؤسسة، لكن تعذر تحميل حسابات المدربين لربطها: " + membersRes.error.message);
+          } else {
+            setCoachAccounts((membersRes.data || []).map(member => ({
+              user_id: member.user_id,
+              display_name: member.profiles?.display_name || "مدرب — " + member.user_id.slice(0,8)
+            })));
+            setCloudNotice("متصل بقاعدة بيانات المؤسسة — السجلات الأساسية تُحفظ سحابيًا.");
+          }
+        } else {
+          setCoachAccounts([]);
+          setCloudNotice("متصل بقاعدة بيانات المؤسسة — السجلات الأساسية تُحفظ سحابيًا.");
+        }
       }
       setCloudLoading(false);
     }
     loadCloudData();
     return () => { alive = false; };
-  }, [organizationId]);
+  }, [organizationId, workspace?.role]);
 
   const visibleNavItems = navItems.filter(x => !hiddenNonCoreNavIds.has(x.id) && (!x.ownerOnly || workspace?.role === "platform_owner") && (!organizationManagementNavIds.has(x.id) || Boolean(organizationId)) && (x.id !== "academy_members" || ["platform_owner","org_admin"].includes(workspace?.role)) && (x.id !== "access_control" || ["platform_owner","org_admin","branch_manager"].includes(workspace?.role)) && (x.id !== "branch_reports" || ["platform_owner","org_admin"].includes(workspace?.role)) && (x.id !== "branch_scopes" || ["platform_owner","org_admin","branch_manager"].includes(workspace?.role)));
   const localizedNavItems=visibleNavItems.map(item=>({...item,label:NAV_TRANSLATIONS[language]?.[item.id]||item.label}));
@@ -507,6 +531,33 @@ function DashboardApp({ workspace = null }) {
     setCloudNotice(organizationId ? "تم تحديث الملف الرياضي وبيانات التواصل الخاصة في قاعدة بيانات المؤسسة." : (hasPrivateContact ? "تم تحديث البيانات الرياضية محليًا فقط. لم تُحفظ بيانات الهاتف أو واتساب أو فيسبوك لأن الوضع المحلي غير آمن لتخزين بيانات التواصل الخاصة." : "تم تحديث الملف الرياضي في النسخة المحلية التجريبية."));
   }
 
+  async function linkCoachAccount(coach, userId) {
+    if (!organizationId || !supabase || !["platform_owner","org_admin"].includes(workspace?.role) || coachLinkBusy) return;
+    if (userId && !coachAccounts.some(account => account.user_id === userId)) {
+      setCloudNotice("لا يمكن ربط المدرب إلا بحساب نشط يحمل دور مدرب داخل المؤسسة نفسها.");
+      return;
+    }
+    if (userId && data.coaches.some(other => other.id !== coach.id && other.user_id === userId)) {
+      setCloudNotice("هذا الحساب مرتبط بالفعل بسجل مدرب آخر داخل المؤسسة.");
+      return;
+    }
+    setCoachLinkBusy(true);
+    setCloudNotice("جارٍ تحديث ربط حساب المدرب...");
+    const { data: updated, error } = await supabase.from("coaches")
+      .update({ user_id: userId || null })
+      .eq("id", coach.id)
+      .eq("organization_id", organizationId)
+      .select("id,user_id")
+      .single();
+    setCoachLinkBusy(false);
+    if (error) {
+      setCloudNotice("تعذر ربط حساب المدرب: " + error.message);
+      return;
+    }
+    setData(current => ({ ...current, coaches: current.coaches.map(row => row.id === coach.id ? { ...row, user_id: updated.user_id || null } : row) }));
+    setCloudNotice(userId ? "تم ربط سجل المدرب بحسابه النشط داخل المؤسسة." : "تم إلغاء ربط حساب المدرب.");
+  }
+
   async function deleteRecord(key, id) {
     if (!confirm("هل تريد حذف هذا السجل؟")) return;
     if (organizationId && supabase) {
@@ -585,7 +636,9 @@ function DashboardApp({ workspace = null }) {
           active === "updates" ? <UpdatesSection /> :
           active === "accounts" ? <AccountsSection workspace={workspace} /> :
           <Section active={active} title={activeItem.label} rows={rows} search={search} setSearch={setSearch}
-            onAdd={() => { setForm({}); setModal(active); }} onDelete={deleteRecord} onBackup={exportBackup} onOpenPlayer={openPlayerProfile}/>}
+            onAdd={() => { setForm({}); setModal(active); }} onDelete={deleteRecord} onBackup={exportBackup} onOpenPlayer={openPlayerProfile}
+            coachAccounts={coachAccounts} canManageCoachLinks={["platform_owner","org_admin"].includes(workspace?.role)}
+            coachLinkBusy={coachLinkBusy} onLinkCoach={linkCoachAccount}/>}
         <footer>© {new Date().getFullYear()} LIORVEN · جميع الحقوق محفوظة <span>نسخة تجريبية محلية</span></footer>
       </div>
     </main>
@@ -3101,7 +3154,7 @@ function MatchesTournamentsCenter({ organizationId, language = "ar" }) {
   </>;
 }
 
-function Section({ active, title, rows, search, setSearch, onAdd, onDelete, onBackup, onOpenPlayer }) {
+function Section({ active, title, rows, search, setSearch, onAdd, onDelete, onBackup, onOpenPlayer, coachAccounts = [], canManageCoachLinks = false, coachLinkBusy = false, onLinkCoach }) {
   const config = {
     academies: ["اسم الأكاديمية","المدينة","الفروع","الحالة"],
     teams: ["اسم الفريق","اللعبة","الفئة العمرية","الفرع","عدد اللاعبين"],
@@ -3126,7 +3179,7 @@ function Section({ active, title, rows, search, setSearch, onAdd, onDelete, onBa
           {active==="academies" && <><td className="strong">{row.name}</td><td>{row.city}</td><td>{row.branches}</td><td><span className="status">{row.status}</span></td></>}
           {active==="teams" && <><td className="strong">{row.name}</td><td>{row.sport}</td><td>{row.age}</td><td>{row.branch || "بدون فرع"}</td><td>{row.players}</td></>}
           {active==="players" && <><td className="strong"><button className="text-link" onClick={()=>onOpenPlayer(row)}>{row.name}</button></td><td>{row.team}</td><td>{row.sport}</td><td>{row.branch || "بدون فرع"}</td><td><span className="status">{row.status}</span></td></>}
-          {active==="coaches" && <><td className="strong">{row.name}</td><td>{row.specialty}</td><td>{row.teams}</td><td></td></>}
+          {active==="coaches" && <><td className="strong">{row.name}</td><td>{row.specialty}</td><td>{row.teams}</td><td>{canManageCoachLinks ? <div className="coach-account-link"><select aria-label={"ربط حساب المدرب "+row.name} value={row.user_id || ""} disabled={coachLinkBusy} onChange={e=>onLinkCoach?.(row,e.target.value)}><option value="">غير مرتبط بحساب</option>{coachAccounts.filter(account=>!rows.some(other=>other.id!==row.id&&other.user_id===account.user_id)).map(account=><option key={account.user_id} value={account.user_id}>{account.display_name}</option>)}</select><small>{row.user_id ? "الحساب مرتبط" : "يلزم ربط حساب مدرب نشط لتفعيل صفحة التدريب"}</small></div> : <span className="security-muted">{row.user_id ? "مرتبط" : "غير مرتبط"}</span>}</td></>}
           <td>{active === "players" && <button className="btn secondary small" onClick={()=>onOpenPlayer(row)}>الملف الرياضي</button>} <button className="delete-btn" onClick={()=>onDelete(active,row.id)} title="حذف"><Trash2 size={16}/></button></td>
         </tr>)}
         {rows.length===0 && <tr><td colSpan="6" className="empty">لا توجد سجلات مطابقة. يمكنك إضافة سجل جديد.</td></tr>}
