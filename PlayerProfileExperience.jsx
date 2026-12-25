@@ -490,7 +490,9 @@ function PlayerCallCenter({ user, supabaseClient, visible=true }) {
       .in("status",["ringing","accepted"]).order("created_at",{ascending:false}).limit(10);
     if(error)return;
     const calls=data||[];
-    setIncomingCalls(calls.filter(x=>x.callee_user_id===user.id&&x.status==="ringing"));
+    const expired=calls.filter(x=>x.callee_user_id===user.id&&x.status==="ringing"&&Date.now()-new Date(x.created_at).getTime()>45000);
+    if(expired.length)await Promise.all(expired.map(call=>supabaseClient.rpc("finish_call",{p_call_id:call.id})));
+    setIncomingCalls(calls.filter(x=>x.callee_user_id===user.id&&x.status==="ringing"&&!expired.some(item=>item.id===x.id)));
     const current=callRef.current;if(!current)return;
     const row=calls.find(x=>x.id===current.id);
     if(row){
