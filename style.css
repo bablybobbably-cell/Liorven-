@@ -340,3 +340,7 @@
 .profile-visibility-settings small{display:block;color:var(--muted,#9aa7b8);line-height:1.6}
 .search-global-result{border-color:rgba(199,164,91,.45)}
 @media(max-width:640px){.language-switcher select{max-width:88px}.top-actions{gap:6px}}
+
+.profile-communication-shortcuts{margin-bottom:14px}
+.profile-communication-shortcuts .social-actions{display:flex;gap:9px;flex-wrap:wrap}
+.profile-communication-shortcuts .btn{display:inline-flex;align-items:center;gap:7px}
