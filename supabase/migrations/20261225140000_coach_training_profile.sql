@@ -109,9 +109,14 @@ create policy coach_training_sessions_owner_delete
   for delete to authenticated
   using (coach_user_id = (select auth.uid()));
 
-grant select on table public.coach_training_sessions to authenticated;
-grant insert, update, delete on table public.coach_training_sessions to authenticated;
+-- Do not rely on project-wide default privileges for this sensitive table.
+-- Authenticated access is still constrained by the owner-scoped RLS policies above.
+revoke all on table public.coach_training_sessions from public, anon;
+grant select, insert, update, delete on table public.coach_training_sessions to authenticated;
 
+-- This view intentionally uses the view owner's privileges so public visitors
+-- can see only the explicitly filtered public schedule rows. Keep every public
+-- eligibility predicate in the view itself; never expose the base table to anon.
 create or replace view public.public_coach_training_sessions
 with (security_barrier = true)
 as
