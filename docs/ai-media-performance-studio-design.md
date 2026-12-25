@@ -212,3 +212,60 @@ Add the following utilities around the existing Studio workflow. They assist the
 4. Bio and caption helpers do not fabricate achievements, statistics, affiliations or match facts.
 5. Existing ten-language localization is reused; no duplicate translation feature is introduced.
 6. Export checks validate the chosen output preset and never imply that downloading authorizes publication.
+
+## 10. Build sequence and release gates
+
+This sequence is the implementation checklist. It does not authorize production activation, paid services, live database changes, or changes to the approved player/coach page designs.
+
+### Stage 0 — prerequisites and safe boundaries
+- Confirm the exact photographer-page component and its existing navigation/permissions before editing code.
+- Confirm the current repository build/test commands and existing upload/storage abstractions.
+- Keep all work on `liorven-e-academy-v1`; do not merge or deploy to production.
+- Do not add provider SDKs, paid APIs, new storage buckets, or database migrations at this stage.
+- Verify that the existing private-media access rules can support a private design workflow without weakening current policies.
+
+Exit gate: a documented component map, build command, and permission/storage gap list.
+
+### Stage 1 — Studio shell and template-only editor
+- Add the Studio entry point inside the photographer network without changing the approved player or coach pages.
+- Build the upload/selection/preview flow using local, temporary browser processing only where safe and supported.
+- Implement the four fixed templates and the post/story/print layout presets.
+- Use only user-confirmed text and approved club assets; include neutral fallbacks.
+- Add image-quality warnings and text/layout proofing as advisory checks.
+- Do not persist child images to a new backend path or expose them publicly in this stage.
+
+Exit gate: all template flows can be exercised with non-sensitive test images; source image remains unchanged; exports match preset dimensions; no publication action is present.
+
+### Stage 2 — consent and private asset lifecycle
+- Reconcile the design workflow with the separately approved player/guardian consent policy before handling real player media.
+- Define server-authorized upload, private asset ownership, short-lived download access, version history, audit events, withdrawal handling and deletion/retention behavior.
+- Keep processing permission separate from photography permission and publication permission.
+- Do not invent guardian authority or hard-code a legal age threshold in the Studio.
+
+Exit gate: negative authorization tests prove that another player, an unverified guardian, or a withdrawn permission cannot access/process the asset.
+
+### Stage 3 — safe non-generative image processing
+- Only after provider terms and no-training settings are verified, evaluate background removal/replacement and non-destructive image enhancement.
+- If no provider can contractually and technically meet the no-training requirement, keep this capability disabled and use a manual editing fallback.
+- Store processing provenance and preserve the original file.
+- Add cost/quota controls and an owner-controlled kill switch before any external processing is enabled.
+
+Exit gate: image preservation, no-training, privacy, quota, failure and audit tests pass; any usage cost is explicitly approved.
+
+### Stage 4 — text assistance
+- Add the player bio and social-caption helpers using confirmed LIORVEN data only.
+- Reuse existing localization; do not create another translation subsystem.
+- Keep output editable and mark unverified user-entered claims.
+- Do not publish or send content automatically.
+
+Exit gate: fabricated facts are rejected by tests; all outputs require human review.
+
+### Stage 5 — later AI media services
+- Treat audio enhancement, highlight-video creation and performance analysis as separate projects with separate consent scopes, provider assessments, data handling and acceptance tests.
+- Do not bundle them into the first Studio release.
+- Performance analysis must retain source timestamps, uncertainty and human review; no face recognition or biometric identification.
+
+Exit gate: each service has a separately approved cost/security/privacy review and test plan before implementation.
+
+### Release definition
+The first release is complete only when a player can privately upload an authorized image, select a template, correct the displayed facts, preview the design, approve it and download a correctly sized output; all source assets remain private and unchanged; publication remains unavailable unless its separate permission workflow is implemented and verified.
