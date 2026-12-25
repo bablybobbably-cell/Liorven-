@@ -121,3 +121,19 @@ There is currently no connected end-to-end guardian request/approval flow in the
 5. Verify each endpoint's effective EXECUTE grants, table privileges, RLS behavior, audit events, and negative cases using authenticated/non-owner test identities.
 
 No grants, routines, frontend code, policies, or production data were changed by this verification.
+
+
+## Effective guardian RPC ACL and migration-state verification — 2026-12-26
+
+A second read-only SQL pass checked effective schema/table/function privileges rather than relying only on policy definitions:
+- `authenticated` has USAGE on both `public` and `private`; `anon` has USAGE on `public` but not `private`. The database session returned no value for `current_setting('pgrst.db_schemas', true)`, so this query did not establish which schemas PostgREST currently exposes. Do not assume that `private` is or is not exposed from this setting result alone.
+- The five `public.*` guardian wrappers (profile summary, progress, registration update, request response, adult delegation) have no EXECUTE for `authenticated` or `anon`; they are executable by `service_role`. This confirms there is no normal authenticated-client call path through those public wrappers at present.
+- The corresponding internal `private.*` routines have EXECUTE for `authenticated` (and not `anon`). This is an internal privilege fact, not permission to expose the private schema or to call these routines directly from the browser. Exposure configuration and actor/permission behavior must be reviewed before any endpoint is wired.
+- `authenticated` has SELECT but no INSERT, UPDATE, or DELETE on either `public.guardian_links` or `public.player_records`. This confirms the frontend's current direct player-record INSERT cannot be relied on to work with the live grants, regardless of the presence of RLS policies.
+- The Supabase migration-history listing returned 129 recorded applied migration entries, including the guardian and player-registration migrations already listed above. A development-branch lookup returned no branches. The corresponding SQL migration source files were not found at the conventional `supabase/migrations/` path on the development branch, so the live migration history is not yet a reproducible source baseline.
+
+### Updated implementation blockers
+1. Obtain the exact PostgREST exposed-schema configuration and the original SQL source for the applied migrations before designing a callable RPC surface.
+2. Reconcile the frontend registration INSERT with the live table grants by replacing it with a narrowly scoped, actor-checked server endpoint; do not add broad table grants.
+3. Keep authenticated EXECUTE off the public wrappers until each wrapper has a reviewed actor check, safe schema exposure, and negative tests. Do not grant browser access to generic audit-writing helpers.
+4. Do not create a Supabase development branch without cost approval. No branch, schema, grant, routine, frontend, or production data was changed in this verification.
