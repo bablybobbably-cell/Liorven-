@@ -285,3 +285,67 @@
   .workspace-card .auth-brand .brand-mark{width:48px;height:48px}
   .workspace-card .auth-form input,.workspace-card select{min-height:48px;font-size:16px}
 }
+
+
+/* LIORVEN universal football passport card */
+.passport-card{position:relative;overflow:hidden;margin:0 0 22px;padding:20px 22px 14px;border:1px solid rgba(211,174,92,.55);border-radius:18px;background:radial-gradient(circle at 85% 15%,rgba(35,104,153,.42),transparent 35%),linear-gradient(125deg,#071426 0%,#102d4b 58%,#081626 100%);color:#f8f3e8;box-shadow:0 14px 34px rgba(3,13,27,.22)}
+.passport-card:before{content:"";position:absolute;inset:8px;border:1px solid rgba(221,187,112,.22);border-radius:12px;pointer-events:none}
+.passport-card-top,.passport-card-foot{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.passport-kicker{font-size:10px;letter-spacing:2px;color:#e1c17b;font-weight:800}
+.passport-star{color:#e4c57f;font-size:22px}
+.passport-card-body{position:relative;display:grid;grid-template-columns:90px minmax(0,1fr) 96px;align-items:center;gap:18px;padding:22px 4px}
+.passport-emblem{display:flex;flex-direction:column;align-items:center;gap:7px;color:#e6c77e}
+.passport-emblem b{font-size:11px;letter-spacing:1.5px}
+.passport-player small{color:#e4c47c;font-size:12px}
+.passport-player h2{margin:5px 0;font-size:clamp(20px,4vw,28px);color:#fff}
+.passport-player p{margin:0 0 13px;color:#d4dfeb;font-size:13px}
+.passport-facts{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:11px;color:#c6d4e3}
+.passport-facts span{display:flex;gap:6px}
+.passport-facts b{color:#f4d994}
+.passport-qr{display:flex;flex-direction:column;align-items:center;gap:6px;color:#f2d995;font-size:9px;text-align:center}
+.passport-qr-pattern{width:70px;height:70px;padding:6px;background:#fff;border-radius:7px;display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.passport-qr-pattern i{display:block;background:#12253a;border-radius:2px}
+.passport-qr-pattern i:nth-child(2),.passport-qr-pattern i:nth-child(4),.passport-qr-pattern i:nth-child(8){background:#fff;border:4px solid #12253a}
+.passport-card-foot{padding-top:10px;border-top:1px solid rgba(221,187,112,.28);font-size:10px;color:#d8e1ea}
+.passport-status{color:#e7c77f}
+.passport-disclaimer{position:relative;margin:9px 0 0;color:#aebed0;font-size:10px}
+@media(max-width:560px){.passport-card{padding:16px 14px 12px}.passport-card-body{grid-template-columns:55px minmax(0,1fr) 70px;gap:9px;padding:17px 0}.passport-emblem svg{width:24px}.passport-emblem b{font-size:9px}.passport-qr-pattern{width:58px;height:58px;gap:3px;padding:5px}.passport-player h2{font-size:19px}.passport-player p{font-size:11px}.passport-facts{font-size:10px;gap:6px 10px}.passport-card-foot{font-size:9px}}
+@media print{body *{visibility:hidden!important}.profile-modal,.profile-modal *{visibility:visible!important}.profile-modal{position:absolute!important;inset:0!important;width:100%!important;max-width:none!important;max-height:none!important;overflow:visible!important;box-shadow:none!important;background:#fff!important}.modal-backdrop{position:absolute!important;background:#fff!important;overflow:visible!important}.passport-card{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+
+
+.training-schedule-page{display:grid;gap:18px}
+.training-form{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}
+.training-form>div,.training-filters>div{display:flex;flex-direction:column;gap:6px}
+.training-form label,.training-filters label{font-size:12px;color:var(--muted,#8794a7)}
+.training-form input,.training-form select,.training-filters select{width:100%;min-height:42px;padding:9px 11px;border:1px solid var(--line,#26384d);border-radius:9px;background:var(--surface-2,#0d1b2c);color:inherit}
+.training-form>.btn{align-self:end;min-height:42px;justify-content:center}
+.training-filters{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+.training-filters>div{min-width:180px}
+.training-week-grid{display:grid;grid-template-columns:repeat(7,minmax(145px,1fr));gap:10px;overflow-x:auto;padding-bottom:6px}
+.training-day{min-height:130px;padding:10px;border:1px solid var(--line,#26384d);border-radius:12px;background:rgba(9,25,43,.38)}
+.training-day h3{margin:0 0 10px;color:#d6b76f;font-size:13px}
+.training-session{display:flex;flex-direction:column;gap:6px;margin-bottom:9px;padding:10px;border:1px solid rgba(198,164,91,.3);border-radius:10px;background:rgba(18,43,67,.75);font-size:12px}
+.training-session-time{color:#e2c47e;font-size:11px}
+.training-session b{color:#f5f7fa}
+.training-session small{color:#b8c6d5}
+.training-session .delete-btn{align-self:flex-start;display:flex;align-items:center;gap:5px}
+.passport-print{border:1px solid rgba(226,195,125,.55);border-radius:8px;background:rgba(4,17,31,.5);color:#f1d58f;padding:7px 10px;font-size:11px;cursor:pointer}
+@media(max-width:900px){.training-form{grid-template-columns:repeat(2,minmax(0,1fr))}.training-week-grid{grid-template-columns:repeat(7,minmax(160px,1fr))}}
+@media(max-width:520px){.training-form{grid-template-columns:1fr}.training-form>.btn{width:100%}.training-filters>div{flex:1;min-width:140px}}
+
+.language-switcher{display:flex;align-items:center;gap:5px;padding:5px 8px;border:1px solid var(--border,#34445b);border-radius:9px;background:rgba(12,23,38,.8);color:inherit}
+.language-switcher span{font-size:13px}
+.language-switcher select{max-width:112px;border:0;outline:0;background:transparent;color:inherit;font:inherit;font-size:12px}
+.language-switcher option{background:#101d2c;color:#fff}
+.profile-visibility-settings small{display:block;color:var(--muted,#9aa7b8);line-height:1.6}
+.search-global-result{border-color:rgba(199,164,91,.45)}
+@media(max-width:640px){.language-switcher select{max-width:88px}.top-actions{gap:6px}}
+
+.profile-communication-shortcuts{margin-bottom:14px}
+.profile-communication-shortcuts .social-actions{display:flex;gap:9px;flex-wrap:wrap}
+.profile-communication-shortcuts .btn{display:inline-flex;align-items:center;gap:7px}
+
+.voicemail-person{display:flex;align-items:center;gap:10px;min-width:0}
+.voicemail-person>div:last-child{display:grid;gap:4px;min-width:0}
+.voicemail-person .social-avatar{flex:0 0 42px;overflow:hidden}
+.voicemail-person .social-avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%}
