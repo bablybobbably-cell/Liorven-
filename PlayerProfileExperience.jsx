@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Activity, Apple, BookOpen, Download, ExternalLink, FileText, Gamepad2, Home, Images, LockKeyhole, MessageCircle, Phone, Printer, QrCode, ShieldCheck, Trophy, Upload, Video } from "lucide-react";
+import { Activity, Apple, BookOpen, Download, ExternalLink, FileText, Gamepad2, Home, Images, LockKeyhole, MessageCircle, MessageSquare, Phone, Printer, QrCode, ShieldCheck, Trophy, Upload, Video } from "lucide-react";
 import "./player-profile.css";
 
 const EFA_CLUBS = "https://www.efa.com.eg/ar/%D8%A3%D9%86%D8%AF%D9%8A%D8%A9/";
@@ -207,6 +207,7 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
       </div>
       <div className="player-hero-bottom"><span>ملف اللاعب الرياضي</span><span>الهوية الرسمية · كحلي ملكي وذهبي</span></div>
     </header>
+    {selfProfile&&supabaseClient&&user?.id&&<PlayerInboxPreview user={user} supabaseClient={supabaseClient} onOpenCommunication={onOpenCommunication} onOpenCalls={()=>setTab("calls")}/>}
     <nav className="player-experience-tabs" aria-label="أقسام صفحة اللاعب">
       {tabs.map(([id,label,Icon])=><button key={id} type="button" aria-current={tab===id?"page":undefined} title={label} className={tab===id?"active":""} onClick={()=>setTab(id)}><Icon size={16}/>{label}</button>)}
     </nav>
@@ -372,6 +373,47 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
   </div>;
 }
 
+
+function PlayerInboxPreview({user,supabaseClient,onOpenCommunication,onOpenCalls}) {
+  const [items,setItems]=useState([]);
+  const [names,setNames]=useState({});
+  const [loading,setLoading]=useState(true);
+  useEffect(()=>{
+    let alive=true;
+    async function load(){
+      const {data,error}=await supabaseClient.rpc("get_message_inbox");
+      if(!alive)return;
+      if(error){setItems([]);setLoading(false);return;}
+      const rows=data||[];
+      const ids=rows.map(row=>row.conversation_id);
+      const participants=ids.length?await supabaseClient.from("conversation_participants").select("conversation_id,user_id").in("conversation_id",ids).is("left_at",null):{data:[]};
+      const peers=[...new Set((participants.data||[]).filter(row=>row.user_id!==user.id).map(row=>row.user_id))];
+      const profiles=peers.length?await supabaseClient.from("profiles").select("id,display_name").in("id",peers):{data:[]};
+      if(!alive)return;
+      setNames(Object.fromEntries((profiles.data||[]).map(row=>[row.id,row.display_name||"حساب LIORVEN"])));
+      const peerByConversation={};
+      (participants.data||[]).filter(row=>row.user_id!==user.id).forEach(row=>{peerByConversation[row.conversation_id]=row.user_id;});
+      setItems(rows.map(row=>({...row,peer_id:peerByConversation[row.conversation_id]})));
+      setLoading(false);
+    }
+    load();const timer=window.setInterval(load,30000);
+    return ()=>{alive=false;window.clearInterval(timer);};
+  },[user?.id,supabaseClient]);
+  const unread=items.reduce((sum,row)=>sum+Number(row.unread_messages_count||0),0);
+  return <section className="player-inbox-preview">
+    <div className="player-inbox-head">
+      <div><span className="player-eyebrow">LIORVEN COMMUNICATION</span><h3><MessageSquare size={18}/> الرسائل الواردة <small>{unread} غير مقروءة</small></h3></div>
+      <div className="player-inbox-actions">
+        <button type="button" className="player-action-button" onClick={()=>onOpenCommunication?.(null,"inbox")}>فتح الرسائل</button>
+        <button type="button" className="player-action-button" onClick={onOpenCalls}>المكالمات</button>
+        <button type="button" className="player-action-button" onClick={()=>onOpenCommunication?.(null,"voicemail")}>البريد الصوتي</button>
+      </div>
+    </div>
+    {loading?<p className="player-inline-note">جارٍ تحميل صندوق الوارد...</p>:items.length?<div className="player-inbox-items">{items.slice(0,3).map(row=><button type="button" key={row.conversation_id} onClick={()=>onOpenCommunication?.(row.conversation_id,"inbox")}>
+      <b>{row.conversation_title||names[row.peer_id]||"محادثة LIORVEN"}</b><span>{row.last_message_body||"لا توجد رسائل بعد"}</span><small>{row.last_message_at?new Date(row.last_message_at).toLocaleString("ar-EG"):""}{Number(row.unread_messages_count)>0?" · "+row.unread_messages_count+" جديدة":""}</small>
+    </button>)}</div>:<p className="player-inline-note">لا توجد رسائل واردة حتى الآن.</p>}
+  </section>;
+}
 
 function PlayerCallCenter({ user, supabaseClient, visible=true }) {
   const [wallet,setWallet]=useState(null);
