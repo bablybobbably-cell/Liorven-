@@ -4018,6 +4018,8 @@ function InvitationWelcome({ onContinue }) {
 }
 
 function AuthGate() {
+  const [authLanguage,setAuthLanguageState] = useState(() => authLanguage());
+  const setAuthLanguage = value => { setAuthLanguageState(value); try { localStorage.setItem("liorven-language",value); } catch {} };
   const [session, setSession] = useState(null);
   const [demoMode, setDemoMode] = useState(false);
   const [recoveryMode, setRecoveryMode] = useState(false);
