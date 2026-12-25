@@ -147,11 +147,11 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
   useEffect(()=>{
     let alive=true;
     async function loadMedia(){
-      if(!supabaseClient || !organizationId || !mediaPlayerId){setMediaItems([]);setMediaLoading(false);return;}
+      if(!selfProfile || !supabaseClient || !user?.id){setMediaItems([]);setMediaLoading(false);return;}
       setMediaLoading(true);setMediaNotice("");
-      const {data,error}=await supabaseClient.from("player_personal_media")
-        .select("id,player_id,title,kind,mime_type,size_bytes,created_at,object_path,bucket_name")
-        .eq("organization_id",organizationId).eq("player_id",mediaPlayerId)
+      const {data,error}=await supabaseClient.from("user_personal_media")
+        .select("id,user_id,title,kind,mime_type,size_bytes,created_at,object_path")
+        .eq("user_id",user.id)
         .order("created_at",{ascending:false}).limit(100);
       if(!alive)return;
       if(error){setMediaItems([]);setMediaNotice("تعذر تحميل ملفات اللاعب وفق صلاحيات الحساب: "+error.message);}
@@ -160,7 +160,7 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
     }
     loadMedia();
     return ()=>{alive=false;};
-  },[supabaseClient,organizationId,mediaPlayerId]);
+  },[supabaseClient,user?.id,selfProfile]);
   async function savePlayerRegistration(submit=false){
     if(!selfProfile||!user?.id||!supabaseClient||registrationSaving)return;
     const birth=registrationDraft.date_of_birth;
@@ -254,28 +254,27 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
   async function uploadPlayerMedia(event){
     const file=event.target.files?.[0];event.target.value="";
     if(!file)return;
-    if(!supabaseClient||!organizationId||!mediaPlayerId){setMediaNotice("رفع الملفات من هذه الصفحة يحتاج ربط سجل اللاعب بمكتبة المؤسسة.");return;}
+    if(!selfProfile||!supabaseClient||!user?.id){setMediaNotice("مكتبة الوسائط الخاصة متاحة من حساب اللاعب نفسه فقط.");return;}
     const allowed=["image/jpeg","image/png","image/webp","image/gif","video/mp4","video/webm","video/quicktime","application/pdf"];
     if(!allowed.includes(file.type)){setMediaNotice("المسموح: صور JPG وPNG وWebP وGIF، وفيديو MP4 وWebM وMOV، وPDF.");return;}
     if(file.size>100*1024*1024){setMediaNotice("الحد الأقصى لحجم الملف 100 ميجابايت.");return;}
     setMediaBusy(true);setMediaNotice("");
-    const bucket="liorven-player-media";
+    const bucket="liorven-personal-library";
     const safeName=file.name.normalize("NFKC").replace(/[^\p{L}\p{N}._-]+/gu,"_").slice(-90)||"file";
-    const path=`${organizationId}/${mediaPlayerId}/${crypto.randomUUID()}-${safeName}`;
+    const path=`${user.id}/${crypto.randomUUID()}-${safeName}`;
     const {error:uploadError}=await supabaseClient.storage.from(bucket).upload(path,file,{contentType:file.type,upsert:false});
     if(uploadError){setMediaNotice("تعذر رفع الملف: "+uploadError.message);setMediaBusy(false);return;}
     const kind=file.type.startsWith("image/")?"image":file.type.startsWith("video/")?"video":"document";
-    const {error:rowError}=await supabaseClient.from("player_personal_media").insert({
-      organization_id:organizationId,player_id:mediaPlayerId,uploaded_by:user?.id||null,
-      bucket_name:bucket,object_path:path,kind,title:file.name,mime_type:file.type,size_bytes:file.size
+    const {error:rowError}=await supabaseClient.from("user_personal_media").insert({
+      user_id:user.id,object_path:path,kind,title:file.name,mime_type:file.type,size_bytes:file.size
     });
     if(rowError){
       await supabaseClient.storage.from(bucket).remove([path]);
       setMediaNotice("أُلغي رفع الملف لأن حفظ بياناته لم يكتمل: "+rowError.message);
     }else{
-      const {data}=await supabaseClient.from("player_personal_media")
-        .select("id,player_id,title,kind,mime_type,size_bytes,created_at,object_path,bucket_name")
-        .eq("organization_id",organizationId).eq("player_id",mediaPlayerId)
+      const {data}=await supabaseClient.from("user_personal_media")
+        .select("id,user_id,title,kind,mime_type,size_bytes,created_at,object_path")
+        .eq("user_id",user.id)
         .order("created_at",{ascending:false}).limit(100);
       setMediaItems(data||[]);setMediaNotice("تم رفع الملف إلى مكتبة اللاعب الخاصة.");
     }
@@ -283,7 +282,7 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
   }
   async function openPlayerMedia(item,download=false){
     if(!supabaseClient)return;
-    const bucket=item.bucket_name||"liorven-player-media";
+    const bucket="liorven-personal-library";
     const {data,error}=await supabaseClient.storage.from(bucket).createSignedUrl(item.object_path,60,download?{download:item.title||true}:{});
     if(error){setMediaNotice("تعذر إنشاء رابط آمن للملف: "+error.message);return;}
     if(download){
@@ -466,10 +465,10 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
     </section>}
     {tab==="media"&&<section className="player-feature-section">
       <div className="player-section-heading"><div><span className="player-eyebrow">PLAYER MEDIA VAULT</span><h3>الصور والفيديوهات والمستندات</h3><p>ملفات اللاعب الخاصة مع إمكانية العرض والتنزيل.</p></div><Images/></div>
-      {mediaPlayerId&&organizationId&&supabaseClient ? <>
+      {selfProfile&&user?.id&&supabaseClient ? <>
         <label className="player-media-upload"><Upload size={16}/>{mediaBusy?"جارٍ الرفع...":"رفع صورة أو فيديو أو PDF"}<input type="file" accept="image/*,video/*,application/pdf" onChange={uploadPlayerMedia} disabled={mediaBusy}/></label>
         {mediaLoading?<p className="player-inline-note">جارٍ تحميل ملفات اللاعب...</p>:mediaItems.length?<div className="player-media-list">{mediaItems.map(item=><article key={item.id} className="player-media-item"><div className="player-media-type">{item.kind==="image"?<Images/>:item.kind==="video"?<Video/>:<FileText/>}</div><div className="player-media-details"><b>{item.title}</b><small>{item.kind==="image"?"صورة":item.kind==="video"?"فيديو":"مستند"} · {(Number(item.size_bytes||0)/1048576).toFixed(2)} MB · {new Date(item.created_at).toLocaleDateString("ar-EG")}</small></div><div className="player-media-actions"><button type="button" onClick={()=>openPlayerMedia(item,false)}>عرض</button><button type="button" onClick={()=>openPlayerMedia(item,true)}><Download size={14}/> تنزيل</button></div></article>)}</div>:<p className="player-inline-note">لا توجد ملفات مضافة لهذا اللاعب حتى الآن.</p>}
-      </> : <div className="player-inline-note">المكتبة السحابية موجودة في LIORVEN، لكن هذا العرض الشخصي لم يُربط بعد بمعرّف سجل اللاعب داخل المؤسسة. لن نعرض ملفات لاعب آخر أو نستخدم معرّفًا غير مؤكد.</div>}
+      </> : <div className="player-inline-note">المكتبة الخاصة لا تُعرض إلا لصاحب الحساب. لا يمكن فتح ملفات لاعب آخر من هذه الصفحة.</div>}
       {mediaNotice&&<p className="player-media-notice" role="status">{mediaNotice}</p>}
       <p className="player-feature-note">روابط العرض والتنزيل مؤقتة لمدة دقيقة، وتظل صلاحيات التخزين وقاعدة البيانات هي التي تحدد من يستطيع الوصول.</p>
     </section>}
