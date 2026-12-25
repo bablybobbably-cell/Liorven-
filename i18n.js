@@ -50,6 +50,8 @@ export function translate(key, locale = "ar") {
   const pageValue = pageDictionaries[normalized]?.[key];
   if (typeof pageValue === "string") return pageValue;
   const dictionary = dictionaries[normalized] || dictionaries.ar;
+  const directValue = dictionary[key];
+  if (typeof directValue === "string") return directValue;
   const value = key.split(".").reduce((current, part) => current?.[part], dictionary);
   if (typeof value === "string") return value;
   const fallback = key.split(".").reduce((current, part) => current?.[part], dictionaries.ar);
