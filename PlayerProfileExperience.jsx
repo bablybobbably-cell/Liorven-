@@ -360,19 +360,20 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
     {tab==="calls"&&<section className="player-feature-section">
       <div className="player-section-heading"><div><span className="player-eyebrow">PLAYER COMMUNICATION</span><h3>المكالمات الصوتية والمرئية</h3><p>اتصال مباشر عبر الإنترنت داخل محادثة خاصة مقبولة، دون إظهار رقم الهاتف.</p></div><Phone/></div>
       {selfProfile&&supabaseClient&&user?.id
-        ? <PlayerCallCenter user={user} supabaseClient={supabaseClient}/>
+        ? <p className="player-inline-note">مركز الاتصال وإدارة الرصيد يظهران أسفل الصفحة ويظلان متاحين أثناء التنقل بين أقسام ملفك.</p>
         : <p className="player-inline-note">إدارة المكالمات متاحة من الحساب الشخصي لصاحب الملف فقط.</p>}
       <div className="player-call-status">
         <div><MessageCircle/><b>الرسائل والبريد الصوتي</b><small>لا تستهلك دقائق المكالمات.</small><button type="button" className="player-action-button" onClick={onOpenCommunication} disabled={!onOpenCommunication}>فتح مركز التواصل</button></div>
       </div>
       <p className="player-feature-note">تُحتسب الدقائق من رصيد المتصل بعد إنهاء المكالمة. جودة الاتصال تعتمد على الشبكة وإتاحة الميكروفون والكاميرا؛ وقد تتطلب بعض الشبكات خادم TURN إضافيًا.</p>
     </section>}
+    {selfProfile&&supabaseClient&&user?.id&&<PlayerCallCenter user={user} supabaseClient={supabaseClient} visible={tab==="calls"}/>}
     <div className="player-experience-footer">LIORVEN · هوية رياضية موحدة للاعب</div>
   </div>;
 }
 
 
-function PlayerCallCenter({ user, supabaseClient }) {
+function PlayerCallCenter({ user, supabaseClient, visible=true }) {
   const [wallet,setWallet]=useState(null);
   const [conversations,setConversations]=useState([]);
   const [conversationId,setConversationId]=useState("");
@@ -545,8 +546,9 @@ function PlayerCallCenter({ user, supabaseClient }) {
 
   const formatTime=seconds=>Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0");
   const walletActive=wallet?.package_status==="active"&&(!wallet.package_expires_at||new Date(wallet.package_expires_at)>new Date());
-  return <div className="player-call-center">
-    <div className="player-call-status">
+  if(!visible&&!activeCall&&!incomingCalls.length)return null;
+  return <div className={"player-call-center "+(visible?"":"player-call-center-alert")}>
+    {visible?<><div className="player-call-status">
       <div><Phone/><b>المكالمات الصوتية</b><small>المتاح: {walletActive?wallet.voice_minutes_remaining:0} دقيقة</small><button type="button" className="player-action-button" disabled={!walletActive||wallet.voice_minutes_remaining<=0||!conversationId||callBusy||!!activeCall} onClick={()=>startCall("audio")}>بدء مكالمة صوتية</button></div>
       <div><Video/><b>مكالمات الفيديو</b><small>المتاح: {walletActive?wallet.video_minutes_remaining:0} دقيقة</small><button type="button" className="player-action-button" disabled={!walletActive||wallet.video_minutes_remaining<=0||!conversationId||callBusy||!!activeCall} onClick={()=>startCall("video")}>بدء مكالمة فيديو</button></div>
     </div>
@@ -574,6 +576,13 @@ function PlayerCallCenter({ user, supabaseClient }) {
       <div className="player-call-media"><video ref={remoteVideoRef} autoPlay playsInline/><video ref={localVideoRef} autoPlay playsInline muted/></div>
       <button type="button" className="player-action-button" onClick={()=>finishCall()}>إنهاء المكالمة</button>
     </div>}
-    {callNotice&&<p className="player-inline-note" role="status">{callNotice}</p>}
+    {callNotice&&<p className="player-inline-note" role="status">{callNotice}</p>}</>:<>
+      {incomingCalls.map(call=><div className="player-call-incoming" key={call.id}>
+        <b>مكالمة واردة · {call.media_type==="video"?"فيديو":"صوت"}</b>
+        <div className="player-call-actions"><button type="button" className="player-action-button" disabled={callBusy||!!activeCall} onClick={()=>acceptCall(call)}>قبول</button><button type="button" className="player-action-button" disabled={callBusy} onClick={()=>declineCall(call)}>رفض</button></div>
+      </div>)}
+      {activeCall&&<div className="player-call-live"><b>مكالمة جارية · {formatTime(remainingSeconds)}</b><button type="button" className="player-action-button" onClick={()=>finishCall()}>إنهاء المكالمة</button></div>}
+      {callNotice&&<p className="player-inline-note" role="status">{callNotice}</p>}
+    </>}
   </div>;
 }
