@@ -274,7 +274,7 @@ function WeeklyTrainingSchedule({ teams = [], userId = "", language = "ar" }) {
   const [dayFilter,setDayFilter] = useState("all"), [teamFilter,setTeamFilter] = useState("all");
   const [form,setForm] = useState({title:"",day:"saturday",time:"17:00",duration:"90",team:"",coach:"",location:"",kind:"تدريب"});
   const [notice,setNotice] = useState("");
-  useEffect(()=>{ try { localStorage.setItem(storageKey,JSON.stringify(sessions)); } catch { setNotice(t("saveError")); } },[sessions,storageKey]);
+  useEffect(()=>{ try { localStorage.setItem(storageKey,JSON.stringify(sessions)); } catch { setNotice(t("saveError")); } },[sessions,storageKey,language]);
   function addSession(e) {
     e.preventDefault();
     if (!form.title.trim()) { setNotice(t("nameError")); return; }
