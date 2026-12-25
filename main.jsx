@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import "./style.css";
 import PlayerProfileExperience from "./PlayerProfileExperience.jsx";
+import CoachProfileExperience from "./CoachProfileExperience.jsx";
 import SearchCenter from "./SearchCenter.jsx";
 import PublicPlayerPassport from "./PublicPlayerPassport.jsx";
 import OfficialDocumentsCenter from "./OfficialDocumentsCenter.jsx";
@@ -119,6 +120,19 @@ const COMMUNICATION_EXTRA_TEXT = {
   tr:{status:"İletişim durumu",loading:"Mesajlar yükleniyor...",inboxHeading:"Gelen kutusu",inboxDesc:"En yeniler önce. Mesajları görmek ve okundu olarak işaretlemek için konuşmayı açın.",emptyInbox:"Henüz gelen mesaj yok.",convoDefault:"Konuşma",openMessage:"Mesaj aç",privateOnly:"Mesajlar yalnızca konuşma katılımcılarına özeldir.",chooseInbox:"Gelen kutusundan bir konuşma seçin.",readStatus:"Okundu",deliveredStatus:"Teslim edildi",sentStatus:"Gönderildi",requestsHeading:"İletişim istekleri",requestsDesc:"Yeni konuşma yalnızca alıcının onayından sonra açılır.",emptyRequests:"Bekleyen iletişim isteği yok.",accept:"Kabul et ve konuşmayı aç",reject:"Reddet",callsHeading:"Arama geçmişi",callsDesc:"Sesli ve görüntülü arama geçmişiniz.",outgoingCall:"Giden arama",incomingCall:"Gelen arama",video:"Görüntülü",audio:"Sesli",ended:"Sona erdi",missedStatus:"Cevapsız",rejectedStatus:"Reddedildi",cancelledStatus:"İptal edildi",acceptedStatus:"Devam ediyor",ringingStatus:"Çalıyor",noCallHistory:"Henüz arama geçmişi yok.",incomingVoicemail:"Gelen sesli mesajlar",voicemailDesc:"Yanıt vermediğiniz aramalardan sonra bırakılan mesajlar.",noIncomingVoicemail:"Gelen sesli mesaj yok.",listened:"Dinlendi",new:"Yeni",voiceMessage:"Sesli mesaj",missedCallsHeading:"Cevapsız aramalar",missedCallsDesc:"Yanıtsız aramadan sonra ayrı bir sesli mesaj bırakabilirsiniz.",noEligibleMissed:"Sesli mesaj bırakılabilecek cevapsız arama yok.",noReply:"Yanıt vermedi:",accountOwner:"hesap sahibi",sentVoicemailHeading:"Gönderilen sesli mesajlar",recipient:"Alıcı",directoryHeading:"Herkese açık oyuncu profillerini ara",directoryDesc:"Yalnızca onaylı herkese açık profiller gösterilir. İletişim bilgileri ve özel belgeler gösterilmez.",queryPlaceholder:"Oyuncu adı, pozisyon veya özellikler...",noPhoneNote:"Telefon numaraları, WhatsApp bilgileri ve özel belgeler gizlidir. Yalnızca onaylı herkese açık profiller görünür; konuşma hesap sahibinin onayından sonra açılır.",playerFallback:"LIORVEN oyuncusu",positionUnknown:"Pozisyon belirtilmedi",ageUnknown:"Yaş bilgisi yok",years:"yaş",nationalityUnknown:"Uyruk belirtilmedi",footUnknown:"Tercih edilen ayak belirtilmedi",sendRequest:"İletişim isteği gönder",seconds:"sn",minutesDeducted:"dk düşüldü",loginRequired:"Mesajları kullanmak için giriş yapın.",loadPartial:"Bazı iletişim bölümleri yüklenemedi: ",loadMessagesError:"Mesajlar yüklenemedi: ",sendMessageError:"Mesaj gönderilemedi: ",contactError:"İletişim isteği işlenemedi: ",requestAccepted:"İstek kabul edildi ve konuşma açıldı.",requestRejected:"İletişim isteği reddedildi.",minTwoChars:"Aramak için en az iki karakter girin.",searchError:"Herkese açık oyuncu profilleri aranamadı: ",noPublicProfiles:"Eşleşen herkese açık profil yok.",requestSent:"İstek gönderildi. Konuşma yalnızca hesap sahibi kabul edince açılır.",recordLimit:"Kayıt en fazla 3 dakika olabilir. Bitince Durdur'a basın.",micError:"Mikrofona erişilemedi. İzni ve HTTPS bağlantısını kontrol edin.",voicemailUploadError:"Sesli mesaj yüklenemedi: ",voicemailSaveError:"Sesli mesaj kaydedilemedi: ",voicemailSent:"Sesli mesaj diğer katılımcıya gönderildi.",voicemailOpenError:"Sesli mesaj açılamadı: ",audioPlayError:"Bu cihaz ses dosyasını oynatamadı.",newConversation:"Yeni konuşma"},
   ru:{status:"Состояние связи",loading:"Загрузка сообщений...",inboxHeading:"Входящие",inboxDesc:"Сначала новые. Откройте беседу, чтобы просмотреть сообщения и отметить их как прочитанные.",emptyInbox:"Входящих сообщений пока нет.",convoDefault:"Беседа",openMessage:"Открыть сообщение",privateOnly:"Сообщения доступны только участникам беседы.",chooseInbox:"Выберите беседу во входящих.",readStatus:"Прочитано",deliveredStatus:"Доставлено",sentStatus:"Отправлено",requestsHeading:"Запросы на связь",requestsDesc:"Новая беседа открывается только после согласия получателя.",emptyRequests:"Нет ожидающих запросов на связь.",accept:"Принять и открыть беседу",reject:"Отклонить",callsHeading:"История звонков",callsDesc:"История аудио- и видеозвонков.",outgoingCall:"Исходящий звонок",incomingCall:"Входящий звонок",video:"Видео",audio:"Аудио",ended:"Завершён",missedStatus:"Пропущен",rejectedStatus:"Отклонён",cancelledStatus:"Отменён",acceptedStatus:"Выполняется",ringingStatus:"Звонит",noCallHistory:"Истории звонков пока нет.",incomingVoicemail:"Входящие голосовые сообщения",voicemailDesc:"Сообщения от абонентов, если вы не ответили на звонок.",noIncomingVoicemail:"Входящих голосовых сообщений нет.",listened:"Прослушано",new:"Новое",voiceMessage:"Голосовое сообщение",missedCallsHeading:"Пропущенные звонки",missedCallsDesc:"После пропущенного звонка можно оставить отдельное голосовое сообщение.",noEligibleMissed:"Нет пропущенных звонков, для которых доступна голосовая почта.",noReply:"Не ответил",accountOwner:"владелец аккаунта",sentVoicemailHeading:"Отправленные голосовые сообщения",recipient:"Получатель",directoryHeading:"Поиск публичных профилей игроков",directoryDesc:"Показываются только одобренные публичные профили. Контакты и личные документы не отображаются.",queryPlaceholder:"Имя игрока, позиция или характеристики...",noPhoneNote:"Номера телефонов, данные WhatsApp и личные документы скрыты. Видны только одобренные публичные профили; беседа открывается после согласия владельца аккаунта.",playerFallback:"Игрок LIORVEN",positionUnknown:"Позиция не указана",ageUnknown:"Возраст недоступен",years:"лет",nationalityUnknown:"Гражданство не указано",footUnknown:"Ведущая нога не указана",sendRequest:"Отправить запрос на связь",seconds:"сек.",minutesDeducted:"мин. списано",loginRequired:"Войдите в систему, чтобы пользоваться сообщениями.",loadPartial:"Не удалось загрузить некоторые разделы связи: ",loadMessagesError:"Не удалось загрузить сообщения: ",sendMessageError:"Не удалось отправить сообщение: ",contactError:"Не удалось обработать запрос на связь: ",requestAccepted:"Запрос принят, беседа открыта.",requestRejected:"Запрос на связь отклонён.",minTwoChars:"Введите не менее двух символов для поиска.",searchError:"Не удалось найти публичные профили игроков: ",noPublicProfiles:"Подходящих публичных профилей нет.",requestSent:"Запрос отправлен. Беседа откроется только после согласия владельца аккаунта.",recordLimit:"Запись ограничена 3 минутами. Нажмите «Стоп» по завершении.",micError:"Не удалось получить доступ к микрофону. Проверьте разрешение и HTTPS.",voicemailUploadError:"Не удалось загрузить голосовое сообщение: ",voicemailSaveError:"Не удалось сохранить голосовое сообщение: ",voicemailSent:"Голосовое сообщение отправлено другому участнику.",voicemailOpenError:"Не удалось открыть голосовое сообщение: ",audioPlayError:"Это устройство не смогло воспроизвести аудиофайл.",newConversation:"Новая беседа"},
   zh:{status:"沟通状态",loading:"正在加载消息...",inboxHeading:"收件箱",inboxDesc:"按最新顺序排列。打开对话即可查看消息并标记为已读。",emptyInbox:"暂无收到的消息。",convoDefault:"对话",openMessage:"打开消息",privateOnly:"消息仅对话参与者可见。",chooseInbox:"请从收件箱中选择一个对话。",readStatus:"已读",deliveredStatus:"已送达",sentStatus:"已发送",requestsHeading:"联系请求",requestsDesc:"只有接收方同意后才会开启新对话。",emptyRequests:"没有待处理的联系请求。",accept:"接受并打开对话",reject:"拒绝",callsHeading:"通话记录",callsDesc:"您的语音和视频通话记录。",outgoingCall:"呼出",incomingCall:"呼入",video:"视频",audio:"语音",ended:"已结束",missedStatus:"未接",rejectedStatus:"已拒绝",cancelledStatus:"已取消",acceptedStatus:"进行中",ringingStatus:"响铃中",noCallHistory:"暂无通话记录。",incomingVoicemail:"收到的语音留言",voicemailDesc:"您未接听时来电者留下的留言。",noIncomingVoicemail:"没有收到语音留言。",listened:"已收听",new:"新留言",voiceMessage:"语音留言",missedCallsHeading:"未接来电",missedCallsDesc:"未接听来电后，您可以单独留下语音留言。",noEligibleMissed:"没有可留言的未接来电。",noReply:"未接听：",accountOwner:"账户持有人",sentVoicemailHeading:"已发送的语音留言",recipient:"接收人",directoryHeading:"搜索公开球员资料",directoryDesc:"仅显示已审核的公开资料，不会显示联系方式或私人文件。",queryPlaceholder:"球员姓名、位置或特征...",noPhoneNote:"电话号码、WhatsApp 信息和私人文件均为隐藏状态。仅显示已审核的公开资料；账户持有人同意后才会开启对话。",playerFallback:"LIORVEN 球员",positionUnknown:"未注明位置",ageUnknown:"年龄不可用",years:"岁",nationalityUnknown:"未注明国籍",footUnknown:"未注明惯用脚",sendRequest:"发送联系请求",seconds:"秒",minutesDeducted:"分钟已扣",loginRequired:"请登录后使用消息功能。",loadPartial:"无法加载部分沟通模块：",loadMessagesError:"无法加载消息：",sendMessageError:"无法发送消息：",contactError:"无法处理联系请求：",requestAccepted:"请求已接受，对话已开启。",requestRejected:"联系请求已拒绝。",minTwoChars:"请输入至少两个字符进行搜索。",searchError:"无法搜索公开球员资料：",noPublicProfiles:"没有匹配的公开资料。",requestSent:"联系请求已发送。账户持有人接受后才会开启对话。",recordLimit:"录音最长为 3 分钟。完成后请按停止。",micError:"无法访问麦克风。请检查权限和 HTTPS 连接。",voicemailUploadError:"无法上传语音留言：",voicemailSaveError:"无法保存语音留言：",voicemailSent:"语音留言已发送给对方。",voicemailOpenError:"无法打开语音留言：",audioPlayError:"此设备无法播放该音频文件。",newConversation:"新对话"}
+};
+
+const VOICEMAIL_PLAYBACK_TEXT = {
+ ar:{voicemailPreparing:"جارٍ تجهيز التسجيل...",voicemailReadError:"تعذر تحديث حالة الاستماع: ",voicemailExpired:"انتهت صلاحية رابط الصوت المؤقت. اضغط استماع لإنشاء رابط جديد.",voicemailAccessDenied:"لا تملك صلاحية الوصول إلى هذا التسجيل.",voicemailUrlUnavailable:"رابط التسجيل المؤقت غير متاح."},
+ en:{voicemailPreparing:"Preparing audio...",voicemailReadError:"Unable to update listening status: ",voicemailExpired:"The temporary audio link expired. Select Listen to create a new one.",voicemailAccessDenied:"You are not authorized to access this recording.",voicemailUrlUnavailable:"The temporary audio link is unavailable."},
+ fr:{voicemailPreparing:"Préparation de l’audio...",voicemailReadError:"Impossible de mettre à jour l’état d’écoute : ",voicemailExpired:"Le lien audio temporaire a expiré. Sélectionnez Écouter pour en créer un nouveau.",voicemailAccessDenied:"Vous n’êtes pas autorisé à accéder à cet enregistrement.",voicemailUrlUnavailable:"Le lien audio temporaire est indisponible."},
+ es:{voicemailPreparing:"Preparando el audio...",voicemailReadError:"No se pudo actualizar el estado de escucha: ",voicemailExpired:"El enlace de audio temporal ha caducado. Selecciona Escuchar para crear otro.",voicemailAccessDenied:"No tienes permiso para acceder a esta grabación.",voicemailUrlUnavailable:"El enlace de audio temporal no está disponible."},
+ de:{voicemailPreparing:"Audio wird vorbereitet...",voicemailReadError:"Wiedergabestatus konnte nicht aktualisiert werden: ",voicemailExpired:"Der temporäre Audiolink ist abgelaufen. Wähle Anhören, um einen neuen zu erstellen.",voicemailAccessDenied:"Du bist nicht berechtigt, diese Aufnahme abzurufen.",voicemailUrlUnavailable:"Der temporäre Audiolink ist nicht verfügbar."},
+ it:{voicemailPreparing:"Preparazione dell’audio...",voicemailReadError:"Impossibile aggiornare lo stato di ascolto: ",voicemailExpired:"Il collegamento audio temporaneo è scaduto. Seleziona Ascolta per crearne uno nuovo.",voicemailAccessDenied:"Non sei autorizzato ad accedere a questa registrazione.",voicemailUrlUnavailable:"Il collegamento audio temporaneo non è disponibile."},
+ pt:{voicemailPreparing:"Preparando o áudio...",voicemailReadError:"Não foi possível atualizar o estado de reprodução: ",voicemailExpired:"O link temporário do áudio expirou. Selecione Ouvir para criar outro.",voicemailAccessDenied:"Você não tem permissão para acessar esta gravação.",voicemailUrlUnavailable:"O link temporário do áudio não está disponível."},
+ tr:{voicemailPreparing:"Ses hazırlanıyor...",voicemailReadError:"Dinleme durumu güncellenemedi: ",voicemailExpired:"Geçici ses bağlantısının süresi doldu. Yeni bağlantı oluşturmak için Dinle'yi seçin.",voicemailAccessDenied:"Bu kayda erişim yetkiniz yok.",voicemailUrlUnavailable:"Geçici ses bağlantısı kullanılamıyor."},
+ ru:{voicemailPreparing:"Подготовка аудио...",voicemailReadError:"Не удалось обновить статус прослушивания: ",voicemailExpired:"Срок действия временной аудиоссылки истёк. Нажмите «Прослушать», чтобы создать новую.",voicemailAccessDenied:"У вас нет доступа к этой записи.",voicemailUrlUnavailable:"Временная аудиоссылка недоступна."},
+ zh:{voicemailPreparing:"正在准备音频...",voicemailReadError:"无法更新收听状态：",voicemailExpired:"临时音频链接已过期。请点击“收听”以创建新链接。",voicemailAccessDenied:"您无权访问此录音。",voicemailUrlUnavailable:"临时音频链接不可用。"}
 };
 
 const SHELL_TRANSLATIONS = {
@@ -328,6 +342,8 @@ function DashboardApp({ workspace = null }) {
   const organizationId = workspace?.organization_id || null;
   const [data, setData] = useState(loadData);
   const [branchOptions, setBranchOptions] = useState([]);
+  const [coachAccounts, setCoachAccounts] = useState([]);
+  const [coachLinkBusy, setCoachLinkBusy] = useState(false);
   const [cloudLoading, setCloudLoading] = useState(Boolean(organizationId));
   const [cloudNotice, setCloudNotice] = useState("");
   const [active, setActive] = useState("dashboard");
@@ -352,6 +368,7 @@ function DashboardApp({ workspace = null }) {
 
   useEffect(() => {
     setBranchOptions([]);
+    setCoachAccounts([]);
     if (!organizationId || !supabase) return;
     let alive = true;
     async function loadCloudData() {
@@ -376,20 +393,49 @@ function DashboardApp({ workspace = null }) {
           (player.team_memberships || []).filter(m => !m.left_on).forEach(m => { if (m.team_id) acc[m.team_id] = (acc[m.team_id] || 0) + 1; });
           return acc;
         }, {});
+        // Optional account-link columns are added by the coach-profile migration.
+        // Keep core organization data available before that migration is applied.
+        const coachLinksRes = await supabase.from("coaches")
+          .select("id,user_id,status")
+          .eq("organization_id", organizationId);
+        if (!alive) return;
+        const coachLinks = coachLinksRes.error ? [] : (coachLinksRes.data || []);
+        const coachLinkById = new Map(coachLinks.map(row => [row.id, row]));
         setData({
           academies: (academiesRes.data || []).map(x => ({ id:x.id, name:x.name, city:x.city || "غير محدد", branches:branchCounts[x.id] || 0, status:x.status === "active" ? "نشطة" : x.status })),
           teams: (teamsRes.data || []).map(x => ({ id:x.id, name:x.name, branch_id:x.branch_id || "", branch:(branchesRes.data || []).find(b=>b.id===x.branch_id)?.name || "بدون فرع", sport:x.sports?.name || "غير محدد", age:x.age_group || "غير محدد", players:activeTeamCounts[x.id] || 0 })),
           players: (playersRes.data || []).map(x => ({ id:x.id, name:x.full_name, branch_id:x.branch_id || "", branch:(branchesRes.data || []).find(b=>b.id===x.branch_id)?.name || "بدون فرع", team:(x.team_memberships||[]).filter(m=>!m.left_on).map(m=>m.teams?.name).filter(Boolean).join("، ") || "بدون فريق", sport:x.sports?.name || "غير محدد", status:x.status === "active" ? "نشط" : x.status, birth_date:x.birth_date || "", primary_position:x.primary_position || "", secondary_position:x.secondary_position || "", jersey_number:x.jersey_number || "", nationality:x.nationality || "", height_cm:x.height_cm ?? "", weight_kg:x.weight_kg ?? "", dominant_foot:x.dominant_foot || "", profile_summary:x.profile_summary || "" })),
-          coaches: (coachesRes.data || []).map(x => ({ id:x.id, name:x.full_name, specialty:x.specialty || "غير محدد", teams:0 })),
+          coaches: (coachesRes.data || []).map(x => {
+            const link = coachLinkById.get(x.id);
+            return { id:x.id, user_id:link?.user_id || null, status:link?.status || "active", name:x.full_name, specialty:x.specialty || "غير محدد", teams:0 };
+          }),
           matches:[], attendance:[], finance:[]
         });
-        setCloudNotice("متصل بقاعدة بيانات المؤسسة — السجلات الأساسية تُحفظ سحابيًا.");
+        if (["platform_owner","org_admin"].includes(workspace?.role)) {
+          const membersRes = await supabase.rpc("list_active_coach_accounts", {
+            p_organization_id: organizationId
+          });
+          if (!alive) return;
+          if (membersRes.error) {
+            setCoachAccounts([]);
+            setCloudNotice("تم تحميل بيانات المؤسسة، لكن تعذر تحميل حسابات المدربين لربطها: " + membersRes.error.message);
+          } else {
+            setCoachAccounts((membersRes.data || []).map(member => ({
+              user_id: member.user_id,
+              display_name: (member.display_name || "مدرب") + " · " + member.user_id.slice(0,6)
+            })));
+            setCloudNotice("متصل بقاعدة بيانات المؤسسة — السجلات الأساسية تُحفظ سحابيًا.");
+          }
+        } else {
+          setCoachAccounts([]);
+          setCloudNotice("متصل بقاعدة بيانات المؤسسة — السجلات الأساسية تُحفظ سحابيًا.");
+        }
       }
       setCloudLoading(false);
     }
     loadCloudData();
     return () => { alive = false; };
-  }, [organizationId]);
+  }, [organizationId, workspace?.role]);
 
   const visibleNavItems = navItems.filter(x => !hiddenNonCoreNavIds.has(x.id) && (!x.ownerOnly || workspace?.role === "platform_owner") && (!organizationManagementNavIds.has(x.id) || Boolean(organizationId)) && (x.id !== "academy_members" || ["platform_owner","org_admin"].includes(workspace?.role)) && (x.id !== "access_control" || ["platform_owner","org_admin","branch_manager"].includes(workspace?.role)) && (x.id !== "branch_reports" || ["platform_owner","org_admin"].includes(workspace?.role)) && (x.id !== "branch_scopes" || ["platform_owner","org_admin","branch_manager"].includes(workspace?.role)));
   const localizedNavItems=visibleNavItems.map(item=>({...item,label:NAV_TRANSLATIONS[language]?.[item.id]||item.label}));
@@ -506,6 +552,33 @@ function DashboardApp({ workspace = null }) {
     setCloudNotice(organizationId ? "تم تحديث الملف الرياضي وبيانات التواصل الخاصة في قاعدة بيانات المؤسسة." : (hasPrivateContact ? "تم تحديث البيانات الرياضية محليًا فقط. لم تُحفظ بيانات الهاتف أو واتساب أو فيسبوك لأن الوضع المحلي غير آمن لتخزين بيانات التواصل الخاصة." : "تم تحديث الملف الرياضي في النسخة المحلية التجريبية."));
   }
 
+  async function linkCoachAccount(coach, userId) {
+    if (!organizationId || !supabase || !["platform_owner","org_admin"].includes(workspace?.role) || coachLinkBusy) return;
+    if (userId && !coachAccounts.some(account => account.user_id === userId)) {
+      setCloudNotice("لا يمكن ربط المدرب إلا بحساب نشط يحمل دور مدرب داخل المؤسسة نفسها.");
+      return;
+    }
+    if (userId && data.coaches.some(other => other.id !== coach.id && other.user_id === userId)) {
+      setCloudNotice("هذا الحساب مرتبط بالفعل بسجل مدرب آخر داخل المؤسسة.");
+      return;
+    }
+    setCoachLinkBusy(true);
+    setCloudNotice("جارٍ تحديث ربط حساب المدرب...");
+    const { data: updated, error } = await supabase.from("coaches")
+      .update({ user_id: userId || null })
+      .eq("id", coach.id)
+      .eq("organization_id", organizationId)
+      .select("id,user_id")
+      .single();
+    setCoachLinkBusy(false);
+    if (error) {
+      setCloudNotice("تعذر ربط حساب المدرب: " + error.message);
+      return;
+    }
+    setData(current => ({ ...current, coaches: current.coaches.map(row => row.id === coach.id ? { ...row, user_id: updated.user_id || null } : row) }));
+    setCloudNotice(userId ? "تم ربط سجل المدرب بحسابه النشط داخل المؤسسة." : "تم إلغاء ربط حساب المدرب.");
+  }
+
   async function deleteRecord(key, id) {
     if (!confirm("هل تريد حذف هذا السجل؟")) return;
     if (organizationId && supabase) {
@@ -584,7 +657,9 @@ function DashboardApp({ workspace = null }) {
           active === "updates" ? <UpdatesSection /> :
           active === "accounts" ? <AccountsSection workspace={workspace} /> :
           <Section active={active} title={activeItem.label} rows={rows} search={search} setSearch={setSearch}
-            onAdd={() => { setForm({}); setModal(active); }} onDelete={deleteRecord} onBackup={exportBackup} onOpenPlayer={openPlayerProfile}/>}
+            onAdd={() => { setForm({}); setModal(active); }} onDelete={deleteRecord} onBackup={exportBackup} onOpenPlayer={openPlayerProfile}
+            coachAccounts={coachAccounts} canManageCoachLinks={["platform_owner","org_admin"].includes(workspace?.role)}
+            coachLinkBusy={coachLinkBusy} onLinkCoach={linkCoachAccount}/>}
         <footer>© {new Date().getFullYear()} LIORVEN · جميع الحقوق محفوظة <span>نسخة تجريبية محلية</span></footer>
       </div>
     </main>
@@ -3100,7 +3175,7 @@ function MatchesTournamentsCenter({ organizationId, language = "ar" }) {
   </>;
 }
 
-function Section({ active, title, rows, search, setSearch, onAdd, onDelete, onBackup, onOpenPlayer }) {
+function Section({ active, title, rows, search, setSearch, onAdd, onDelete, onBackup, onOpenPlayer, coachAccounts = [], canManageCoachLinks = false, coachLinkBusy = false, onLinkCoach }) {
   const config = {
     academies: ["اسم الأكاديمية","المدينة","الفروع","الحالة"],
     teams: ["اسم الفريق","اللعبة","الفئة العمرية","الفرع","عدد اللاعبين"],
@@ -3125,7 +3200,7 @@ function Section({ active, title, rows, search, setSearch, onAdd, onDelete, onBa
           {active==="academies" && <><td className="strong">{row.name}</td><td>{row.city}</td><td>{row.branches}</td><td><span className="status">{row.status}</span></td></>}
           {active==="teams" && <><td className="strong">{row.name}</td><td>{row.sport}</td><td>{row.age}</td><td>{row.branch || "بدون فرع"}</td><td>{row.players}</td></>}
           {active==="players" && <><td className="strong"><button className="text-link" onClick={()=>onOpenPlayer(row)}>{row.name}</button></td><td>{row.team}</td><td>{row.sport}</td><td>{row.branch || "بدون فرع"}</td><td><span className="status">{row.status}</span></td></>}
-          {active==="coaches" && <><td className="strong">{row.name}</td><td>{row.specialty}</td><td>{row.teams}</td><td></td></>}
+          {active==="coaches" && <><td className="strong">{row.name}</td><td>{row.specialty}</td><td>{row.teams}</td><td>{canManageCoachLinks ? <div className="coach-account-link"><select aria-label={"ربط حساب المدرب "+row.name} value={row.user_id || ""} disabled={coachLinkBusy} onChange={e=>onLinkCoach?.(row,e.target.value)}><option value="">غير مرتبط بحساب</option>{coachAccounts.filter(account=>!rows.some(other=>other.id!==row.id&&other.user_id===account.user_id)).map(account=><option key={account.user_id} value={account.user_id}>{account.display_name}</option>)}</select><small>{row.user_id ? "الحساب مرتبط" : coachAccounts.length ? "اختر حسابًا نشطًا بدور مدرب داخل المؤسسة." : "لا يوجد حساب نشط بدور مدرب؛ أضف عضوية المدرب أولًا."}</small></div> : <span className="security-muted">{row.user_id ? "مرتبط" : "غير مرتبط"}</span>}</td></>}
           <td>{active === "players" && <button className="btn secondary small" onClick={()=>onOpenPlayer(row)}>الملف الرياضي</button>} <button className="delete-btn" onClick={()=>onDelete(active,row.id)} title="حذف"><Trash2 size={16}/></button></td>
         </tr>)}
         {rows.length===0 && <tr><td colSpan="6" className="empty">لا توجد سجلات مطابقة. يمكنك إضافة سجل جديد.</td></tr>}
@@ -3601,8 +3676,13 @@ function SocialInboxBadge({ user, onClick }) {
     if(!supabase||!user?.id)return;
     let alive=true;
     const load=async()=>{
-      const [inbox,voice]=await Promise.all([supabase.rpc("get_message_inbox"),supabase.rpc("get_my_call_voicemails")]);
-      if(alive)setCount((inbox.data||[]).reduce((sum,row)=>sum+Number(row.unread_messages_count||0),0)+(voice.data||[]).filter(row=>row.recipient_user_id===user.id&&!row.read_at).length);
+      try{
+        const [inbox,voice]=await Promise.all([supabase.rpc("get_message_inbox"),supabase.rpc("get_my_call_voicemails")]);
+        if(!alive||inbox.error||voice.error)return;
+        setCount((inbox.data||[]).reduce((sum,row)=>sum+Number(row.unread_messages_count||0),0)+(voice.data||[]).filter(row=>row.recipient_user_id===user.id&&!row.read_at).length);
+      }catch{
+        // Keep the last known badge count during temporary network failures.
+      }
     };
     load();const timer=window.setInterval(load,30000);
     return ()=>{alive=false;window.clearInterval(timer);};
@@ -3614,35 +3694,38 @@ function CoreMessagingCenter({ user, initialConversationId=null, initialTab="inb
   const [inbox,setInbox]=useState([]),[requests,setRequests]=useState([]),[voicemails,setVoicemails]=useState([]),[missedCalls,setMissedCalls]=useState([]),[callHistory,setCallHistory]=useState([]);
   const [names,setNames]=useState({}),[selected,setSelected]=useState(null),[messages,setMessages]=useState([]),[draft,setDraft]=useState("");
   const [voicemailAvatars,setVoicemailAvatars]=useState({});
+  const [voicemailAudioUrls,setVoicemailAudioUrls]=useState({}),[voicemailAudioLoading,setVoicemailAudioLoading]=useState("");
   const [directory,setDirectory]=useState([]),[directorySearch,setDirectorySearch]=useState(""),[activeTab,setActiveTab]=useState("inbox");
   const [loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[notice,setNotice]=useState("");
   const [recording,setRecording]=useState(false),[recordedBlob,setRecordedBlob]=useState(null),[recordingCall,setRecordingCall]=useState(null),[recordingDuration,setRecordingDuration]=useState(null);
   const recorderRef=useRef(null),recordTimerRef=useRef(null),recordStartedAtRef=useRef(0);
   const direction=language==="ar"?"rtl":"ltr";
   const locale=({ar:"ar-EG",en:"en-US",fr:"fr-FR",es:"es-ES",de:"de-DE",it:"it-IT",pt:"pt-PT",tr:"tr-TR",ru:"ru-RU",zh:"zh-CN"})[language]||"ar-EG";
-  const t=key=>COMMUNICATION_TEXT[language]?.[key]||COMMUNICATION_EXTRA_TEXT[language]?.[key]||({title:"الرسائل والمكالمات والبريد الصوتي",description:"صندوق وارد موحد ومحادثات خاصة ورسائل صوتية بعد المكالمات الفائتة.",refresh:"تحديث",inbox:"الرسائل الواردة",requests:"طلبات التواصل",calls:"سجل المكالمات",voicemail:"البريد الصوتي",directory:"البحث عن لاعب",open:"فتح الرسائل",send:"إرسال",placeholder:"اكتب رسالتك...",noInbox:"لا توجد رسائل واردة حتى الآن.",noRequests:"لا توجد طلبات تواصل معلقة.",incoming:"البريد الصوتي الوارد",missed:"المكالمات الفائتة",record:"تسجيل رسالة",stop:"إيقاف التسجيل",sendVoice:"إرسال البريد الصوتي",listen:"استماع",search:"بحث",request:"إرسال طلب تواصل"}[key]||key);
+  const t=key=>COMMUNICATION_TEXT[language]?.[key]||COMMUNICATION_EXTRA_TEXT[language]?.[key]||VOICEMAIL_PLAYBACK_TEXT[language]?.[key]||({title:"الرسائل والمكالمات والبريد الصوتي",description:"صندوق وارد موحد ومحادثات خاصة ورسائل صوتية بعد المكالمات الفائتة.",refresh:"تحديث",inbox:"الرسائل الواردة",requests:"طلبات التواصل",calls:"سجل المكالمات",voicemail:"البريد الصوتي",directory:"البحث عن لاعب",open:"فتح الرسائل",send:"إرسال",placeholder:"اكتب رسالتك...",noInbox:"لا توجد رسائل واردة حتى الآن.",noRequests:"لا توجد طلبات تواصل معلقة.",incoming:"البريد الصوتي الوارد",missed:"المكالمات الفائتة",record:"تسجيل رسالة",stop:"إيقاف التسجيل",sendVoice:"إرسال البريد الصوتي",listen:"استماع",search:"بحث",request:"إرسال طلب تواصل"}[key]||key);
 
   async function refresh(){
     if(!supabase||!user?.id){setLoading(false);setNotice(t("loginRequired"));return;}
     setLoading(true);setNotice("");
-    const [inboxRes,requestRes,voiceRes,missedRes]=await Promise.all([
-      supabase.rpc("get_message_inbox"),
-      supabase.from("contact_requests").select("id,sender_user_id,recipient_user_id,note,status,created_at,responded_at").or("sender_user_id.eq."+user.id+",recipient_user_id.eq."+user.id).order("created_at",{ascending:false}).limit(100),
-      supabase.rpc("get_my_call_voicemails"),
-      supabase.from("call_sessions").select("id,conversation_id,caller_user_id,callee_user_id,media_type,status,created_at,accepted_at,ended_at,duration_seconds,billed_minutes").or("caller_user_id.eq."+user.id+",callee_user_id.eq."+user.id).order("created_at",{ascending:false}).limit(50)
-    ]);
-    const failed=[inboxRes,requestRes,voiceRes,missedRes].find(x=>x.error);
-    if(failed)setNotice(t("loadPartial")+failed.error.message);
-    const rows=inboxRes.data||[],reqs=requestRes.data||[],voices=voiceRes.data||[],calls=missedRes.data||[];
-    const missed=calls.filter(call=>call.caller_user_id===user.id&&call.status==="missed");
-    setInbox(rows);setRequests(reqs);setVoicemails(voices);await resolveVoicemailAvatars(voices);setMissedCalls(missed);setCallHistory(calls);
-    const ids=new Set([...reqs.map(x=>x.sender_user_id===user.id?x.recipient_user_id:x.sender_user_id),...voices.flatMap(x=>[x.caller_user_id,x.recipient_user_id]),...calls.map(x=>x.caller_user_id===user.id?x.callee_user_id:x.caller_user_id)]);
-    const conversationIds=rows.map(x=>x.conversation_id);
-    const participants=conversationIds.length?await supabase.from("conversation_participants").select("conversation_id,user_id").in("conversation_id",conversationIds).is("left_at",null):{data:[]};
-    (participants.data||[]).filter(x=>x.user_id!==user.id).forEach(x=>ids.add(x.user_id));
-    rows.map(x=>x.last_sender_user_id).filter(Boolean).forEach(x=>ids.add(x));
-    if(ids.size){const profiles=await supabase.from("profiles").select("id,display_name").in("id",[...ids]);if(!profiles.error)setNames(Object.fromEntries((profiles.data||[]).map(x=>[x.id,x.display_name||t("playerFallback")])));}
-    setLoading(false);
+    try{
+      const [inboxRes,requestRes,voiceRes,missedRes]=await Promise.all([
+        supabase.rpc("get_message_inbox"),
+        supabase.from("contact_requests").select("id,sender_user_id,recipient_user_id,note,status,created_at,responded_at").or("sender_user_id.eq."+user.id+",recipient_user_id.eq."+user.id).order("created_at",{ascending:false}).limit(100),
+        supabase.rpc("get_my_call_voicemails"),
+        supabase.from("call_sessions").select("id,conversation_id,caller_user_id,callee_user_id,media_type,status,created_at,accepted_at,ended_at,duration_seconds,billed_minutes").or("caller_user_id.eq."+user.id+",callee_user_id.eq."+user.id).order("created_at",{ascending:false}).limit(50)
+      ]);
+      const failed=[inboxRes,requestRes,voiceRes,missedRes].find(x=>x.error);
+      if(failed)setNotice(t("loadPartial")+failed.error.message);
+      const rows=inboxRes.data||[],reqs=requestRes.data||[],voices=voiceRes.data||[],calls=missedRes.data||[];
+      const missed=calls.filter(call=>call.caller_user_id===user.id&&call.status==="missed");
+      setInbox(rows);setRequests(reqs);setVoicemails(voices);await resolveVoicemailAvatars(voices);setMissedCalls(missed);setCallHistory(calls);
+      const ids=new Set([...reqs.map(x=>x.sender_user_id===user.id?x.recipient_user_id:x.sender_user_id),...voices.flatMap(x=>[x.caller_user_id,x.recipient_user_id]),...calls.map(x=>x.caller_user_id===user.id?x.callee_user_id:x.caller_user_id)]);
+      const conversationIds=rows.map(x=>x.conversation_id);
+      const participants=conversationIds.length?await supabase.from("conversation_participants").select("conversation_id,user_id").in("conversation_id",conversationIds).is("left_at",null):{data:[]};
+      (participants.data||[]).filter(x=>x.user_id!==user.id).forEach(x=>ids.add(x.user_id));
+      rows.map(x=>x.last_sender_user_id).filter(Boolean).forEach(x=>ids.add(x));
+      if(ids.size){const profiles=await supabase.from("profiles").select("id,display_name").in("id",[...ids]);if(!profiles.error)setNames(Object.fromEntries((profiles.data||[]).map(x=>[x.id,x.display_name||t("playerFallback")])));}
+    }catch(error){setNotice(t("loadPartial")+(error?.message||"Unknown error"));}
+    finally{setLoading(false);}
   }
   useEffect(()=>{refresh();},[user?.id]);
   useEffect(()=>{
@@ -3658,8 +3741,20 @@ function CoreMessagingCenter({ user, initialConversationId=null, initialTab="inb
   useEffect(()=>{
     if(!selected?.conversation_id)return;
     let alive=true;
-    supabase.rpc("mark_conversation_messages_delivered",{p_conversation_id:selected.conversation_id});
-    supabase.rpc("mark_conversation_messages_read",{p_conversation_id:selected.conversation_id});
+    const updateReceipts=async()=>{
+      try{
+        const [deliveredResult,readResult]=await Promise.all([
+          supabase.rpc("mark_conversation_messages_delivered",{p_conversation_id:selected.conversation_id}),
+          supabase.rpc("mark_conversation_messages_read",{p_conversation_id:selected.conversation_id})
+        ]);
+        if(!alive)return;
+        const receiptError=deliveredResult.error||readResult.error;
+        if(receiptError)setNotice(t("loadMessagesError")+receiptError.message);
+      }catch(error){
+        if(alive)setNotice(t("loadMessagesError")+(error?.message||"Unknown error"));
+      }
+    };
+    updateReceipts();
     const loadMessages=async()=>{
       const {data,error}=await supabase.rpc("get_conversation_messages",{p_conversation_id:selected.conversation_id,p_limit:100});
       if(!alive)return;
@@ -3678,59 +3773,109 @@ function CoreMessagingCenter({ user, initialConversationId=null, initialTab="inb
   async function sendMessage(event){
     event.preventDefault();if(!selected||!draft.trim()||busy)return;
     setBusy(true);
-    const {error}=await supabase.from("messages").insert({conversation_id:selected.conversation_id,sender_user_id:user.id,body:draft.trim()});
-    setBusy(false);if(error){setNotice(t("sendMessageError")+error.message);return;}
-    setDraft("");const {data}=await supabase.rpc("get_conversation_messages",{p_conversation_id:selected.conversation_id,p_limit:100});setMessages(data||[]);await refresh();
+    try{
+      const {error}=await supabase.from("messages").insert({conversation_id:selected.conversation_id,sender_user_id:user.id,body:draft.trim()});
+      if(error)throw error;
+      setDraft("");
+      const {data,error:loadError}=await supabase.rpc("get_conversation_messages",{p_conversation_id:selected.conversation_id,p_limit:100});
+      if(loadError)throw loadError;
+      setMessages(data||[]);await refresh();
+    }catch(error){setNotice(t("sendMessageError")+(error?.message||"Unknown error"));}
+    finally{setBusy(false);}
   }
   async function respondRequest(row,accept){
-    setBusy(true);const {data,error}=await supabase.rpc("respond_contact_request",{p_request_id:row.id,p_accept:accept});setBusy(false);
-    if(error){setNotice(t("contactError")+error.message);return;}
-    setNotice(accept?t("requestAccepted"):t("requestRejected"));await refresh();
-    if(accept&&data){const {data:items}=await supabase.rpc("get_message_inbox");const found=(items||[]).find(x=>x.conversation_id===data);setSelected(found||{conversation_id:data,conversation_title:t("newConversation")});setActiveTab("inbox");}
+    if(busy)return;setBusy(true);
+    try{
+      const {data,error}=await supabase.rpc("respond_contact_request",{p_request_id:row.id,p_accept:accept});
+      if(error)throw error;
+      setNotice(accept?t("requestAccepted"):t("requestRejected"));await refresh();
+      if(accept&&data){const {data:items,error:inboxError}=await supabase.rpc("get_message_inbox");if(inboxError)throw inboxError;const found=(items||[]).find(x=>x.conversation_id===data);setSelected(found||{conversation_id:data,conversation_title:t("newConversation")});setActiveTab("inbox");}
+    }catch(error){setNotice(t("contactError")+(error?.message||"Unknown error"));}
+    finally{setBusy(false);}
   }
   async function searchDirectory(event){
     event?.preventDefault();const value=directorySearch.trim();
     if(value.length<2){setNotice(t("minTwoChars"));return;}
-    setBusy(true);setNotice("");
-    const {data,error}=await supabase.rpc("search_public_player_directory",{p_search:value,p_position:null,p_nationality:null,p_foot:null,p_min_age:null,p_max_age:null});
-    setBusy(false);if(error){setDirectory([]);setNotice(t("searchError")+error.message);return;}
-    setDirectory(data||[]);if(!(data||[]).length)setNotice(t("noPublicProfiles"));
+    if(busy)return;setBusy(true);setNotice("");
+    try{
+      const {data,error}=await supabase.rpc("search_public_player_directory",{p_search:value,p_position:null,p_nationality:null,p_foot:null,p_min_age:null,p_max_age:null});
+      if(error)throw error;
+      setDirectory(data||[]);if(!(data||[]).length)setNotice(t("noPublicProfiles"));
+    }catch(error){setDirectory([]);setNotice(t("searchError")+(error?.message||"Unknown error"));}
+    finally{setBusy(false);}
   }
   async function requestContact(person){
-    setBusy(true);const {error}=await supabase.rpc("create_contact_request",{p_recipient_user_id:person.user_id,p_note:"طلب تواصل عبر LIORVEN"});setBusy(false);
-    setNotice(error?t("contactError")+error.message:t("requestSent"));
-    if(!error)setDirectory(rows=>rows.filter(x=>x.user_id!==person.user_id));
+    if(busy||!person?.user_id)return;setBusy(true);
+    try{
+      const {error}=await supabase.rpc("create_contact_request",{p_recipient_user_id:person.user_id,p_note:"طلب تواصل عبر LIORVEN"});
+      if(error)throw error;
+      setNotice(t("requestSent"));setDirectory(rows=>rows.filter(x=>x.user_id!==person.user_id));
+    }catch(error){setNotice(t("contactError")+(error?.message||"Unknown error"));}
+    finally{setBusy(false);}
   }
   async function startRecording(call){
+    let stream=null;
     try{
-      const stream=await navigator.mediaDevices.getUserMedia({audio:true});
-      const mime=["audio/webm","audio/mp4","audio/ogg"].find(type=>window.MediaRecorder?.isTypeSupported?.(type));
+      if(!navigator.mediaDevices?.getUserMedia||typeof window.MediaRecorder==="undefined")throw new Error("Recording is not supported on this device.");
+      stream=await navigator.mediaDevices.getUserMedia({audio:true});
+      const mime=["audio/webm","audio/mp4","audio/ogg"].find(type=>window.MediaRecorder.isTypeSupported?.(type));
       const recorder=mime?new MediaRecorder(stream,{mimeType:mime}):new MediaRecorder(stream);
       recorderRef.current=recorder;const chunks=[];
       recorder.ondataavailable=event=>{if(event.data?.size)chunks.push(event.data);};
-      recorder.onstop=()=>{setRecordedBlob(new Blob(chunks,{type:recorder.mimeType||"audio/webm"}));setRecordingDuration(Math.max(1,Math.ceil((Date.now()-recordStartedAtRef.current)/1000)));stream.getTracks().forEach(track=>track.stop());setRecording(false);};
+      recorder.onerror=()=>{stream?.getTracks().forEach(track=>track.stop());setRecording(false);setNotice(t("micError"));};
+      recorder.onstop=()=>{setRecordedBlob(chunks.length?new Blob(chunks,{type:recorder.mimeType||"audio/webm"}):null);setRecordingDuration(Math.max(1,Math.ceil((Date.now()-recordStartedAtRef.current)/1000)));stream?.getTracks().forEach(track=>track.stop());setRecording(false);if(recordTimerRef.current)window.clearTimeout(recordTimerRef.current);};
       setRecordingCall(call);setRecordedBlob(null);setRecordingDuration(null);recordStartedAtRef.current=Date.now();recorder.start();setRecording(true);
       recordTimerRef.current=window.setTimeout(()=>{if(recorder.state!=="inactive")recorder.stop();},180000);
       setNotice(t("recordLimit"));
-    }catch{setNotice(t("micError"));}
+    }catch(error){stream?.getTracks().forEach(track=>track.stop());setRecording(false);setNotice(t("micError"));}
   }
   function stopRecording(){if(recordTimerRef.current)window.clearTimeout(recordTimerRef.current);if(recorderRef.current&&recorderRef.current.state!=="inactive")recorderRef.current.stop();}
   async function sendVoicemail(){
-    if(!recordedBlob||!recordingCall||busy)return;setBusy(true);
-    const mimeType=(recordedBlob.type||"audio/webm").split(";")[0].toLowerCase();
-    const ext=mimeType==="audio/mp4"?"m4a":mimeType==="audio/ogg"?"ogg":mimeType==="audio/mpeg"?"mp3":"webm";
-    const path=user.id+"/"+recordingCall.id+"/"+crypto.randomUUID()+"."+ext;
-    const upload=await supabase.storage.from("liorven-call-voicemail").upload(path,recordedBlob,{contentType:mimeType,upsert:false});
-    if(upload.error){setBusy(false);setNotice(t("voicemailUploadError")+upload.error.message);return;}
-    const {error}=await supabase.rpc("create_call_voicemail",{p_call_id:recordingCall.id,p_voice_path:path,p_mime_type:mimeType,p_duration_seconds:recordingDuration});
-    if(error){await supabase.storage.from("liorven-call-voicemail").remove([path]);setBusy(false);setNotice(t("voicemailSaveError")+error.message);return;}
-    setBusy(false);setRecordedBlob(null);setRecordingCall(null);setRecordingDuration(null);setNotice(t("voicemailSent"));await refresh();
+    if(!recordedBlob||!recordingCall||busy||!supabase)return;
+    setBusy(true);let uploadedPath=null;
+    try{
+      const mimeType=(recordedBlob.type||"audio/webm").split(";")[0].toLowerCase();
+      const ext=mimeType==="audio/mp4"?"m4a":mimeType==="audio/ogg"?"ogg":mimeType==="audio/mpeg"?"mp3":"webm";
+      const path=user.id+"/"+recordingCall.id+"/"+crypto.randomUUID()+"."+ext;
+      const upload=await supabase.storage.from("liorven-call-voicemail").upload(path,recordedBlob,{contentType:mimeType,upsert:false});
+      if(upload.error)throw new Error(t("voicemailUploadError")+upload.error.message);
+      uploadedPath=path;
+      const {error}=await supabase.rpc("create_call_voicemail",{p_call_id:recordingCall.id,p_voice_path:path,p_mime_type:mimeType,p_duration_seconds:recordingDuration});
+      if(error)throw new Error(t("voicemailSaveError")+error.message);
+      uploadedPath=null;
+      setRecordedBlob(null);setRecordingCall(null);setRecordingDuration(null);setNotice(t("voicemailSent"));
+      await refresh();
+    }catch(error){
+      if(uploadedPath){try{await supabase.storage.from("liorven-call-voicemail").remove([uploadedPath]);}catch{}}
+      setNotice(error?.message||t("voicemailSaveError"));
+    }finally{setBusy(false);}
   }
   async function playVoicemail(row){
-    const {data,error}=await supabase.storage.from("liorven-call-voicemail").createSignedUrl(row.voice_path,60);
-    if(error){setNotice(t("voicemailOpenError")+error.message);return;}
-    try{const audio=new Audio(data.signedUrl);await audio.play();if(row.recipient_user_id===user.id&&!row.read_at){await supabase.from("call_voicemails").update({read_at:new Date().toISOString()}).eq("id",row.id);await refresh();}}
-    catch{setNotice(t("audioPlayError"));}
+    if(!supabase||!row?.id||!user?.id||voicemailAudioLoading)return;
+    const isParticipant=row.caller_user_id===user.id||row.recipient_user_id===user.id;
+    const expectedPrefix=String(row.caller_user_id||"")+"/"+String(row.call_id||"")+"/";
+    if(!isParticipant||!row.voice_path||!row.voice_path.startsWith(expectedPrefix)){
+      setNotice(t("voicemailAccessDenied"));
+      return;
+    }
+    if(voicemailAudioUrls[row.id])return;
+    setVoicemailAudioLoading(row.id);setNotice("");
+    try{
+      const {data,error}=await supabase.storage.from("liorven-call-voicemail").createSignedUrl(row.voice_path,300);
+      if(error||!data?.signedUrl)throw error||new Error(t("voicemailUrlUnavailable"));
+      setVoicemailAudioUrls(prev=>({...prev,[row.id]:data.signedUrl}));
+    }catch(error){
+      setNotice(t("voicemailOpenError")+(error?.message||"Unknown error"));
+    }finally{setVoicemailAudioLoading("");}
+  }
+  async function markVoicemailRead(row){
+    if(row.recipient_user_id!==user.id||row.read_at)return;
+    try{
+      const {error}=await supabase.from("call_voicemails").update({read_at:new Date().toISOString()})
+        .eq("id",row.id).eq("recipient_user_id",user.id).is("read_at",null);
+      if(error)throw error;
+      setVoicemails(prev=>prev.map(item=>item.id===row.id?{...item,read_at:new Date().toISOString()}:item));
+    }catch(error){setNotice(t("voicemailReadError")+(error?.message||"Unknown error"));}
   }
   const pending=requests.filter(x=>x.recipient_user_id===user.id&&x.status==="pending");
   const unread=inbox.reduce((sum,row)=>sum+Number(row.unread_messages_count||0),0);
@@ -3758,9 +3903,9 @@ function CoreMessagingCenter({ user, initialConversationId=null, initialTab="inb
       </div>}
       {activeTab==="requests"&&<section className="panel"><div className="panel-head"><div><h2>{t("requestsHeading")}</h2><p>{t("requestsDesc")}</p></div></div>{pending.length?pending.map(row=><div className="social-request" key={row.id}><div><b>{names[row.sender_user_id]||t("playerFallback")}</b><small>{new Date(row.created_at).toLocaleString(locale)}</small>{row.note&&<p>{row.note}</p>}</div><div className="social-actions"><button type="button" className="btn primary small" disabled={busy} onClick={()=>respondRequest(row,true)}>{t("accept")}</button><button type="button" className="btn secondary small" disabled={busy} onClick={()=>respondRequest(row,false)}>{t("reject")}</button></div></div>):<div className="empty-state">{t("emptyRequests")}</div>}</section>}
       {activeTab==="calls"&&<section className="panel"><div className="panel-head"><div><h2>{t("callsHeading")}</h2><p>{t("callsDesc")}</p></div></div>{callHistory.length?callHistory.map(call=><div className="social-request" key={call.id}><div><b>{call.caller_user_id===user.id?t("outgoingCall"):t("incomingCall")} · {call.media_type==="video"?t("video"):t("audio")}</b><small>{new Date(call.created_at).toLocaleString(locale)} · {({ended:t("ended"),missed:t("missedStatus"),rejected:t("rejectedStatus"),cancelled:t("cancelledStatus"),accepted:t("acceptedStatus"),ringing:t("ringingStatus")})[call.status]||call.status}</small><small>{call.duration_seconds?call.duration_seconds+" "+t("seconds")+" · ":""}{call.billed_minutes?call.billed_minutes+" "+t("minutesDeducted"):""}</small></div></div>):<div className="empty-state">{t("noCallHistory")}</div>}</section>}
-      {activeTab==="voicemail"&&<><section className="panel"><div className="panel-head"><div><h2>{t("incomingVoicemail")}</h2><p>{t("voicemailDesc")}</p></div></div>{incoming.length?incoming.map(row=><div className="social-request" key={row.id}><div className="voicemail-person"><div className="social-avatar">{voicemailAvatars[row.id+":caller"]?<img src={voicemailAvatars[row.id+":caller"]} alt=""/>:(row.caller_name||"؟").trim().slice(0,1)}</div><div><b>{row.caller_name||t("playerFallback")}</b><small>{new Date(row.created_at).toLocaleString(locale)} · {row.read_at?t("listened"):t("new")} · {row.duration_seconds?row.duration_seconds+" "+t("seconds"):t("voiceMessage")}</small></div></div><button type="button" className="btn secondary small" onClick={()=>playVoicemail(row)}><Play size={15}/> {t("listen")}</button></div>):<div className="empty-state">{t("noIncomingVoicemail")}</div>}</section>
+      {activeTab==="voicemail"&&<><section className="panel"><div className="panel-head"><div><h2>{t("incomingVoicemail")}</h2><p>{t("voicemailDesc")}</p></div></div>{incoming.length?incoming.map(row=><div className="social-request" key={row.id}><div className="voicemail-person"><div className="social-avatar">{voicemailAvatars[row.id+":caller"]?<img src={voicemailAvatars[row.id+":caller"]} alt=""/>:(row.caller_name||"؟").trim().slice(0,1)}</div><div><b>{row.caller_name||t("playerFallback")}</b><small>{new Date(row.created_at).toLocaleString(locale)} · {row.read_at?t("listened"):t("new")} · {row.duration_seconds?row.duration_seconds+" "+t("seconds"):t("voiceMessage")}</small></div></div>{voicemailAudioUrls[row.id]?<audio className="social-voicemail-player" controls preload="none" src={voicemailAudioUrls[row.id]} onPlay={()=>markVoicemailRead(row)} onError={()=>{setVoicemailAudioUrls(prev=>{const next={...prev};delete next[row.id];return next;});setNotice(t("voicemailExpired"));}} aria-label={t("listen")+" · "+(row.caller_name||t("playerFallback"))}/>:<button type="button" className="btn secondary small" disabled={!!voicemailAudioLoading} onClick={()=>playVoicemail(row)}><Play size={15}/> {voicemailAudioLoading===row.id?t("voicemailPreparing"):t("listen")}</button>}</div>):<div className="empty-state">{t("noIncomingVoicemail")}</div>}</section>
         <section className="panel"><div className="panel-head"><div><h2>{t("missedCallsHeading")}</h2><p>{t("missedCallsDesc")}</p></div></div>{missedCalls.length?missedCalls.map(call=><div className="social-request" key={call.id}><div><b>{t("noReply")} {names[call.callee_user_id]||t("accountOwner")}</b><small>{new Date(call.created_at).toLocaleString(locale)}</small></div><div className="social-actions">{recording&&recordingCall?.id===call.id?<button type="button" className="btn secondary small" onClick={stopRecording}><Square size={14}/> {t("stop")}</button>:<button type="button" className="btn secondary small" disabled={recording||busy} onClick={()=>startRecording(call)}><Mic size={14}/> {t("record")}</button>}{recordedBlob&&recordingCall?.id===call.id&&<button type="button" className="btn primary small" disabled={busy} onClick={sendVoicemail}>{t("sendVoice")}</button>}</div></div>):<div className="empty-state">{t("noEligibleMissed")}</div>}</section>
-        {outgoing.length>0&&<section className="panel"><div className="panel-head"><div><h2>{t("sentVoicemailHeading")}</h2></div></div>{outgoing.map(row=><div className="social-request" key={row.id}><div className="voicemail-person"><div className="social-avatar">{voicemailAvatars[row.id+":recipient"]?<img src={voicemailAvatars[row.id+":recipient"]} alt=""/>:(row.recipient_name||"؟").trim().slice(0,1)}</div><div><b>{row.recipient_name||t("recipient")}</b><small>{new Date(row.created_at).toLocaleString(locale)}</small></div></div><button type="button" className="btn secondary small" onClick={()=>playVoicemail(row)}><Play size={15}/> {t("listen")}</button></div>)}</section>}
+        {outgoing.length>0&&<section className="panel"><div className="panel-head"><div><h2>{t("sentVoicemailHeading")}</h2></div></div>{outgoing.map(row=><div className="social-request" key={row.id}><div className="voicemail-person"><div className="social-avatar">{voicemailAvatars[row.id+":recipient"]?<img src={voicemailAvatars[row.id+":recipient"]} alt=""/>:(row.recipient_name||"؟").trim().slice(0,1)}</div><div><b>{row.recipient_name||t("recipient")}</b><small>{new Date(row.created_at).toLocaleString(locale)}</small></div></div>{voicemailAudioUrls[row.id]?<audio className="social-voicemail-player" controls preload="none" src={voicemailAudioUrls[row.id]} onPlay={()=>markVoicemailRead(row)} aria-label={t("listen")+" · "+(row.caller_name||t("playerFallback"))}/>:<button type="button" className="btn secondary small" disabled={!!voicemailAudioLoading} onClick={()=>playVoicemail(row)}><Play size={15}/> {voicemailAudioLoading===row.id?t("voicemailPreparing"):t("listen")}</button>}</div>)}</section>}
       </>}
       {activeTab==="directory"&&<section className="panel"><div className="panel-head"><div><h2>{t("directoryHeading")}</h2><p>{t("directoryDesc")}</p></div></div><form className="social-search" onSubmit={searchDirectory}><input value={directorySearch} onChange={e=>setDirectorySearch(e.target.value)} placeholder={t("queryPlaceholder")} minLength={2}/><button type="submit" className="btn secondary" disabled={busy}><Search size={15}/> {t("search")}</button></form><div className="social-profile-grid">{directory.map(person=><article className="social-profile-card" key={person.user_id}><div className="social-avatar">{(person.display_name||"؟").trim().slice(0,1)}</div><b>{person.display_name||t("playerFallback")}</b><small>{person.primary_position||t("positionUnknown")} · {person.age===null?t("ageUnknown"):person.age+" "+t("years")}</small><small>{person.nationality||t("nationalityUnknown")} · {person.dominant_foot||t("footUnknown")}</small><p>{person.profile_summary||""}</p><button type="button" className="btn primary small" disabled={busy} onClick={()=>requestContact(person)}>{t("sendRequest")}</button></article>)}</div></section>}
     </>}
@@ -4414,6 +4559,7 @@ function MySocialProfileSettings({ user, onOpenCommunication }) {
     {notice&&<p className="auth-notice" role="status">{notice}</p>}
   </section>
   {profile?.account_type==="player" && <PlayerProfileExperience user={user} profile={{...profile,display_name:displayName}} onOpenCommunication={onOpenCommunication} supabaseClient={supabase} selfProfile={true}/>}
+  {profile?.account_type==="coach" && <CoachProfileExperience user={user} language={language} supabaseClient={supabase}/>}
   <GuardianCallConsentCenter user={user}/>
   </>;
 }
