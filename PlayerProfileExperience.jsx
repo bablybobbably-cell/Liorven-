@@ -268,7 +268,7 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
     if(!file)return;
     if(!selfProfile||!supabaseClient||!user?.id){setMediaNotice("مكتبة الوسائط الخاصة متاحة من حساب اللاعب نفسه فقط.");return;}
     const allowed=["image/jpeg","image/png","image/webp","image/gif","video/mp4","video/webm","video/quicktime"];
-    if(!allowed.includes(file.type)){setMediaNotice("المسموح: صور JPG وPNG وWebP وGIF، وفيديو MP4 وWebM وMOV.");return;}
+    if(!allowed.includes(file.type)){setMediaNotice("المسموح: صور JPG وPNG وWebP وGIF، وفيديو MP4 وWebM وMOV. مستندات الإثبات تُرفع من قسم التسجيل والانتماء.");return;}
     if(file.size>100*1024*1024){setMediaNotice("الحد الأقصى لحجم الملف 100 ميجابايت.");return;}
     setMediaBusy(true);setMediaNotice("");
     const bucket="liorven-personal-library";
@@ -478,7 +478,7 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
     {tab==="media"&&<section className="player-feature-section">
       <div className="player-section-heading"><div><span className="player-eyebrow">PLAYER MEDIA VAULT</span><h3>الصور والفيديوهات والمستندات</h3><p>ملفات اللاعب الخاصة مع إمكانية العرض والتنزيل.</p></div><Images/></div>
       {selfProfile&&user?.id&&supabaseClient ? <>
-        <label className="player-media-upload"><Upload size={16}/>{mediaBusy?"جارٍ الرفع...":"رفع صورة أو فيديو أو PDF"}<input type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime" onChange={uploadPlayerMedia} disabled={mediaBusy}/></label>
+        <label className="player-media-upload"><Upload size={16}/>{mediaBusy?"جارٍ الرفع...":"رفع صورة أو فيديو"}<input type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime" onChange={uploadPlayerMedia} disabled={mediaBusy}/></label>
         {mediaLoading?<p className="player-inline-note">جارٍ تحميل ملفات اللاعب...</p>:mediaItems.length?<div className="player-media-list">{mediaItems.map(item=><article key={item.id} className="player-media-item"><div className="player-media-type">{item.kind==="image"?<Images/>:item.kind==="video"?<Video/>:<FileText/>}</div><div className="player-media-details"><b>{item.title}</b><small>{item.kind==="image"?"صورة":item.kind==="video"?"فيديو":"مستند"} · {(Number(item.size_bytes||0)/1048576).toFixed(2)} MB · {new Date(item.created_at).toLocaleDateString("ar-EG")}</small></div><div className="player-media-actions"><button type="button" onClick={()=>openPlayerMedia(item,false)}>عرض</button><button type="button" onClick={()=>openPlayerMedia(item,true)}><Download size={14}/> تنزيل</button></div></article>)}</div>:<p className="player-inline-note">لا توجد ملفات مضافة لهذا اللاعب حتى الآن.</p>}
       </> : <div className="player-inline-note">المكتبة الخاصة لا تُعرض إلا لصاحب الحساب. لا يمكن فتح ملفات لاعب آخر من هذه الصفحة.</div>}
       {mediaNotice&&<p className="player-media-notice" role="status">{mediaNotice}</p>}
