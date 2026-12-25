@@ -65,6 +65,33 @@ const navItems = [
   { id: "updates", label: "التحديثات", icon: RefreshCw },
 ];
 
+const LANGUAGE_OPTIONS = [
+  {code:"ar",label:"العربية",dir:"rtl"},{code:"en",label:"English",dir:"ltr"},{code:"fr",label:"Français",dir:"ltr"},
+  {code:"es",label:"Español",dir:"ltr"},{code:"de",label:"Deutsch",dir:"ltr"},{code:"it",label:"Italiano",dir:"ltr"},
+  {code:"pt",label:"Português",dir:"ltr"},{code:"tr",label:"Türkçe",dir:"ltr"},{code:"ru",label:"Русский",dir:"ltr"},{code:"zh",label:"中文",dir:"ltr"}
+];
+const NAV_TRANSLATIONS = {
+  en:{dashboard:"Dashboard",search:"Global Search",platform_admin:"LIORVEN Administration",club_affiliation_links:"Player Club Linking",pages_network:"Club Pages & News",ads:"Advertising & Sponsorship",commercial_network:"Fitness & Sports Shops",physiotherapy:"Physiotherapy Network",doctors:"Doctors Network",security:"Security & Sessions",notifications:"Notifications",social:"Messages & Communication",academies:"Academies & Branches",teams:"Teams",players:"Players",player_media:"Player Media Library",official_docs:"Official Documents",highlight_reels:"Player Highlight Videos",photographers:"Sports Photographers",coaches:"Coaches",training_schedule:"Training Schedule",attendance:"Attendance",matches:"Matches & Tournaments",updates:"Updates"},
+  fr:{dashboard:"Tableau de bord",search:"Recherche globale",platform_admin:"Administration LIORVEN",club_affiliation_links:"Liaison joueurs-clubs",pages_network:"Pages des clubs et actualités",ads:"Publicité et sponsoring",commercial_network:"Fitness et boutiques sportives",physiotherapy:"Réseau de physiothérapie",doctors:"Réseau de médecins",security:"Sécurité et sessions",notifications:"Notifications",social:"Messages et communication",academies:"Académies et branches",teams:"Équipes",players:"Joueurs",player_media:"Médias des joueurs",official_docs:"Documents officiels",highlight_reels:"Vidéos des joueurs",photographers:"Photographes sportifs",coaches:"Entraîneurs",training_schedule:"Planning d'entraînement",attendance:"Présence",matches:"Matchs et tournois",updates:"Mises à jour"},
+  es:{dashboard:"Panel",search:"Búsqueda global",platform_admin:"Administración LIORVEN",club_affiliation_links:"Vincular jugadores y clubes",pages_network:"Páginas de clubes y noticias",ads:"Publicidad y patrocinio",commercial_network:"Fitness y tiendas deportivas",physiotherapy:"Red de fisioterapia",doctors:"Red de médicos",security:"Seguridad y sesiones",notifications:"Notificaciones",social:"Mensajes y comunicación",academies:"Academias y sucursales",teams:"Equipos",players:"Jugadores",player_media:"Archivos multimedia",official_docs:"Documentos oficiales",highlight_reels:"Vídeos destacados",photographers:"Fotógrafos deportivos",coaches:"Entrenadores",training_schedule:"Horario de entrenamiento",attendance:"Asistencia",matches:"Partidos y torneos",updates:"Actualizaciones"},
+  de:{dashboard:"Dashboard",search:"Globale Suche",platform_admin:"LIORVEN-Verwaltung",club_affiliation_links:"Spieler-Vereinsverknüpfung",pages_network:"Vereinsseiten und Nachrichten",ads:"Werbung und Sponsoring",commercial_network:"Fitness und Sportgeschäfte",physiotherapy:"Physiotherapie-Netzwerk",doctors:"Ärztenetzwerk",security:"Sicherheit und Sitzungen",notifications:"Benachrichtigungen",social:"Nachrichten und Kommunikation",academies:"Akademien und Zweigstellen",teams:"Teams",players:"Spieler",player_media:"Spielermedien",official_docs:"Offizielle Dokumente",highlight_reels:"Spieler-Highlights",photographers:"Sportfotografen",coaches:"Trainer",training_schedule:"Trainingsplan",attendance:"Anwesenheit",matches:"Spiele und Turniere",updates:"Aktuelles"},
+  it:{dashboard:"Dashboard",search:"Ricerca globale",platform_admin:"Amministrazione LIORVEN",club_affiliation_links:"Collegamento giocatori-club",pages_network:"Pagine dei club e notizie",ads:"Pubblicità e sponsorizzazioni",commercial_network:"Fitness e negozi sportivi",physiotherapy:"Rete di fisioterapia",doctors:"Rete medica",security:"Sicurezza e sessioni",notifications:"Notifiche",social:"Messaggi e comunicazione",academies:"Accademie e filiali",teams:"Squadre",players:"Giocatori",player_media:"Media dei giocatori",official_docs:"Documenti ufficiali",highlight_reels:"Video dei giocatori",photographers:"Fotografi sportivi",coaches:"Allenatori",training_schedule:"Programma allenamenti",attendance:"Presenze",matches:"Partite e tornei",updates:"Aggiornamenti"},
+  pt:{dashboard:"Painel",search:"Pesquisa global",platform_admin:"Administração LIORVEN",club_affiliation_links:"Vínculo jogador-clube",pages_network:"Páginas de clubes e notícias",ads:"Publicidade e patrocínio",commercial_network:"Fitness e lojas esportivas",physiotherapy:"Rede de fisioterapia",doctors:"Rede médica",security:"Segurança e sessões",notifications:"Notificações",social:"Mensagens e comunicação",academies:"Academias e filiais",teams:"Equipes",players:"Jogadores",player_media:"Mídia dos jogadores",official_docs:"Documentos oficiais",highlight_reels:"Vídeos dos jogadores",photographers:"Fotógrafos esportivos",coaches:"Treinadores",training_schedule:"Agenda de treinos",attendance:"Presença",matches:"Jogos e torneios",updates:"Atualizações"},
+  tr:{dashboard:"Kontrol Paneli",search:"Genel Arama",platform_admin:"LIORVEN Yönetimi",club_affiliation_links:"Oyuncu-Kulüp Bağlantısı",pages_network:"Kulüp Sayfaları ve Haberler",ads:"Reklam ve Sponsorluk",commercial_network:"Fitness ve Spor Mağazaları",physiotherapy:"Fizyoterapi Ağı",doctors:"Doktor Ağı",security:"Güvenlik ve Oturumlar",notifications:"Bildirimler",social:"Mesajlar ve İletişim",academies:"Akademiler ve Şubeler",teams:"Takımlar",players:"Oyuncular",player_media:"Oyuncu Medyası",official_docs:"Resmî Belgeler",highlight_reels:"Oyuncu Videoları",photographers:"Spor Fotoğrafçıları",coaches:"Antrenörler",training_schedule:"Antrenman Programı",attendance:"Yoklama",matches:"Maçlar ve Turnuvalar",updates:"Güncellemeler"},
+  ru:{dashboard:"Панель управления",search:"Глобальный поиск",platform_admin:"Управление LIORVEN",club_affiliation_links:"Связь игроков с клубами",pages_network:"Страницы клубов и новости",ads:"Реклама и спонсорство",commercial_network:"Фитнес и спортивные магазины",physiotherapy:"Физиотерапия",doctors:"Сеть врачей",security:"Безопасность и сеансы",notifications:"Уведомления",social:"Сообщения и связь",academies:"Академии и филиалы",teams:"Команды",players:"Игроки",player_media:"Медиа игроков",official_docs:"Официальные документы",highlight_reels:"Видео игроков",photographers:"Спортивные фотографы",coaches:"Тренеры",training_schedule:"Расписание тренировок",attendance:"Посещаемость",matches:"Матчи и турниры",updates:"Обновления"},
+  zh:{dashboard:"控制面板",search:"全局搜索",platform_admin:"LIORVEN 管理",club_affiliation_links:"球员俱乐部关联",pages_network:"俱乐部页面与新闻",ads:"广告与赞助",commercial_network:"健身与体育商店",physiotherapy:"物理治疗网络",doctors:"医生网络",security:"安全与会话",notifications:"通知",social:"消息与沟通",academies:"学院与分部",teams:"球队",players:"球员",player_media:"球员媒体",official_docs:"官方文件",highlight_reels:"球员精彩视频",photographers:"体育摄影师",coaches:"教练",training_schedule:"训练安排",attendance:"出勤",matches:"比赛与锦标赛",updates:"更新"}
+};
+const SHELL_TRANSLATIONS = {
+  en:{workspace:"Workspace",mainMenu:"Main menu",logout:"Sign out",notifications:"Notifications"},
+  fr:{workspace:"Espace de travail",mainMenu:"Menu principal",logout:"Déconnexion",notifications:"Notifications"},
+  es:{workspace:"Espacio de trabajo",mainMenu:"Menú principal",logout:"Cerrar sesión",notifications:"Notificaciones"},
+  de:{workspace:"Arbeitsbereich",mainMenu:"Hauptmenü",logout:"Abmelden",notifications:"Benachrichtigungen"},
+  it:{workspace:"Area di lavoro",mainMenu:"Menu principale",logout:"Esci",notifications:"Notifiche"},
+  pt:{workspace:"Espaço de trabalho",mainMenu:"Menu principal",logout:"Sair",notifications:"Notificações"},
+  tr:{workspace:"Çalışma Alanı",mainMenu:"Ana Menü",logout:"Çıkış",notifications:"Bildirimler"},
+  ru:{workspace:"Рабочая область",mainMenu:"Главное меню",logout:"Выйти",notifications:"Уведомления"},
+  zh:{workspace:"工作区",mainMenu:"主菜单",logout:"退出",notifications:"通知"}
+};
 const initialData = {
   academies: [{ id: 1, name: "أكاديمية ليورڤن التجريبية", city: "الإسكندرية", branches: 1, status: "نشطة" }],
   teams: [{ id: 1, name: "فريق الناشئين", sport: "كرة القدم", age: "تحت 15 سنة", players: 18 }],
@@ -243,6 +270,8 @@ function DashboardApp({ workspace = null }) {
   const [profileSaving, setProfileSaving] = useState(false);
   const [playerHistory, setPlayerHistory] = useState({ memberships:[], matches:[] });
   const [playerHistoryLoading, setPlayerHistoryLoading] = useState(false);
+  const [language,setLanguage]=useState(()=>localStorage.getItem("liorven-language")||"ar");
+  useEffect(()=>{const option=LANGUAGE_OPTIONS.find(x=>x.code===language)||LANGUAGE_OPTIONS[0];document.documentElement.lang=option.code;document.documentElement.dir=option.dir;try{localStorage.setItem("liorven-language",option.code);}catch{}},[language]);
   const [socialConversationToOpen,setSocialConversationToOpen]=useState(null);
   const [socialStartTab,setSocialStartTab]=useState("inbox");
 
@@ -293,7 +322,9 @@ function DashboardApp({ workspace = null }) {
   }, [organizationId]);
 
   const visibleNavItems = navItems.filter(x => !hiddenNonCoreNavIds.has(x.id) && (!x.ownerOnly || workspace?.role === "platform_owner") && (!organizationManagementNavIds.has(x.id) || Boolean(organizationId)) && (x.id !== "academy_members" || ["platform_owner","org_admin"].includes(workspace?.role)) && (x.id !== "access_control" || ["platform_owner","org_admin","branch_manager"].includes(workspace?.role)) && (x.id !== "branch_reports" || ["platform_owner","org_admin"].includes(workspace?.role)) && (x.id !== "branch_scopes" || ["platform_owner","org_admin","branch_manager"].includes(workspace?.role)));
-  const activeItem = visibleNavItems.find(x => x.id === active) || navItems.find(x => x.id === active);
+  const localizedNavItems=visibleNavItems.map(item=>({...item,label:NAV_TRANSLATIONS[language]?.[item.id]||item.label}));
+  const activeItem = localizedNavItems.find(x => x.id === active) || navItems.find(x => x.id === active);
+  const shellText=SHELL_TRANSLATIONS[language]||{workspace:"مساحة العمل",mainMenu:"القائمة الرئيسية",logout:"خروج",notifications:"مركز الإشعارات"};
   useEffect(() => { if (hiddenNonCoreNavIds.has(active) || (active === "platform_admin" && workspace?.role !== "platform_owner") || (!organizationId && organizationManagementNavIds.has(active))) setActive("dashboard"); }, [active, workspace?.role, organizationId]);
   const counts = useMemo(() => ({
     academies: data.academies.length,
@@ -439,9 +470,9 @@ function DashboardApp({ workspace = null }) {
         <div><div className="brand-name">LIORVEN</div><div className="brand-sub">SPORTS MANAGEMENT</div></div>
         <button className="icon-btn close-menu" onClick={() => setSidebarOpen(false)}><X size={19}/></button>
       </div>
-      <div className="workspace"><span className="workspace-dot"/> مساحة العمل</div>
-      <div className="nav-caption">القائمة الرئيسية</div>
-      <nav>{visibleNavItems.map(item => {
+      <div className="workspace"><span className="workspace-dot"/> {shellText.workspace}</div>
+      <div className="nav-caption">{shellText.mainMenu}</div>
+      <nav>{localizedNavItems.map(item => {
         const Icon = item.icon;
         return <button key={item.id} className={`nav-link ${active === item.id ? "selected" : ""}`}
           onClick={() => { setActive(item.id); setSidebarOpen(false); setSearch(""); }}>
@@ -462,8 +493,9 @@ function DashboardApp({ workspace = null }) {
           <div className="breadcrumb">LIORVEN <span>/</span> {activeItem.label}</div>
         </div>
         <div className="top-actions">
-          <SocialInboxBadge user={auth?.user} onClick={() => setActive("social")}/><button className="icon-btn" title="مركز الإشعارات" onClick={() => setActive("notifications")}><Bell size={18}/></button>
-          <div className="admin-chip"><div className="avatar">م</div><div><b>{auth?.user?.email || "مستخدم LIORVEN"}</b><small>حساب موثق</small></div><button className="btn secondary small" onClick={() => auth?.signOut?.()}>خروج</button></div>
+          <label className="language-switcher" aria-label="لغة المنصة"><span>🌐</span><select value={language} onChange={e=>setLanguage(e.target.value)}>{LANGUAGE_OPTIONS.map(item=><option key={item.code} value={item.code}>{item.label}</option>)}</select></label>
+          <SocialInboxBadge user={auth?.user} onClick={() => setActive("social")}/><button className="icon-btn" title={shellText.notifications} onClick={() => setActive("notifications")}><Bell size={18}/></button>
+          <div className="admin-chip"><div className="avatar">م</div><div><b>{auth?.user?.email || "مستخدم LIORVEN"}</b><small>حساب موثق</small></div><button className="btn secondary small" onClick={() => auth?.signOut?.()}>{shellText.logout}</button></div>
         </div>
       </header>
 
