@@ -134,6 +134,30 @@ where s.is_public = true
 revoke all on public.public_coach_training_sessions from public;
 grant select on public.public_coach_training_sessions to anon, authenticated;
 
+-- Admin-only, organization-scoped directory for linking existing coach accounts.
+-- organization_members is intentionally self-readable, so admins must use this
+-- narrow RPC instead of broadening table-level SELECT access.
+create or replace function public.list_active_coach_accounts(p_organization_id uuid)
+returns table (user_id uuid, display_name text)
+language sql
+stable
+security definer
+set search_path = ''
+as $
+  select m.user_id, coalesce(nullif(btrim(p.display_name), ''), 'مدرب')::text
+  from public.organization_members m
+  left join public.profiles p on p.id = m.user_id
+  where auth.uid() is not null
+    and private.has_organization_access(p_organization_id, true)
+    and m.organization_id = p_organization_id
+    and m.status = 'active'
+    and m.role = 'coach'
+  order by m.created_at asc, m.user_id asc;
+$;
+
+revoke all on function public.list_active_coach_accounts(uuid) from public, anon;
+grant execute on function public.list_active_coach_accounts(uuid) to authenticated;
+
 comment on table public.coach_training_sessions is
   'Coach-owned training locations and schedules. Direct access is owner-only; the public view exposes only explicitly public entries for active coaches.';
 
