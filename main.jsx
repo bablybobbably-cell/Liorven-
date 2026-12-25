@@ -1,3 +1,4 @@
+import { normalizeAcademyProgress } from "./academy-progress.js";
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { createClient } from "@supabase/supabase-js";
 import { createRoot } from "react-dom/client";
@@ -536,18 +537,7 @@ function LIORVENOnlineAcademy() {
     }
   ];
   const validLessonCodes = new Set(tracks.flatMap(item => item.lessons.map(lesson => lesson.id)));
-  const normalizeProgress = values => {
-    if(!Array.isArray(values)) return [];
-    const normalized = values.map(value => {
-      if(typeof value !== "string") return null;
-      if(validLessonCodes.has(value)) return value;
-      const parts = value.split(":");
-      if(parts.length !== 2 || !tracks.some(item => item.id === parts[0]) || parts[1].trim() === "" || !Number.isInteger(Number(parts[1])) || Number(parts[1]) < 0) return null;
-      const oldTrack = tracks.find(item => item.id === parts[0]);
-      return oldTrack?.lessons[Number(parts[1])]?.id || null;
-    }).filter(Boolean);
-    return Array.from(new Set(normalized));
-  };
+  const normalizeProgress = values => normalizeAcademyProgress(values, tracks);
   const weeklyPlan = [
     {day:"اليوم الأول",focus:"مهارات فنية",work:"تحكم بالكرة، تمرير واستلام، مراوغة خفيفة",time:"20 دقيقة"},
     {day:"اليوم الثاني",focus:"راحة أو نشاط خفيف",work:"مشي مريح وحركة خفيفة حسب القدرة",time:"اختياري"},
