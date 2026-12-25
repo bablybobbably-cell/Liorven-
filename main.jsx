@@ -3608,7 +3608,7 @@ function SocialInboxBadge({ user, onClick }) {
 }
 
 function CoreMessagingCenter({ user, initialConversationId=null, initialTab="inbox", onConversationOpened }) {
-  const [inbox,setInbox]=useState([]),[requests,setRequests]=useState([]),[voicemails,setVoicemails]=useState([]),[missedCalls,setMissedCalls]=useState([]);
+  const [inbox,setInbox]=useState([]),[requests,setRequests]=useState([]),[voicemails,setVoicemails]=useState([]),[missedCalls,setMissedCalls]=useState([]),[callHistory,setCallHistory]=useState([]);
   const [names,setNames]=useState({}),[selected,setSelected]=useState(null),[messages,setMessages]=useState([]),[draft,setDraft]=useState("");
   const [directory,setDirectory]=useState([]),[directorySearch,setDirectorySearch]=useState(""),[activeTab,setActiveTab]=useState("inbox");
   const [loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[notice,setNotice]=useState("");
@@ -3622,13 +3622,14 @@ function CoreMessagingCenter({ user, initialConversationId=null, initialTab="inb
       supabase.rpc("get_message_inbox"),
       supabase.from("contact_requests").select("id,sender_user_id,recipient_user_id,note,status,created_at,responded_at").or("sender_user_id.eq."+user.id+",recipient_user_id.eq."+user.id).order("created_at",{ascending:false}).limit(100),
       supabase.rpc("get_my_call_voicemails"),
-      supabase.from("call_sessions").select("id,callee_user_id,created_at,ended_at").eq("caller_user_id",user.id).eq("status","missed").order("created_at",{ascending:false}).limit(50)
+      supabase.from("call_sessions").select("id,conversation_id,caller_user_id,callee_user_id,media_type,status,created_at,accepted_at,ended_at,duration_seconds,billed_minutes").or("caller_user_id.eq."+user.id+",callee_user_id.eq."+user.id).order("created_at",{ascending:false}).limit(50)
     ]);
     const failed=[inboxRes,requestRes,voiceRes,missedRes].find(x=>x.error);
     if(failed)setNotice("تعذر تحميل بعض أقسام التواصل: "+failed.error.message);
-    const rows=inboxRes.data||[],reqs=requestRes.data||[],voices=voiceRes.data||[],missed=missedRes.data||[];
-    setInbox(rows);setRequests(reqs);setVoicemails(voices);setMissedCalls(missed);
-    const ids=new Set([...reqs.map(x=>x.sender_user_id===user.id?x.recipient_user_id:x.sender_user_id),...voices.flatMap(x=>[x.caller_user_id,x.recipient_user_id]),...missed.map(x=>x.callee_user_id)]);
+    const rows=inboxRes.data||[],reqs=requestRes.data||[],voices=voiceRes.data||[],calls=missedRes.data||[];
+    const missed=calls.filter(call=>call.caller_user_id===user.id&&call.status==="missed");
+    setInbox(rows);setRequests(reqs);setVoicemails(voices);setMissedCalls(missed);setCallHistory(calls);
+    const ids=new Set([...reqs.map(x=>x.sender_user_id===user.id?x.recipient_user_id:x.sender_user_id),...voices.flatMap(x=>[x.caller_user_id,x.recipient_user_id]),...calls.map(x=>x.caller_user_id===user.id?x.callee_user_id:x.caller_user_id)]);
     const conversationIds=rows.map(x=>x.conversation_id);
     const participants=conversationIds.length?await supabase.from("conversation_participants").select("conversation_id,user_id").in("conversation_id",conversationIds).is("left_at",null):{data:[]};
     (participants.data||[]).filter(x=>x.user_id!==user.id).forEach(x=>ids.add(x.user_id));
@@ -3723,6 +3724,7 @@ function CoreMessagingCenter({ user, initialConversationId=null, initialTab="inb
     <div className="social-tabs">
       <button type="button" className={activeTab==="inbox"?"active":""} onClick={()=>setActiveTab("inbox")}><Inbox size={16}/> الرسائل الواردة ({unread})</button>
       <button type="button" className={activeTab==="requests"?"active":""} onClick={()=>setActiveTab("requests")}><UsersRound size={16}/> طلبات التواصل ({pending.length})</button>
+      <button type="button" className={activeTab==="calls"?"active":""} onClick={()=>setActiveTab("calls")}><Phone size={16}/> سجل المكالمات ({callHistory.length})</button>
       <button type="button" className={activeTab==="voicemail"?"active":""} onClick={()=>setActiveTab("voicemail")}><Mic size={16}/> البريد الصوتي ({incoming.filter(x=>!x.read_at).length})</button>
       <button type="button" className={activeTab==="directory"?"active":""} onClick={()=>setActiveTab("directory")}><Users size={16}/> البحث عن لاعب</button>
     </div>
@@ -3738,6 +3740,7 @@ function CoreMessagingCenter({ user, initialConversationId=null, initialTab="inb
         </section>
       </div>}
       {activeTab==="requests"&&<section className="panel"><div className="panel-head"><div><h2>طلبات التواصل</h2><p>لا تُفتح محادثة جديدة إلا بعد موافقة الطرف المستلم.</p></div></div>{pending.length?pending.map(row=><div className="social-request" key={row.id}><div><b>{names[row.sender_user_id]||"حساب LIORVEN"}</b><small>{new Date(row.created_at).toLocaleString("ar-EG")}</small>{row.note&&<p>{row.note}</p>}</div><div className="social-actions"><button type="button" className="btn primary small" disabled={busy} onClick={()=>respondRequest(row,true)}>قبول وفتح المحادثة</button><button type="button" className="btn secondary small" disabled={busy} onClick={()=>respondRequest(row,false)}>رفض</button></div></div>):<div className="empty-state">لا توجد طلبات تواصل معلقة.</div>}</section>}
+      {activeTab==="calls"&&<section className="panel"><div className="panel-head"><div><h2>سجل المكالمات</h2><p>سجل مكالمات حسابك الصوتية والمرئية.</p></div></div>{callHistory.length?callHistory.map(call=><div className="social-request" key={call.id}><div><b>{call.caller_user_id===user.id?"اتصال صادر":"اتصال وارد"} · {call.media_type==="video"?"فيديو":"صوت"}</b><small>{new Date(call.created_at).toLocaleString("ar-EG")} · {({ended:"انتهت",missed:"لم يتم الرد",rejected:"مرفوضة",cancelled:"ملغاة",accepted:"جارية",ringing:"ترن"})[call.status]||call.status}</small><small>{call.duration_seconds?call.duration_seconds+" ثانية · ":""}{call.billed_minutes?call.billed_minutes+" دقيقة مخصومة":""}</small></div></div>):<div className="empty-state">لا يوجد سجل مكالمات حتى الآن.</div>}</section>}
       {activeTab==="voicemail"&&<><section className="panel"><div className="panel-head"><div><h2>البريد الصوتي الوارد</h2><p>رسائل من المتصلين بعد عدم الرد على مكالماتهم.</p></div></div>{incoming.length?incoming.map(row=><div className="social-request" key={row.id}><div><b>{row.caller_name||"حساب LIORVEN"}</b><small>{new Date(row.created_at).toLocaleString("ar-EG")} · {row.read_at?"تم الاستماع":"جديدة"} · {row.duration_seconds?row.duration_seconds+" ثانية":"رسالة صوتية"}</small></div><button type="button" className="btn secondary small" onClick={()=>playVoicemail(row)}><Play size={15}/> استماع</button></div>):<div className="empty-state">لا توجد رسائل صوتية واردة.</div>}</section>
         <section className="panel"><div className="panel-head"><div><h2>المكالمات الفائتة</h2><p>يمكنك ترك رسالة صوتية منفصلة بعد مكالمة لم يتم الرد عليها.</p></div></div>{missedCalls.length?missedCalls.map(call=><div className="social-request" key={call.id}><div><b>لم يرد {names[call.callee_user_id]||"صاحب الحساب"}</b><small>{new Date(call.created_at).toLocaleString("ar-EG")}</small></div><div className="social-actions">{recording&&recordingCall?.id===call.id?<button type="button" className="btn secondary small" onClick={stopRecording}><Square size={14}/> إيقاف التسجيل</button>:<button type="button" className="btn secondary small" disabled={recording||busy} onClick={()=>startRecording(call)}><Mic size={14}/> تسجيل رسالة</button>}{recordedBlob&&recordingCall?.id===call.id&&<button type="button" className="btn primary small" disabled={busy} onClick={sendVoicemail}>إرسال البريد الصوتي</button>}</div></div>):<div className="empty-state">لا توجد مكالمات فائتة مؤهلة للبريد الصوتي.</div>}</section>
         {outgoing.length>0&&<section className="panel"><div className="panel-head"><div><h2>البريد الصوتي المرسل</h2></div></div>{outgoing.map(row=><div className="social-request" key={row.id}><div><b>{row.recipient_name||"المستلم"}</b><small>{new Date(row.created_at).toLocaleString("ar-EG")}</small></div><button type="button" className="btn secondary small" onClick={()=>playVoicemail(row)}><Play size={15}/> تشغيل</button></div>)}</section>}
