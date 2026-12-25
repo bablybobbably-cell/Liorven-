@@ -142,3 +142,8 @@
 .player-call-media video{display:block;width:100%;min-width:0;aspect-ratio:16/9;object-fit:cover;background:#050c16;border:1px solid #34445b;border-radius:11px}
 .player-call-live>span{font-size:12px;color:#d8b66c}
 @media(max-width:600px){.player-call-center .player-call-status{grid-template-columns:1fr}.player-call-media{grid-template-columns:1fr}.player-call-media video:last-child{max-width:45%}}
+
+.player-feature-section>.player-call-status{grid-template-columns:1fr}
+.player-call-center-alert{position:fixed;z-index:1200;bottom:16px;inset-inline-start:16px;width:min(370px,calc(100vw - 32px));padding:12px;border:1px solid rgba(199,164,91,.6);border-radius:15px;background:linear-gradient(145deg,#142238,#081321);box-shadow:0 18px 45px rgba(0,0,0,.42)}
+.player-call-media-compact video{max-height:130px}
+.player-call-audio-only{width:1px!important;height:1px!important;min-height:1px!important;opacity:0!important;position:absolute!important;pointer-events:none!important}
