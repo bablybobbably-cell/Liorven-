@@ -245,7 +245,7 @@ function AcademyMembersCenter({ organizationId, role, language="ar" }) {
         <td>{member.status==="active"?t("active"):t("inactive")}</td>
         <td><button className="btn secondary" type="button" disabled={busy||member.role==="academy_owner"&&!isPlatformOwner} onClick={()=>updateMember(member,member.role,member.status==="active"?"inactive":"active")}>{member.status==="active"?t("pause"):t("resume")}</button></td>
       </tr>)}
-      {!members.length&&!loading&&<tr><td colSpan="4">لا يوجد أعضاء مسجلون بهذه الأكاديمية حتى الآن.</td></tr>}
+      {!members.length&&!loading&&<tr><td colSpan="4">{t("empty")}</td></tr>}
     </tbody></table></div>}
     {loading&&<p>{t("loading")}</p>}
   </section>;
