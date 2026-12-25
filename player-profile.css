@@ -26,6 +26,9 @@
 .player-avatar-frame{position:relative;flex:0 0 88px;width:88px;height:88px;display:grid;place-items:center;border:2px solid #d8b66c;border-radius:25px 25px 31px 31px;background:linear-gradient(145deg,#213e60,#0b1a2d);box-shadow:0 0 0 5px rgba(216,182,108,.08),0 12px 24px rgba(0,0,0,.25)}
 .player-avatar-frame>span{font-family:Georgia,serif;font-size:40px;font-weight:800;color:#f0d99e;text-shadow:0 3px 12px #000}
 .player-avatar-frame i{position:absolute;bottom:-7px;right:-7px;width:27px;height:27px;display:grid;place-items:center;border:2px solid #0b1b2e;border-radius:50%;background:#d8b66c;color:#102039;font-style:normal}
+.player-avatar-upload{position:absolute;left:-7px;bottom:-7px;width:29px;height:29px;display:grid;place-items:center;border:2px solid #0b1b2e;border-radius:50%;background:#d8b66c;color:#102039;cursor:pointer;z-index:2}
+.player-avatar-upload input{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+.player-avatar-upload:has(input:disabled){opacity:.65;cursor:wait}
 .player-hero-copy{min-width:0;flex:1}
 .player-experience-hero h2{font-size:clamp(22px,3vw,31px);font-weight:850;letter-spacing:.1px;margin:7px 0 11px}
 .player-hero-meta{display:flex;flex-wrap:wrap;gap:8px}
