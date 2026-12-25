@@ -357,3 +357,9 @@
 .coach-training-profile .training-session small{display:flex;align-items:center;gap:5px}
 .coach-training-profile .training-session-time{display:flex;align-items:center;gap:5px}
 @media(max-width:520px){.coach-training-profile .coach-session-visibility{min-height:40px}}
+
+
+/* Compact account-link control for organization coach records. */
+.coach-account-link{display:grid;gap:5px;min-width:180px;max-width:250px}
+.coach-account-link select{width:100%;min-width:0;padding:7px 9px;border:1px solid rgba(199,164,91,.45);border-radius:8px;background:var(--surface,#fff);color:inherit;font:inherit;font-size:12px}
+.coach-account-link small{display:block;color:var(--muted,#777);font-size:11px;line-height:1.4}
