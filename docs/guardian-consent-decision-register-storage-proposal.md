@@ -63,3 +63,21 @@ The development branch source was inspected directly:
 
 ### Safety status
 No production schema, policies, functions, or data were changed during this review. No client code was changed. The registration gate must not be represented as implemented until the server-side RPC and isolated tests exist.
+
+
+## Live migration-history reconciliation — 2026-12-26
+
+Read-only Supabase migration listing completed successfully. The live project contains the registration/guardian security migration sequence, including:
+- `20261220182954_player_registration_and_guardian_links`
+- `20261220183403_guardian_age_expiry_and_adult_delegation`
+- `20261220183409_correct_adult_guardian_delegation_actor_check`
+- `20261220184319_restrict_internal_guardian_permission_helper`
+- `20261224185501_remove_redundant_player_documents_policy`
+- `20261225053105_add_guardian_public_profile_consent_and_protect_minor_search`
+
+The latest migration currently listed in the live project is `20261225080644_liorven_avatar_storage`.
+
+This confirms that a consent-register migration must be additive and must preserve existing restricted table privileges, guardian-link audit behavior, owner checks, and public-player privacy. It must not replace or weaken prior security migrations. No migration was applied during this review.
+
+### Current implementation boundary
+The repository branch contains the design and test plans, but the live migration history is not itself a substitute for version-controlled migration SQL. Before authoring an executable migration, capture the exact definitions and grants for the affected functions/tables and establish a reproducible migration baseline in an isolated project. Until then, keep the next SQL artifact explicitly marked as a non-executable design/test specification.
