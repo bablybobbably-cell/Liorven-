@@ -541,10 +541,10 @@ function LIORVENOnlineAcademy() {
     const normalized = values.map(value => {
       if(typeof value !== "string") return null;
       if(validLessonCodes.has(value)) return value;
-      const match = value.match(/^(technical|tactical|physical|positions):(\\d+)$/);
-      if(!match) return null;
-      const oldTrack = tracks.find(item => item.id === match[1]);
-      return oldTrack?.lessons[Number(match[2])]?.id || null;
+      const parts = value.split(":");
+      if(parts.length !== 2 || !tracks.some(item => item.id === parts[0]) || parts[1].trim() === "" || !Number.isInteger(Number(parts[1])) || Number(parts[1]) < 0) return null;
+      const oldTrack = tracks.find(item => item.id === parts[0]);
+      return oldTrack?.lessons[Number(parts[1])]?.id || null;
     }).filter(Boolean);
     return Array.from(new Set(normalized));
   };
