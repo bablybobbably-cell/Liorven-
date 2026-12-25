@@ -1,5 +1,5 @@
 import { normalizeAcademyProgress } from "./academy-progress.js";
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@supabase/supabase-js";
 import { createRoot } from "react-dom/client";
 import {
@@ -3665,8 +3665,10 @@ function SocialCommunicationCenter({ user, isPlatformOwner = false }) {
   const [activeTab, setActiveTab] = useState("inbox");
   const [moderationReports, setModerationReports] = useState([]);
   const [permanentSuspensions, setPermanentSuspensions] = useState([]);
+  const refreshSequence = useRef(0);
 
   async function refresh() {
+    const requestSequence = ++refreshSequence.current;
     if (!supabase || !user?.id) { setLoading(false); setNotice("يلزم تسجيل الدخول وربط Supabase لتشغيل الرسائل الفعلية."); return; }
     setLoading(true); setNotice("");
     const [req, conv, calls, voice] = await Promise.all([
@@ -3675,6 +3677,7 @@ function SocialCommunicationCenter({ user, isPlatformOwner = false }) {
       supabase.from("social_voice_calls").select("id,conversation_id,caller_user_id,callee_user_id,status,started_at,ended_at").or(`caller_user_id.eq.${user.id},callee_user_id.eq.${user.id}`).order("started_at",{ascending:false}).limit(100),
       supabase.from("social_voicemails").select("id,call_id,conversation_id,caller_user_id,recipient_user_id,voice_path,duration_seconds,created_at,read_at").eq("recipient_user_id",user.id).order("created_at",{ascending:false}).limit(100)
     ]);
+    if (requestSequence !== refreshSequence.current) return;
     const err = [req,conv,calls,voice].find(x=>x.error);
     if (err) setNotice("تعذر تحميل مركز التواصل. تأكد من تطبيق migrations 048–050: " + err.error.message);
     setRequests(req.data||[]); setConversations(conv.data||[]); setMissedCalls((calls.data||[]).filter(c=>c.status==="missed")); setVoicemails(voice.data||[]);
@@ -3684,18 +3687,19 @@ function SocialCommunicationCenter({ user, isPlatformOwner = false }) {
         : supabase.rpc("get_public_social_profiles",{p_search:search.trim()||null}),
       supabase.rpc("get_my_social_favorites")
     ]);
+    if (requestSequence !== refreshSequence.current) return;
     if(profiles.error) setNotice("تعذر تحميل دليل الحسابات: "+profiles.error.message);
     if(favoriteProfiles.error) setNotice("تعذر تحميل المفضلين. تأكد من تطبيق Migration 053: "+favoriteProfiles.error.message);
     setDirectory(profiles.data||[]); setFavorites(favoriteProfiles.data||[]);
-    if (isPlatformOwner) { const moderation = await supabase.rpc("get_pending_social_comment_reports"); if (moderation.error) setNotice("تعذر تحميل مراجعة التعليقات: "+moderation.error.message); setModerationReports(moderation.data||[]); const suspended=await supabase.rpc("get_permanently_suspended_social_accounts"); if(suspended.error) setNotice("تعذر تحميل الحسابات الموقوفة نهائيًا: "+suspended.error.message); setPermanentSuspensions(suspended.data||[]); }
-    setLoading(false);
+    if (isPlatformOwner) { const moderation = await supabase.rpc("get_pending_social_comment_reports"); if (requestSequence !== refreshSequence.current) return; if (moderation.error) setNotice("تعذر تحميل مراجعة التعليقات: "+moderation.error.message); setModerationReports(moderation.data||[]); const suspended=await supabase.rpc("get_permanently_suspended_social_accounts"); if (requestSequence !== refreshSequence.current) return; if(suspended.error) setNotice("تعذر تحميل الحسابات الموقوفة نهائيًا: "+suspended.error.message); setPermanentSuspensions(suspended.data||[]); }
+    if (requestSequence === refreshSequence.current) setLoading(false);
   }
   useEffect(()=>{ refresh(); },[user?.id]);
   useEffect(()=>{ if(!selected){setMessages([]);return;} let alive=true; (async()=>{
     const {data,error}=await supabase.from("social_messages").select("id,conversation_id,sender_user_id,message_type,body,voice_path,created_at,read_at").eq("conversation_id",selected.id).order("created_at",{ascending:true}).limit(300);
-    if(!alive)return; if(error)setNotice("تعذر تحميل المحادثة: "+error.message); else setMessages(data||[]);
+    if(!alive)return; if(error){setNotice("تعذر تحميل المحادثة: "+error.message);return;} setMessages(data||[]);
     const unread=(data||[]).filter(m=>m.sender_user_id!==user.id&&!m.read_at).map(m=>m.id);
-    if(unread.length) await supabase.rpc("mark_social_messages_read",{p_message_ids:unread});
+    if(unread.length){const {error:readError}=await supabase.rpc("mark_social_messages_read",{p_message_ids:unread});if(!alive)return;if(readError)setNotice("تعذر تحديث حالة قراءة الرسائل: "+readError.message);else{const readAt=new Date().toISOString();const readIds=new Set(unread);setMessages(old=>old.map(m=>readIds.has(m.id)?{...m,read_at:readAt}:m));}}
   })(); return ()=>{alive=false;}; },[selected?.id,user?.id]);
 
   async function acceptRequest(row) { setBusy(true); const {error}=await supabase.rpc("accept_social_contact_request",{p_request_id:row.id}); setBusy(false); if(error)setNotice("تعذر قبول الطلب: "+error.message); else {setNotice("تم قبول طلب التواصل وفتح المحادثة."); await refresh();} }
@@ -3765,7 +3769,7 @@ function SocialCommunicationCenter({ user, isPlatformOwner = false }) {
     setBusy(false); if(ins.error){await supabase.storage.from("liorven-social-voice").remove([path]);setNotice("تعذر حفظ البريد الصوتي: "+ins.error.message);return;}
     setRecordedBlob(null);setRecordedCallId(null);setNotice("تم إرسال البريد الصوتي إلى صاحب الاتصال.");await refresh();
   }
-  async function playVoicemail(item){const {data,error}=await supabase.storage.from("liorven-social-voice").createSignedUrl(item.voice_path,60);if(error){setNotice(error.message);return;} const audio=new Audio(data.signedUrl); await audio.play(); if(!item.read_at){await supabase.from("social_voicemails").update({read_at:new Date().toISOString()}).eq("id",item.id).eq("recipient_user_id",user.id);await refresh();}}
+  async function playVoicemail(item){if(!item||item.recipient_user_id!==user?.id){setNotice("لا تملك صلاحية الاستماع إلى هذا البريد الصوتي.");return;}const {data,error}=await supabase.storage.from("liorven-social-voice").createSignedUrl(item.voice_path,60);if(error){setNotice("تعذر فتح البريد الصوتي: "+error.message);return;}try{const audio=new Audio(data.signedUrl);await audio.play();}catch(e){setNotice("تعذر تشغيل البريد الصوتي. حاول مرة أخرى.");return;}if(!item.read_at){const readAt=new Date().toISOString();const {data:updated,error:updateError}=await supabase.from("social_voicemails").update({read_at:readAt}).eq("id",item.id).eq("recipient_user_id",user.id).is("read_at",null).select("id").maybeSingle();if(updateError||!updated){setNotice(updateError?"تعذر تحديث حالة الاستماع: "+updateError.message:"لم يتم تأكيد تحديث حالة الاستماع.");return;}setVoicemails(old=>old.map(v=>v.id===item.id?{...v,read_at:readAt}:v));}}
   async function reinstateSocialAccount(account) {
     const reason=(window.prompt(`سبب الموافقة على إعادة صفحة ${account.display_name||"الحساب"}:`, "موافقة المدير بعد مراجعة الحالة")||"").trim(); if(reason.length<5)return;
     setBusy(true); const {error}=await supabase.rpc("reinstate_social_account",{p_user_id:account.user_id,p_reason:reason}); setBusy(false);
