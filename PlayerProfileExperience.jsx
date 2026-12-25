@@ -383,7 +383,7 @@ function PlayerCallCenter({ user, supabaseClient, visible=true }) {
   const [callBusy,setCallBusy]=useState(false);
   const [remainingSeconds,setRemainingSeconds]=useState(0);
   const pcRef=useRef(null), channelRef=useRef(null), localStreamRef=useRef(null);
-  const localVideoRef=useRef(null), remoteVideoRef=useRef(null), pendingIceRef=useRef([]);
+  const localVideoRef=useRef(null), remoteVideoRef=useRef(null), remoteStreamRef=useRef(null), pendingIceRef=useRef([]);
   const callRef=useRef(null), callerRef=useRef(false), offerStartedRef=useRef(false), finishingRef=useRef(false);
 
   async function loadWallet(){
@@ -472,7 +472,7 @@ function PlayerCallCenter({ user, supabaseClient, visible=true }) {
       localStreamRef.current=stream;if(localVideoRef.current)localVideoRef.current.srcObject=stream;
       const pc=new RTCPeerConnection({iceServers:[{urls:"stun:stun.l.google.com:19302"}]});pcRef.current=pc;
       stream.getTracks().forEach(track=>pc.addTrack(track,stream));
-      pc.ontrack=event=>{if(remoteVideoRef.current)remoteVideoRef.current.srcObject=event.streams[0];};
+      pc.ontrack=event=>{remoteStreamRef.current=event.streams[0];if(remoteVideoRef.current)remoteVideoRef.current.srcObject=event.streams[0];};
       pc.onicecandidate=event=>{if(event.candidate)sendSignal("ice",event.candidate.toJSON());};
       const channel=supabaseClient.channel(call.channel_topic,{config:{private:true}});
       channel.on("broadcast",{event:"signal"},handleSignal);channelRef.current=channel;
@@ -522,7 +522,7 @@ function PlayerCallCenter({ user, supabaseClient, visible=true }) {
     const channel=channelRef.current;channelRef.current=null;if(channel)await supabaseClient.removeChannel(channel);
     if(pcRef.current){pcRef.current.ontrack=null;pcRef.current.onicecandidate=null;pcRef.current.close();pcRef.current=null;}
     if(localStreamRef.current){localStreamRef.current.getTracks().forEach(track=>track.stop());localStreamRef.current=null;}
-    if(localVideoRef.current)localVideoRef.current.srcObject=null;if(remoteVideoRef.current)remoteVideoRef.current.srcObject=null;
+    if(localVideoRef.current)localVideoRef.current.srcObject=null;if(remoteVideoRef.current)remoteVideoRef.current.srcObject=null;remoteStreamRef.current=null;
     callRef.current=null;callerRef.current=false;offerStartedRef.current=false;pendingIceRef.current=[];
     setActiveCall(null);setRemainingSeconds(0);
   }
@@ -545,6 +545,10 @@ function PlayerCallCenter({ user, supabaseClient, visible=true }) {
   },[activeCall?.id,activeCall?.status,activeCall?.accepted_at,activeCall?.max_duration_seconds]);
 
   const formatTime=seconds=>Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0");
+  useEffect(()=>{
+    if(localVideoRef.current)localVideoRef.current.srcObject=localStreamRef.current;
+    if(remoteVideoRef.current)remoteVideoRef.current.srcObject=remoteStreamRef.current;
+  },[visible,activeCall?.id]);
   const walletActive=wallet?.package_status==="active"&&(!wallet.package_expires_at||new Date(wallet.package_expires_at)>new Date());
   if(!visible&&!activeCall&&!incomingCalls.length)return null;
   return <div className={"player-call-center "+(visible?"":"player-call-center-alert")}>
@@ -581,7 +585,7 @@ function PlayerCallCenter({ user, supabaseClient, visible=true }) {
         <b>مكالمة واردة · {call.media_type==="video"?"فيديو":"صوت"}</b>
         <div className="player-call-actions"><button type="button" className="player-action-button" disabled={callBusy||!!activeCall} onClick={()=>acceptCall(call)}>قبول</button><button type="button" className="player-action-button" disabled={callBusy} onClick={()=>declineCall(call)}>رفض</button></div>
       </div>)}
-      {activeCall&&<div className="player-call-live"><b>مكالمة جارية · {formatTime(remainingSeconds)}</b><button type="button" className="player-action-button" onClick={()=>finishCall()}>إنهاء المكالمة</button></div>}
+      {activeCall&&<div className="player-call-live"><b>مكالمة جارية · {formatTime(remainingSeconds)}</b><div className="player-call-media player-call-media-compact"><video ref={remoteVideoRef} autoPlay playsInline className={activeCall.media_type==="video"?"":"player-call-audio-only"}/><video ref={localVideoRef} autoPlay playsInline muted className={activeCall.media_type==="video"?"":"player-call-audio-only"}/></div><button type="button" className="player-action-button" onClick={()=>finishCall()}>إنهاء المكالمة</button></div>}
       {callNotice&&<p className="player-inline-note" role="status">{callNotice}</p>}
     </>}
   </div>;
