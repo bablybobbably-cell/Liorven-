@@ -99,10 +99,13 @@ select
   s.id, s.coach_user_id, s.title, s.day_of_week, s.start_time,
   s.duration_minutes, s.location_name, s.city
 from public.coach_training_sessions s
-join public.coaches c on c.user_id = s.coach_user_id
 where s.is_public = true
-  and c.status = 'active'
-  and public.can_use_social_profile(c.user_id);
+  and exists (
+    select 1 from public.coaches c
+    where c.user_id = s.coach_user_id
+      and c.status = 'active'
+  )
+  and public.can_use_social_profile(s.coach_user_id);
 
 revoke all on public.public_coach_training_sessions from public;
 grant select on public.public_coach_training_sessions to anon, authenticated;
