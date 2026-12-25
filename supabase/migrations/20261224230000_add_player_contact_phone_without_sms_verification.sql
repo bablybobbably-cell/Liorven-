@@ -13,7 +13,7 @@ begin
       add constraint player_records_contact_phone_e164_check
       check (
         contact_phone is null
-        or contact_phone ~ '^\\+[1-9][0-9]{7,14}$'
+        or contact_phone ~ '^\+[1-9][0-9]{7,14}$'
       );
   end if;
 end
