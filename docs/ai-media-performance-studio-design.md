@@ -277,3 +277,49 @@ Repository inspection on the development branch shows that `PhotographersNetwork
 Therefore, do not place the player design editor inside the photographer-only portal or expose photographer assignment controls to players. Integrate the Studio as a distinct player-facing workspace entry (for example, a player dashboard section named `استوديو LIORVEN`) while retaining a photographer-side source handoff for authorized delivered footage and still-photo assignments. The owner may retain administrative oversight through existing owner controls, not unrestricted publication or consent bypass.
 
 Before code changes, inspect the actual player dashboard/navigation and its authenticated player context. The Studio must receive the canonical player record from the server-verified session, not from a user-editable player ID. Keep photographer uploads, player design jobs, and publication permissions as separate workflows.
+
+
+## 12. Paid, owner-fulfilled service model
+
+The Studio is a paid service operated by the LIORVEN platform owner. It is not a free self-service editor and does not automatically process or deliver a finished design to the player.
+
+### Player request and owner delivery
+1. The player opens the Studio request area from the authenticated player workspace.
+2. The player selects the requested service/template, supplies the permitted source material and confirms the relevant processing consent. Publication permission remains a separate scope.
+3. The request is submitted to the platform owner for review. The player sees its request status and any owner message.
+4. The owner decides whether to accept, request clarification/source material, decline, or mark the request as in progress.
+5. The owner performs the service or supervises its execution, reviews the result, and privately delivers the approved output to the requesting player account.
+6. The player can view/download the delivered result. Download does not publish the result.
+7. Public sharing remains a separate action and is blocked unless the required, current publication permission has been verified.
+
+### Ownership and commercial boundaries
+- LIORVEN owner controls service availability, acceptance, execution, review, and delivery.
+- No automatic AI processing, automatic fulfilment, automatic publication, or direct provider-to-player delivery.
+- Pricing, payment collection, refunds, and payment-provider integration are intentionally unspecified and out of scope until the owner explicitly defines and approves them.
+- Do not add a marketplace, third-party seller workflow, commission, subscription, or payment gateway as part of this feature.
+- A paid request is not proof that processing consent or publication permission has been granted.
+- Preserve an auditable request history: requester/player record, service type, source references, consent scope/version, owner decisions, status changes, delivery asset/version, timestamps, and download events. Never store passwords or OTP values in this history.
+
+### Required application routing correction
+Inspection of the current `main.jsx` on `liorven-e-academy-v1` found:
+- `WorkspaceGate` routes a player account with no organization membership to `PlayerSelfRegistrationStart`.
+- That component handles registration, verification, and affiliation selection; it does not provide a separate approved-player dashboard.
+- Organization members and the platform owner are routed to `DashboardApp`, which is not a player-only workspace.
+- The existing `photographers` navigation route opens `PhotographersNetwork`, whose non-owner view is the photographer assignment/delivery portal.
+
+Consequently, do not add the Studio as a player feature inside `PhotographersNetwork` or expose the organization dashboard as a workaround. First establish a distinct authenticated player workspace route after the player's canonical record is approved and verified, preserving the existing approved player-page appearance and using the authenticated user's canonical `player_records.user_id`. Only then add:
+- a player-side paid-service request/status/delivery view;
+- an owner-only request inbox and fulfilment/delivery controls;
+- private asset delivery tied to the canonical player record.
+
+The owner inbox must authorize the platform owner server-side; hiding UI controls is not authorization. Players must only read their own requests and delivered assets. No client-side direct writes to privileged request, consent, review, or delivery-event records.
+
+### Corrected build order
+1. Map and implement the missing authenticated player-workspace route without changing the approved player page design.
+2. Design the owner-fulfilled request lifecycle and private delivery authorization.
+3. Define and test consent, audit, and private asset handling before accepting real player media.
+4. Add the player request view and owner inbox only after the backend authorization contract exists.
+5. Add image/template processing after the privacy and provider no-training requirements are verified.
+6. Keep pricing and payment integration out of scope until explicitly approved.
+
+This section supersedes any earlier wording that described the Studio as a free self-service editor or placed its player-facing editor inside the photographer portal.
