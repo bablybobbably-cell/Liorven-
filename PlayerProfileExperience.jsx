@@ -225,7 +225,7 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
         <article className="player-feature-card"><div className="player-feature-icon"><ShieldCheck/></div><h3>التسجيل والانتماء</h3><p>متابعة بيانات التسجيل وحالة الانتماء الرياضي والمستندات.</p><button type="button" onClick={()=>setTab("registration")}>فتح التسجيل</button></article>
         <article className="player-feature-card"><div className="player-feature-icon"><Apple/></div><h3>البرنامج الغذائي</h3><p>تنظيم الوجبات ومتابعة الإرشادات العامة، مع مراجعة مختص قبل أي خطة فردية.</p><button type="button" onClick={()=>setTab("nutrition")}>فتح البرنامج</button></article>
         <article className="player-feature-card"><div className="player-feature-icon"><Gamepad2/></div><h3>الألعاب والتحديات</h3><p>تحديات معرفية كروية قصيرة لتنشيط فهم قوانين اللعبة واتخاذ القرار.</p><button type="button" onClick={()=>setTab("games")}>ابدأ التحدي</button></article>
-        <article className="player-feature-card"><div className="player-feature-icon"><Video/></div><h3>تحليلات المباريات</h3><p>روابط فيديو وتقارير التحليل التي يضيفها اللاعب أو المدرب.</p><button type="button" onClick={()=>setTab("analysis")}>عرض التحليلات</button></article>
+        <article className="player-feature-card"><div className="player-feature-icon"><Video/></div><h3>تحليل المباريات المحلية والأجنبية</h3><p>الوصول إلى مصادر تحليل المباريات المصرية والعربية والأوروبية والعالمية وغيرها.</p><button type="button" onClick={()=>setTab("analysis")}>تحليل المباريات الأجنبية والأوروبية وغيرها</button></article>
         <article className="player-feature-card"><div className="player-feature-icon"><BookOpen/></div><h3>الأندية الرياضية</h3><p>روابط الأندية الرياضية التسعة المحددة داخل المنصة.</p><button type="button" onClick={()=>setTab("clubs")}>عرض الأندية</button></article>
         <article className="player-feature-card"><div className="player-feature-icon"><Phone/></div><h3>التواصل</h3><p>الوصول إلى مركز الرسائل والبريد الصوتي وفق الصلاحيات.</p><button type="button" onClick={()=>setTab("calls")}>فتح التواصل</button></article>
       </div>
@@ -312,7 +312,7 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
     </section>}
 
     {tab==="analysis"&&<section className="player-feature-section">
-      <div className="player-section-heading"><div><span className="player-eyebrow">MATCH ANALYSIS</span><h3>تحليلات المباريات الخارجية</h3><p>إضافة رابط لمباراة أو تقرير أو فيديو تحليل من مصدر خارجي.</p></div><Video/></div>
+      <div className="player-section-heading"><div><span className="player-eyebrow">MATCH ANALYSIS</span><h3>تحليل المباريات المحلية والأجنبية والأوروبية</h3><p>مصادر مباريات وتحليلات من مصر والدوريات العربية والأوروبية والعالمية وغيرها.</p></div><Video/></div>
       <div className="player-external-analysis"><label>رابط التحليل أو المباراة<input type="url" value={analysisUrl} onChange={e=>setAnalysisUrl(e.target.value)} placeholder="https://..."/></label><button type="button" className="player-action-button" onClick={openAnalysis} disabled={!analysisUrl.trim()}><ExternalLink size={16}/> فتح المصدر الخارجي</button></div>
       <div className="player-inline-note">الربط الآلي بمزودي التحليل واستخراج الإحصائيات أو تحليل الفيديو لم يُفعّل بعد؛ هذه الأداة تفتح المصدر الذي تحدده فقط.</div>
     </section>}
