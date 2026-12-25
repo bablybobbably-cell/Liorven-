@@ -424,6 +424,7 @@ function PlayerCallCenter({ user, supabaseClient }) {
     const row=calls.find(x=>x.id===current.id);
     if(row){
       setActiveCall(row);
+      if(callerRef.current&&row.status==="ringing"&&Date.now()-new Date(row.created_at).getTime()>45000){await finishCall();return;}
       if(callerRef.current&&row.status==="accepted"&&!offerStartedRef.current)await sendOffer();
       return;
     }
@@ -442,7 +443,7 @@ function PlayerCallCenter({ user, supabaseClient }) {
   },[user?.id]);
 
   async function sendSignal(signalType,payload){
-    if(channelRef.current)await channelRef.current.send({type:"broadcast",event:"signal",payload:{sender:user.id,signalType,payload}});
+    if(channelRef.current){try{await channelRef.current.send({type:"broadcast",event:"signal",payload:{sender:user.id,signalType,payload}});}catch(error){setCallNotice("تعذر إرسال إشارة المكالمة: "+(error?.message||"خطأ"));}}
   }
   async function handleSignal(message){
     const signal=message?.payload;if(!signal||signal.sender===user.id||!pcRef.current)return;
@@ -452,7 +453,7 @@ function PlayerCallCenter({ user, supabaseClient }) {
         await pc.setRemoteDescription(new RTCSessionDescription(signal.payload));
         for(const item of pendingIceRef.current.splice(0))await pc.addIceCandidate(new RTCIceCandidate(item));
         const answer=await pc.createAnswer();await pc.setLocalDescription(answer);
-        await sendSignal("answer",pc.localDescription);
+        await sendSignal("answer",{type:pc.localDescription.type,sdp:pc.localDescription.sdp});
       }else if(signal.signalType==="answer"&&callerRef.current){
         await pc.setRemoteDescription(new RTCSessionDescription(signal.payload));
         for(const item of pendingIceRef.current.splice(0))await pc.addIceCandidate(new RTCIceCandidate(item));
@@ -496,7 +497,7 @@ function PlayerCallCenter({ user, supabaseClient }) {
     if(!pcRef.current||offerStartedRef.current)return;offerStartedRef.current=true;
     try{
       const offer=await pcRef.current.createOffer();await pcRef.current.setLocalDescription(offer);
-      await sendSignal("offer",pcRef.current.localDescription);setCallNotice("تم إرسال طلب الاتصال. جارٍ توصيل الصوت والصورة...");
+      await sendSignal("offer",{type:pcRef.current.localDescription.type,sdp:pcRef.current.localDescription.sdp});setCallNotice("تم إرسال طلب الاتصال. جارٍ توصيل الصوت والصورة...");
     }catch(error){setCallNotice("تعذر إنشاء الاتصال: "+(error?.message||"خطأ"));}
   }
   async function startCall(mediaType){
@@ -507,7 +508,7 @@ function PlayerCallCenter({ user, supabaseClient }) {
     const {data:call,error:readError}=await supabaseClient.from("call_sessions")
       .select("id,conversation_id,caller_user_id,callee_user_id,media_type,status,channel_topic,accepted_at,max_duration_seconds,created_at")
       .eq("id",callId).single();
-    if(readError){setCallBusy(false);setCallNotice("تم إنشاء سجل المكالمة لكن تعذر تحميل بيانات الاتصال.");return;}
+    if(readError){await supabaseClient.rpc("finish_call",{p_call_id:callId});setCallBusy(false);setCallNotice("تم إلغاء المكالمة لتعذر تحميل بيانات الاتصال.");return;}
     await joinCall(call,true);
   }
   async function acceptCall(call){if(callBusy||callRef.current)return;await joinCall(call,false);}
@@ -528,8 +529,8 @@ function PlayerCallCenter({ user, supabaseClient }) {
     if(!callRef.current||finishingRef.current)return;finishingRef.current=true;
     const id=callRef.current.id;if(sendHangup)await sendSignal("hangup",{});
     const {data,error}=await supabaseClient.rpc("finish_call",{p_call_id:id});finishingRef.current=false;
-    if(error)setCallNotice("تعذر إنهاء المكالمة وحساب الاستهلاك: "+error.message);
-    else setCallNotice("انتهت المكالمة. المدة "+(data?.duration_seconds||0)+" ثانية، والمخصوم "+(data?.billed_minutes||0)+" دقيقة.");
+    if(error){setCallNotice("تعذر إنهاء المكالمة وحساب الاستهلاك: "+error.message);return;}
+    setCallNotice("انتهت المكالمة. المدة "+(data?.duration_seconds||0)+" ثانية، والمخصوم "+(data?.billed_minutes||0)+" دقيقة.");
     await cleanupCall();await loadWallet();
   }
   useEffect(()=>{
