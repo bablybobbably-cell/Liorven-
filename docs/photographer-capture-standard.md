@@ -69,3 +69,16 @@ Do not treat the current video-delivery flow as completion of this specification
 - Publication remains blocked until the separate publication permission and LIORVEN review are satisfied.
 - Photographer delivery and deletion confirmations are recorded with actor and timestamp.
 - A failed upload, missing consent, withdrawn consent or failed review never silently marks the photo set complete.
+
+
+## 9. Existing database shape verified (read-only inspection)
+
+The live schema currently has:
+
+- `platform_photographers`: photographer profile, approval status and optional linked user account.
+- `platform_photo_requests`: team/session request, assigned photographer, workflow status, and a `delivery_files` JSONB array currently used by the page for video deliveries.
+- The current page uploads video objects to the private `liorven-media` storage bucket and records file metadata in `delivery_files`.
+
+The existing request record has no dedicated player identifier, per-player consent reference, photographer undertaking version/acceptance record, photo review decision, publication authorization, or deletion-confirmation event. The existing `delivery_files` array is not sufficient evidence of any of those controls.
+
+Implementation must therefore add a properly permissioned, auditable photo-delivery/consent model and enforce it server-side before accepting minor-player images or allowing publication. Do not simply relabel the existing video-delivery JSON as a complete photo workflow. No live database objects or data were changed during this inspection.
