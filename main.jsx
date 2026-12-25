@@ -673,12 +673,12 @@ function LIORVENOnlineAcademy({ locale = "ar" }) {
           </button>)}
         </div>
         <div className="eacademy-current">
-          <span className="eacademy-kicker">{t("academy.selected")} · {lesson.duration}</span>
+          <span className="eacademy-kicker">{t("academy.selected")} · {t("academy.lesson."+lesson.id+".duration")}</span>
           <h3>{t("academy.lesson."+lesson.id+".title")}</h3>
-          <p><b>{t("academy.goal")}:</b> {lesson.goal}</p>
-          <p><b>{t("academy.explain")}:</b> {lesson.explain}</p>
-          <p><b>{t("academy.practice")}:</b> {lesson.practice}</p>
-          <p><b>{t("academy.safety")}:</b> {lesson.safety}</p>
+          <p><b>{t("academy.goal")}:</b> {t("academy.lesson."+lesson.id+".goal")}</p>
+          <p><b>{t("academy.explain")}:</b> {t("academy.lesson."+lesson.id+".explain")}</p>
+          <p><b>{t("academy.practice")}:</b> {t("academy.lesson."+lesson.id+".practice")}</p>
+          <p><b>{t("academy.safety")}:</b> {t("academy.lesson."+lesson.id+".safety")}</p>
           <button className="btn primary" onClick={toggleLesson} disabled={syncStatus === "loading" || syncStatus === "syncing" || completedOwner !== playerKey}>{visibleCompleted.includes(lessonKey(track.id,lessonIndex))?t("academy.uncomplete"):t("academy.complete")}</button>
         </div>
       </section>
