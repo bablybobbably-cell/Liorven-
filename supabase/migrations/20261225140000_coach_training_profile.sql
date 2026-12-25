@@ -114,7 +114,10 @@ drop policy if exists coach_training_sessions_owner_delete on public.coach_train
 create policy coach_training_sessions_owner_delete
   on public.coach_training_sessions
   for delete to authenticated
-  using (coach_user_id = (select auth.uid()));
+  using (
+    coach_user_id = (select auth.uid())
+    and public.is_current_user_active_liorven_coach()
+  );
 
 -- Do not rely on project-wide default privileges for this sensitive table.
 -- Authenticated access is still constrained by the owner-scoped RLS policies above.
