@@ -64,8 +64,15 @@ security definer
 set search_path = ''
 as $$
   select auth.uid() is not null and exists (
-    select 1 from public.coaches c
-    where c.user_id = auth.uid() and c.status = 'active'
+    select 1
+    from public.coaches c
+    join public.organization_members m
+      on m.organization_id = c.organization_id
+     and m.user_id = c.user_id
+     and m.status = 'active'
+     and m.role = 'coach'
+    where c.user_id = auth.uid()
+      and c.status = 'active'
   );
 $$;
 
