@@ -2,6 +2,11 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Activity, Apple, BookOpen, Download, ExternalLink, FileText, Gamepad2, Home, Images, LockKeyhole, MessageCircle, MessageSquare, Phone, Printer, QrCode, ShieldCheck, Trophy, Upload, Video } from "lucide-react";
 import "./player-profile.css";
 
+const POSITION_LABELS = {
+  goalkeeper:"حارس مرمى",right_back:"ظهير أيمن",left_back:"ظهير أيسر",center_back:"قلب دفاع",
+  defensive_midfielder:"وسط دفاعي",central_midfielder:"وسط ملعب",attacking_midfielder:"وسط هجومي",
+  right_winger:"جناح أيمن",left_winger:"جناح أيسر",forward:"مهاجم"
+};
 const EFA_CLUBS = "https://www.efa.com.eg/ar/%D8%A3%D9%86%D8%AF%D9%8A%D8%A9/";
 const CLUBS = [
   { name:"الاتحاد السكندري", url:"https://www.itthadalexsc.com/", official:true },
@@ -75,20 +80,20 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
   const [ownedHistory,setOwnedHistory]=useState(null);
   const [historyLoading,setHistoryLoading]=useState(false);
   const displayName=profile?.display_name || user?.user_metadata?.display_name || "لاعب LIORVEN";
-  const position=profile?.primary_position || profile?.position || "غير محدد";
+  const position=profile?.primary_position || profile?.position || POSITION_LABELS[registrationRecord?.playing_position] || "غير محدد";
   const nationality=profile?.nationality || "غير محددة";
   const passportFields=useMemo(()=>[
     ["الاسم الرياضي",displayName],
     ["المركز الأساسي",position],
-    ["المركز الثانوي",profile?.secondary_position || registrationRecord?.secondary_position || "غير مسجل"],
+    ["المركز الثانوي",profile?.secondary_position ? (POSITION_LABELS[profile.secondary_position] || profile.secondary_position) : (POSITION_LABELS[registrationRecord?.secondary_position] || "غير مسجل")],
     ["الجنسية",profile?.nationality || registrationRecord?.nationality || "غير محددة"],
     ["تاريخ الميلاد",profile?.birth_date || registrationRecord?.date_of_birth || "غير مسجل"],
     ["الطول",(profile?.height_cm ?? registrationRecord?.height_cm) ? (profile?.height_cm ?? registrationRecord?.height_cm)+" سم" : "غير مسجل"],
     ["الوزن",(profile?.weight_kg ?? registrationRecord?.weight_kg) ? (profile?.weight_kg ?? registrationRecord?.weight_kg)+" كجم" : "غير مسجل"],
     ["القدم المفضلة",profile?.dominant_foot || (registrationRecord?.preferred_foot==="right"?"اليمنى":registrationRecord?.preferred_foot==="left"?"اليسرى":registrationRecord?.preferred_foot==="both"?"كلتا القدمين":"غير مسجل")],
-    ["النادي / الفريق",profile?.club_name || profile?.team_name || "يظهر بعد ربط الانتماء"],
+    ["النادي / الفريق",profile?.club_name || profile?.team_name || clubClaim?.linked_club_name || "يظهر بعد ربط الانتماء"],
     ["الرقم الرياضي",profile?.jersey_number ?? registrationRecord?.jersey_number ?? "غير مسجل"]
-  ],[displayName,position,nationality,profile,registrationRecord]);
+  ],[displayName,position,nationality,profile,registrationRecord,clubClaim]);
   const playerSkills = Array.isArray(profile?.skills) ? profile.skills : Array.isArray(profile?.football_skills) ? profile.football_skills : [];
   const playerAchievements = Array.isArray(profile?.achievements) ? profile.achievements : Array.isArray(profile?.honors) ? profile.honors : [];
   const historySource=playerHistory||ownedHistory;
