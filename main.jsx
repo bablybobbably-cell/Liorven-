@@ -3981,8 +3981,14 @@ function isInvitationEntry() {
   } catch { return false; }
 }
 
+const INVITATION_TEXT = {"ar":{"aria":"شاشة الترحيب في LIORVEN","welcome":"مرحبًا بك","platform":"منصة تجمع الرياضة وأهلها","description":"مساحة واحدة للاعبين والمدربين والأكاديميات والأندية والمختصين؛ للتواصل والتطور وصناعة فرص جديدة.","family":"أهلًا بك في عائلة LIORVEN","remaining":"الوقت المتبقي","skip":"تخطي والدخول الآن"},"en":{"aria":"LIORVEN welcome screen","welcome":"Welcome","platform":"Where sports and its community come together","description":"One space for players, coaches, academies, clubs and specialists to connect, grow and create new opportunities.","family":"Welcome to the LIORVEN family","remaining":"Time remaining","skip":"Skip and enter now"},"fr":{"aria":"Écran de bienvenue LIORVEN","welcome":"Bienvenue","platform":"La plateforme qui rassemble le sport et sa communauté","description":"Un espace pour les joueurs, entraîneurs, académies, clubs et spécialistes afin d’échanger, progresser et créer de nouvelles opportunités.","family":"Bienvenue dans la famille LIORVEN","remaining":"Temps restant","skip":"Passer et entrer maintenant"},"es":{"aria":"Pantalla de bienvenida de LIORVEN","welcome":"Te damos la bienvenida","platform":"La plataforma que reúne el deporte y su comunidad","description":"Un espacio para jugadores, entrenadores, academias, clubes y especialistas para conectar, crecer y crear nuevas oportunidades.","family":"Bienvenido a la familia LIORVEN","remaining":"Tiempo restante","skip":"Omitir y entrar ahora"},"de":{"aria":"LIORVEN-Willkommensbildschirm","welcome":"Willkommen","platform":"Die Plattform, die den Sport und seine Gemeinschaft verbindet","description":"Ein gemeinsamer Ort für Spieler, Trainer, Akademien, Vereine und Fachleute, um sich zu vernetzen, weiterzuentwickeln und neue Chancen zu schaffen.","family":"Willkommen in der LIORVEN-Familie","remaining":"Verbleibende Zeit","skip":"Überspringen und jetzt eintreten"},"it":{"aria":"Schermata di benvenuto LIORVEN","welcome":"Benvenuto","platform":"La piattaforma che unisce lo sport e la sua comunità","description":"Uno spazio per giocatori, allenatori, accademie, club e specialisti per connettersi, crescere e creare nuove opportunità.","family":"Benvenuto nella famiglia LIORVEN","remaining":"Tempo rimanente","skip":"Salta ed entra ora"},"pt":{"aria":"Tela de boas-vindas da LIORVEN","welcome":"Boas-vindas","platform":"A plataforma que reúne o esporte e sua comunidade","description":"Um espaço para jogadores, treinadores, academias, clubes e especialistas se conectarem, evoluírem e criarem novas oportunidades.","family":"Boas-vindas à família LIORVEN","remaining":"Tempo restante","skip":"Pular e entrar agora"},"tr":{"aria":"LIORVEN karşılama ekranı","welcome":"Hoş geldiniz","platform":"Sporu ve spor topluluğunu bir araya getiren platform","description":"Oyuncuların, antrenörlerin, akademilerin, kulüplerin ve uzmanların bağlantı kurup gelişebileceği ve yeni fırsatlar oluşturabileceği tek alan.","family":"LIORVEN ailesine hoş geldiniz","remaining":"Kalan süre","skip":"Atla ve şimdi gir"},"ru":{"aria":"Приветственный экран LIORVEN","welcome":"Добро пожаловать","platform":"Платформа, объединяющая спорт и его сообщество","description":"Единое пространство для игроков, тренеров, академий, клубов и специалистов, где можно общаться, развиваться и создавать новые возможности.","family":"Добро пожаловать в семью LIORVEN","remaining":"Оставшееся время","skip":"Пропустить и войти"},"zh":{"aria":"LIORVEN 欢迎页面","welcome":"欢迎","platform":"连接体育与体育社群的平台","description":"为球员、教练、青训学院、俱乐部和专业人士提供交流、成长并创造新机会的一体化空间。","family":"欢迎加入 LIORVEN 大家庭","remaining":"剩余时间","skip":"跳过并立即进入"}};
+
 function InvitationWelcome({ onContinue }) {
   const [seconds, setSeconds] = useState(10);
+  const language=(()=>{try{return localStorage.getItem("liorven-language")||"ar";}catch{return "ar";}})();
+  const t=key=>INVITATION_TEXT[language]?.[key]||INVITATION_TEXT.ar[key];
+  const direction=language==="ar"?"rtl":"ltr";
+  const numeralLocale=({ar:"ar-EG",en:"en-US",fr:"fr-FR",es:"es-ES",de:"de-DE",it:"it-IT",pt:"pt-PT",tr:"tr-TR",ru:"ru-RU",zh:"zh-CN"})[language]||"ar-EG";
   useEffect(() => {
     const startedAt = Date.now();
     const interval = window.setInterval(() => {
@@ -3992,20 +3998,20 @@ function InvitationWelcome({ onContinue }) {
     }, 200);
     return () => window.clearInterval(interval);
   }, [onContinue]);
-  return <main className="invitation-welcome" dir="rtl" aria-label="شاشة الترحيب في LIORVEN">
+  return <main className="invitation-welcome" dir={direction} aria-label={t("aria")}>
     <div className="welcome-orbit welcome-orbit-one"/><div className="welcome-orbit welcome-orbit-two"/>
     <section className="welcome-content">
       <div className="welcome-brand-symbol"><img src="/icons/liorven.svg" alt="شعار LIORVEN"/></div>
       <p className="welcome-kicker">SPORTS MANAGEMENT & NETWORK</p>
-      <h1>مرحبًا بك</h1>
+      <h1>{t("welcome")}</h1>
       <div className="welcome-wordmark">LIORVEN</div>
       <div className="welcome-rule"/>
-      <h2>منصة تجمع الرياضة وأهلها</h2>
-      <p className="welcome-description">مساحة واحدة للاعبين والمدربين والأكاديميات والأندية والمختصين؛ للتواصل والتطور وصناعة فرص جديدة.</p>
-      <div className="welcome-pill"><span/> أهلًا بك في عائلة LIORVEN</div>
-      <div className="welcome-countdown" role="timer" aria-live="off" aria-label={`الوقت المتبقي ${new Intl.NumberFormat("ar-EG").format(seconds)} ثوانٍ`}>{new Intl.NumberFormat("ar-EG").format(seconds)}</div>
+      <h2>{t("platform")}</h2>
+      <p className="welcome-description">{t("description")}</p>
+      <div className="welcome-pill"><span/> {t("family")}</div>
+      <div className="welcome-countdown" role="timer" aria-live="off" aria-label={`${t("remaining")} ${new Intl.NumberFormat(numeralLocale).format(seconds)}`}>{new Intl.NumberFormat(numeralLocale).format(seconds)}</div>
       <div className="welcome-progress"><i style={{ width: `${(10 - seconds) * 10}%` }}/></div>
-      <button type="button" className="welcome-skip" onClick={onContinue}>تخطي والدخول الآن</button>
+      <button type="button" className="welcome-skip" onClick={onContinue}>{t("skip")}</button>
     </section>
     <footer className="welcome-footer">LIORVEN · SPORTS MANAGEMENT</footer>
   </main>;
