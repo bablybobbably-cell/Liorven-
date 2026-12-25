@@ -65,6 +65,8 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
   const [mediaBusy,setMediaBusy]=useState(false);
   const [mediaNotice,setMediaNotice]=useState("");
   const [avatarUrl,setAvatarUrl]=useState("");
+  const [avatarBusy,setAvatarBusy]=useState(false);
+  const [avatarNotice,setAvatarNotice]=useState("");
   const [registrationRecord,setRegistrationRecord]=useState(null);
   const [registrationAffiliations,setRegistrationAffiliations]=useState([]);
   const [registrationDocuments,setRegistrationDocuments]=useState([]);
@@ -144,6 +146,30 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
     loadAvatar();
     return ()=>{alive=false;};
   },[supabaseClient,profile?.avatar_path]);
+  async function uploadPlayerAvatar(event){
+    const file=event.target.files?.[0];
+    event.target.value="";
+    if(!file||!selfProfile||!supabaseClient||!user?.id||avatarBusy)return;
+    const allowed=["image/jpeg","image/png","image/webp"];
+    if(!allowed.includes(file.type)){setAvatarNotice("الصورة يجب أن تكون JPG أو PNG أو WebP.");return;}
+    if(file.size>5*1024*1024){setAvatarNotice("الحد الأقصى لحجم الصورة 5 ميجابايت.");return;}
+    setAvatarBusy(true);setAvatarNotice("");
+    const extension=file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg";
+    const newPath=user.id+"/"+crypto.randomUUID()+"."+extension;
+    const oldPath=profile?.avatar_path||null;
+    const {error:uploadError}=await supabaseClient.storage.from("liorven-avatars").upload(newPath,file,{contentType:file.type,upsert:false});
+    if(uploadError){setAvatarBusy(false);setAvatarNotice("تعذر رفع الصورة: "+uploadError.message);return;}
+    const {error:updateError}=await supabaseClient.from("profiles").update({avatar_path:newPath}).eq("id",user.id);
+    if(updateError){
+      await supabaseClient.storage.from("liorven-avatars").remove([newPath]);
+      setAvatarBusy(false);setAvatarNotice("تم رفع الصورة لكن تعذر ربطها بالحساب: "+updateError.message);return;
+    }
+    const {data:signedData,error:signedError}=await supabaseClient.storage.from("liorven-avatars").createSignedUrl(newPath,300);
+    if(!signedError)setAvatarUrl(signedData?.signedUrl||"");
+    if(oldPath&&oldPath!==newPath)await supabaseClient.storage.from("liorven-avatars").remove([oldPath]);
+    setAvatarBusy(false);
+    setAvatarNotice(signedError?"تم حفظ الصورة. أعد فتح الصفحة لعرضها.":"تم تحديث صورة اللاعب.");
+  }
   useEffect(()=>{
     let alive=true;
     async function loadOwnRegistration(){
@@ -445,7 +471,7 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
         <span className="player-profile-label"><ShieldCheck size={14}/> PLAYER IDENTITY</span>
       </div>
       <div className="player-hero-main">
-        <div className="player-avatar-frame">{avatarUrl?<img src={avatarUrl} alt={displayName}/>:<span>{displayName.trim().charAt(0)||"L"}</span>}<i><Trophy size={13}/></i></div>
+        <div className="player-avatar-frame">{avatarUrl?<img src={avatarUrl} alt={displayName}/>:<span>{displayName.trim().charAt(0)||"L"}</span>}<i><Trophy size={13}/></i>{selfProfile&&<label className="player-avatar-upload" title="تغيير صورة اللاعب"><input type="file" accept="image/jpeg,image/png,image/webp" onChange={uploadPlayerAvatar} disabled={avatarBusy}/>{avatarBusy?"...":<Upload size={14}/>}</label>}</div>
         <div className="player-hero-copy">
           <div className="player-eyebrow">OFFICIAL PLAYER PROFILE</div>
           <h2>{displayName}</h2>
@@ -456,6 +482,7 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
       <div className="player-hero-bottom"><span>ملف اللاعب الرياضي</span><span>الهوية الرسمية · كحلي ملكي وذهبي</span></div>
     </header>
     {selfProfile&&supabaseClient&&user?.id&&<PlayerInboxPreview user={user} supabaseClient={supabaseClient} onOpenCommunication={onOpenCommunication} onOpenCalls={()=>setTab("calls")}/>}
+    {selfProfile&&avatarNotice&&<p className="player-inline-note" role="status">{avatarNotice}</p>}
     <nav className="player-experience-tabs" aria-label="أقسام صفحة اللاعب">
       {tabs.map(([id,label,Icon])=><button key={id} type="button" aria-current={tab===id?"page":undefined} title={label} className={tab===id?"active":""} onClick={()=>setTab(id)}><Icon size={16}/>{label}</button>)}
     </nav>
