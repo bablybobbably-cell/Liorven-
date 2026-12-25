@@ -312,3 +312,6 @@
 .eacademy-note{font-size:10px;line-height:1.9;color:#69768a;background:#fff8e9;border:1px solid #f1dfb9;border-radius:10px;padding:12px}
 @media(max-width:800px){.eacademy-layout{grid-template-columns:1fr}}
 @media(max-width:480px){.eacademy-summary{grid-template-columns:1fr 1fr}.eacademy-summary>div:last-child{grid-column:1/-1}.eacademy-hero{padding:20px}}
+
+.language-select{max-width:126px;min-width:96px;padding:7px 9px;border:1px solid #d7deea;border-radius:9px;background:#fff;color:#172033;font:inherit;font-size:12px;outline-offset:2px}.language-select:focus{border-color:#b68b35;box-shadow:0 0 0 2px rgba(182,139,53,.14)}
+@media(max-width:520px){.language-select{max-width:105px;min-width:82px;padding:6px;font-size:11px}}
