@@ -565,21 +565,25 @@ function LIORVENOnlineAcademy() {
       return normalizeProgress(value);
     } catch { return []; }
   });
+  const [completedOwner,setCompletedOwner] = useState(playerKey);
   const [cloudReady,setCloudReady] = useState(false);
   const [syncStatus,setSyncStatus] = useState("local");
   const [syncNotice,setSyncNotice] = useState("");
   const track = tracks.find(x => x.id === trackId) || tracks[0];
   const lesson = track.lessons[Math.min(lessonIndex, track.lessons.length - 1)];
   const lessonKey = (id,index) => tracks.find(x=>x.id===id)?.lessons[index]?.id || "";
+  const visibleCompleted = completedOwner === playerKey ? completed : [];
   const totalLessons = tracks.reduce((sum,item) => sum + item.lessons.length,0);
-  const doneCount = completed.length;
+  const doneCount = visibleCompleted.length;
   const progress = Math.round((doneCount / totalLessons) * 100);
   useEffect(()=>{
     let alive=true;
     const key="liorven-eacademy-progress:"+(playerKey||"demo");
     let local=[];
     try{const value=JSON.parse(localStorage.getItem(key)||"[]");local=normalizeProgress(value);}catch{}
+    setCompletedOwner(null);
     setCompleted(local);
+    setCompletedOwner(playerKey);
     setCloudReady(false);
     setSyncNotice("");
     if(!academySupabase||!playerKey){setSyncStatus("local");return ()=>{alive=false;};}
@@ -619,9 +623,10 @@ function LIORVENOnlineAcademy() {
     return ()=>{alive=false;};
   },[playerKey,academySupabase]);
   async function toggleLesson() {
+    if(completedOwner !== playerKey || syncStatus === "loading") return;
     const key = lessonKey(track.id,lessonIndex);
     if(!key)return;
-    const wasCompleted = completed.includes(key);
+    const wasCompleted = visibleCompleted.includes(key);
     const next = wasCompleted ? completed.filter(x => x !== key) : [...completed,key];
     setCompleted(next);
     try { localStorage.setItem(storageKey,JSON.stringify(next)); } catch {}
@@ -657,7 +662,7 @@ function LIORVENOnlineAcademy() {
         <div className="eacademy-track-list">
           {tracks.map(item => <button key={item.id} className={trackId===item.id?"eacademy-track selected":"eacademy-track"} onClick={()=>{setTrackId(item.id);setLessonIndex(0);}}>
             <span><b>{item.title}</b><small>{item.description}</small></span>
-            <em>{item.lessons.filter((_,i)=>completed.includes(lessonKey(item.id,i))).length}/{item.lessons.length}</em>
+            <em>{item.lessons.filter((_,i)=>visibleCompleted.includes(lessonKey(item.id,i))).length}/{item.lessons.length}</em>
           </button>)}
         </div>
       </section>
@@ -665,7 +670,7 @@ function LIORVENOnlineAcademy() {
         <div className="panel-head"><div><h2>{track.title}</h2><p>{track.level} · {track.lessons.length} دروس</p></div></div>
         <div className="eacademy-lesson-list">
           {track.lessons.map((item,index)=><button key={item.title} className={lessonIndex===index?"eacademy-lesson active":"eacademy-lesson"} onClick={()=>setLessonIndex(index)}>
-            <span className="eacademy-lesson-number">{index+1}</span><span>{item.title}</span><span className="eacademy-lesson-state">{completed.includes(lessonKey(track.id,index))?"✓":"›"}</span>
+            <span className="eacademy-lesson-number">{index+1}</span><span>{item.title}</span><span className="eacademy-lesson-state">{visibleCompleted.includes(lessonKey(track.id,index))?"✓":"›"}</span>
           </button>)}
         </div>
         <div className="eacademy-current">
@@ -675,7 +680,7 @@ function LIORVENOnlineAcademy() {
           <p><b>الشرح:</b> {lesson.explain}</p>
           <p><b>التطبيق العملي:</b> {lesson.practice}</p>
           <p><b>السلامة:</b> {lesson.safety}</p>
-          <button className="btn primary" onClick={toggleLesson}>{completed.includes(lessonKey(track.id,lessonIndex))?"إلغاء إكمال الدرس":"تحديد الدرس كمكتمل"}</button>
+          <button className="btn primary" onClick={toggleLesson}>{visibleCompleted.includes(lessonKey(track.id,lessonIndex))?"إلغاء إكمال الدرس":"تحديد الدرس كمكتمل"}</button>
         </div>
       </section>
     </div>
