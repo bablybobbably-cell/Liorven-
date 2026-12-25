@@ -48,11 +48,27 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
   const nationality=profile?.nationality || "غير محددة";
   const passportFields=useMemo(()=>[
     ["الاسم الرياضي",displayName],
-    ["المركز",position],
+    ["المركز الأساسي",position],
+    ["المركز الثانوي",profile?.secondary_position || "غير مسجل"],
     ["الجنسية",nationality],
+    ["تاريخ الميلاد",profile?.birth_date || "غير مسجل"],
+    ["الطول",profile?.height_cm ? profile.height_cm+" سم" : "غير مسجل"],
+    ["الوزن",profile?.weight_kg ? profile.weight_kg+" كجم" : "غير مسجل"],
+    ["القدم المفضلة",profile?.dominant_foot || "غير مسجل"],
     ["النادي / الفريق",profile?.club_name || profile?.team_name || "يظهر بعد ربط الانتماء"],
     ["الرقم الرياضي",profile?.jersey_number || "غير مسجل"]
   ],[displayName,position,nationality,profile]);
+  const playerSkills = Array.isArray(profile?.skills) ? profile.skills : Array.isArray(profile?.football_skills) ? profile.football_skills : [];
+  const playerAchievements = Array.isArray(profile?.achievements) ? profile.achievements : Array.isArray(profile?.honors) ? profile.honors : [];
+  const recordedMatches = Array.isArray(playerHistory?.matches) ? playerHistory.matches : [];
+  const playedMatches = recordedMatches.filter(match=>match.participation_status==="played");
+  const seasonTotals = playedMatches.reduce((totals,match)=>({
+    appearances:totals.appearances+1,
+    goals:totals.goals+Number(match.goals||0),
+    assists:totals.assists+Number(match.assists||0),
+    minutes:totals.minutes+Number(match.minutes_played||0)
+  }),{appearances:0,goals:0,assists:0,minutes:0});
+  const perAppearance = value => seasonTotals.appearances ? (value/seasonTotals.appearances).toFixed(1) : "—";
 
   useEffect(()=>{
     try { localStorage.setItem(nutritionKey, JSON.stringify(meals)); }
@@ -170,9 +186,9 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
     }catch{window.alert("أدخل رابطًا صحيحًا يبدأ بـ https:// أو http://");}
   }
   const tabs=[
-    ["overview","نظرة عامة",Activity],["career","المسيرة والإحصائيات",Trophy],["media","الصور والفيديوهات",Images],["passports","الجواز الكروي",Trophy],
+    ["overview","نظرة عامة",Activity],["career","المسيرة والإحصائيات",Trophy],["skills","المهارات والإنجازات",Trophy],["media","الصور والفيديوهات",Images],["passports","الجواز الكروي",Trophy],
     ["nutrition","البرنامج الغذائي",Apple],["games","الألعاب",Gamepad2],
-    ["analysis","تحليلات خارجية",Video],["clubs","الأندية الرياضية",BookOpen],["registration","التسجيل والانتماء",ShieldCheck],["calls","المكالمات",Phone]
+    ["analysis","تحليل المباريات",Video],["clubs","الأندية الرياضية",BookOpen],["registration","التسجيل والانتماء",ShieldCheck],["calls","المكالمات",Phone]
   ];
   return <div className="player-experience" dir="rtl">
     <header className="player-experience-hero">
@@ -221,6 +237,7 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
       <div className="player-experience-grid">
         <article className="player-feature-card player-feature-primary"><div className="player-feature-icon"><Trophy/></div><h3>جواز السفر الكروي</h3><p>ملف رياضي منظم يعرّف اللاعب ويعرض بياناته العامة دون كشف معلوماته الخاصة.</p><button type="button" onClick={()=>setTab("passports")}>فتح الجواز</button></article>
         <article className="player-feature-card"><div className="player-feature-icon"><Activity/></div><h3>المسيرة والإحصائيات</h3><p>المشاركات والأهداف وصناعة الأهداف والدقائق المسجلة فعليًا.</p><button type="button" onClick={()=>setTab("career")}>عرض المسيرة</button></article>
+        <article className="player-feature-card"><div className="player-feature-icon"><Trophy/></div><h3>المهارات والإنجازات</h3><p>عرض المهارات والإنجازات المسجلة في ملف اللاعب.</p><button type="button" onClick={()=>setTab("skills")}>عرض المهارات والإنجازات</button></article>
         <article className="player-feature-card"><div className="player-feature-icon"><Images/></div><h3>الصور والفيديوهات</h3><p>مكتبة اللاعب لعرض ملفاته وتنزيلها وفق الصلاحيات المتاحة.</p><button type="button" onClick={()=>setTab("media")}>فتح المكتبة</button></article>
         <article className="player-feature-card"><div className="player-feature-icon"><ShieldCheck/></div><h3>التسجيل والانتماء</h3><p>متابعة بيانات التسجيل وحالة الانتماء الرياضي والمستندات.</p><button type="button" onClick={()=>setTab("registration")}>فتح التسجيل</button></article>
         <article className="player-feature-card"><div className="player-feature-icon"><Apple/></div><h3>البرنامج الغذائي</h3><p>تنظيم الوجبات ومتابعة الإرشادات العامة، مع مراجعة مختص قبل أي خطة فردية.</p><button type="button" onClick={()=>setTab("nutrition")}>فتح البرنامج</button></article>
@@ -234,6 +251,20 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
     {tab==="career"&&<section className="player-feature-section">
       <div className="player-section-heading"><div><span className="player-eyebrow">PLAYER CAREER</span><h3>المسيرة الرياضية والإحصائيات</h3><p>سجل المشاركات المسجل داخل المؤسسة الحالية فقط.</p></div><Trophy/></div>
       {playerHistory ? <>
+        <h4 className="player-subheading">ملخص المشاركات المسجلة</h4>
+        {playedMatches.length ? <div className="player-career-stats">
+          <div><b>{seasonTotals.appearances}</b><small>مشاركات فعلية</small></div>
+          <div><b>{seasonTotals.goals}</b><small>أهداف</small></div>
+          <div><b>{seasonTotals.assists}</b><small>صناعة أهداف</small></div>
+          <div><b>{seasonTotals.minutes}</b><small>دقائق لعب</small></div>
+        </div> : <div className="player-inline-note">لا توجد مشاركات فعلية مسجلة لاحتساب ملخص الأداء.</div>}
+        <h4 className="player-subheading">مؤشرات الأداء من السجل المتاح</h4>
+        <div className="player-career-stats">
+          <div><b>{perAppearance(seasonTotals.goals)}</b><small>هدف لكل مشاركة</small></div>
+          <div><b>{perAppearance(seasonTotals.assists)}</b><small>صناعة لكل مشاركة</small></div>
+          <div><b>{perAppearance(seasonTotals.minutes)}</b><small>دقيقة لكل مشاركة</small></div>
+          <div><b>{playerHistory.matches?.length || 0}</b><small>مباريات في السجل</small></div>
+        </div>
         {playerHistory.matches?.length>0 ? <div className="player-career-stats">
           <div><b>{playerHistory.matches.filter(x=>x.participation_status==="played").length}</b><small>مشاركات فعلية</small></div>
           <div><b>{playerHistory.matches.reduce((n,x)=>n+(x.participation_status==="played"?Number(x.goals||0):0),0)}</b><small>أهداف</small></div>
@@ -246,6 +277,15 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
         {playerHistory.matches?.length ? <div className="player-career-table"><table><thead><tr><th>التاريخ</th><th>المنافس</th><th>النتيجة</th><th>المشاركة</th><th>دقائق</th><th>أهداف</th><th>صناعة</th></tr></thead><tbody>{playerHistory.matches.map(row=>{const m=row.matches||{};return <tr key={row.id}><td>{m.starts_at?new Date(m.starts_at).toLocaleDateString("ar-EG"):"—"}</td><td>{m.opponent||"—"}</td><td>{m.team_score==null||m.opponent_score==null?"—":`${m.team_score} - ${m.opponent_score}`}</td><td>{row.participation_status==="played"?"شارك":row.selection_status==="starter"?"أساسي ولم يشارك":"احتياطي ولم يشارك"}</td><td>{row.participation_status==="played"?(row.minutes_played??0):0}</td><td>{row.participation_status==="played"?(row.goals??0):0}</td><td>{row.participation_status==="played"?(row.assists??0):0}</td></tr>;})}</tbody></table></div> : <p className="player-inline-note">لا توجد مباريات مسجلة بعد.</p>}
       </> : <div className="player-inline-note">سجل المباريات متاح حاليًا من ملف اللاعب الإداري المرتبط بالمؤسسة. لم يتم ربط حساب اللاعب الشخصي بهذا السجل بعد.</div>}
       <p className="player-feature-note">الأرقام محسوبة من سجلات التشكيل والمشاركة المسجلة فقط، ولا تشمل مؤسسات أو بطولات غير متصلة بـ LIORVEN.</p>
+    </section>}
+
+    {tab==="skills"&&<section className="player-feature-section">
+      <div className="player-section-heading"><div><span className="player-eyebrow">PLAYER SKILLS & HONORS</span><h3>المهارات والإنجازات</h3><p>يعرض هذا القسم المعلومات المسجلة في ملف اللاعب فقط، دون إضافة تقييمات أو إنجازات افتراضية.</p></div><Trophy/></div>
+      <h4 className="player-subheading">المهارات الكروية</h4>
+      {playerSkills.length ? <div className="player-career-stats">{playerSkills.map((skill,index)=><div key={skill.id||skill.name||index}><b>{typeof skill==="string"?skill:skill.name||skill.title||"مهارة مسجلة"}</b>{typeof skill==="object"&&skill.level&&<small>{skill.level}</small>}</div>)}</div> : <div className="player-inline-note">لا توجد مهارات مسجلة بعد. ستظهر هنا عند إضافتها إلى بيانات اللاعب.</div>}
+      <h4 className="player-subheading">الإنجازات والبطولات</h4>
+      {playerAchievements.length ? <div className="player-career-table"><table><thead><tr><th>الإنجاز</th><th>السنة</th><th>الجهة</th></tr></thead><tbody>{playerAchievements.map((item,index)=>{const entry=typeof item==="string"?{title:item}:item;return <tr key={entry.id||index}><td>{entry.title||entry.name||"إنجاز مسجل"}</td><td>{entry.year||"—"}</td><td>{entry.organization||entry.club||"—"}</td></tr>;})}</tbody></table></div> : <div className="player-inline-note">لا توجد إنجازات أو بطولات مسجلة بعد.</div>}
+      <p className="player-feature-note">هذا القسم للعرض حاليًا؛ لم يتم ربط نموذج إضافة أو تعديل المهارات والإنجازات بقاعدة البيانات.</p>
     </section>}
     {tab==="registration"&&<section className="player-feature-section">
       <div className="player-section-heading"><div><span className="player-eyebrow">PLAYER REGISTRATION</span><h3>بيانات التسجيل والانتماء الرياضي</h3><p>بيانات حساب اللاعب نفسه كما هي محفوظة في LIORVEN.</p></div><ShieldCheck/></div>
