@@ -3638,19 +3638,28 @@ function CoreMessagingCenter({ user, initialConversationId=null, initialTab="inb
     setLoading(false);
   }
   useEffect(()=>{refresh();},[user?.id]);
+  useEffect(()=>{
+    if(!supabase||!user?.id)return;
+    const timer=window.setInterval(async()=>{
+      const [inboxRes,voiceRes]=await Promise.all([supabase.rpc("get_message_inbox"),supabase.rpc("get_my_call_voicemails")]);
+      if(inboxRes.data)setInbox(inboxRes.data);
+      if(voiceRes.data)setVoicemails(voiceRes.data);
+    },15000);
+    return ()=>window.clearInterval(timer);
+  },[user?.id]);
   useEffect(()=>{if(initialTab)setActiveTab(initialTab);},[initialTab]);
   useEffect(()=>{
     if(!selected?.conversation_id)return;
     let alive=true;
-    (async()=>{
-      await supabase.rpc("mark_conversation_messages_delivered",{p_conversation_id:selected.conversation_id});
-      await supabase.rpc("mark_conversation_messages_read",{p_conversation_id:selected.conversation_id});
+    supabase.rpc("mark_conversation_messages_delivered",{p_conversation_id:selected.conversation_id});
+    supabase.rpc("mark_conversation_messages_read",{p_conversation_id:selected.conversation_id});
+    const loadMessages=async()=>{
       const {data,error}=await supabase.rpc("get_conversation_messages",{p_conversation_id:selected.conversation_id,p_limit:100});
       if(!alive)return;
       if(error)setNotice("تعذر تحميل الرسائل: "+error.message);else setMessages(data||[]);
-      await refresh();
-    })();
-    return ()=>{alive=false;};
+    };
+    loadMessages();const timer=window.setInterval(loadMessages,5000);
+    return ()=>{alive=false;window.clearInterval(timer);};
   },[selected?.conversation_id,user?.id]);
   useEffect(()=>{
     if(!initialConversationId||!inbox.length)return;
