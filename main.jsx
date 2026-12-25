@@ -10,6 +10,7 @@ import "./style.css";
 import PlayerProfileExperience from "./PlayerProfileExperience.jsx";
 import SearchCenter from "./SearchCenter.jsx";
 import PublicPlayerPassport from "./PublicPlayerPassport.jsx";
+import OfficialDocumentsCenter from "./OfficialDocumentsCenter.jsx";
 
 const APP_VERSION = "1.10.19";
 
@@ -563,7 +564,7 @@ function DashboardApp({ workspace = null }) {
           active === "attendance" ? <PlayerAttendanceCenter organizationId={organizationId} language={language} /> :
           active === "matches" ? <MatchesTournamentsCenter organizationId={organizationId} language={language} /> :
           active === "player_media" ? <PlayerMediaLibrary players={data.players} organizationId={organizationId} language={language} /> :
-          active === "official_docs" ? <OfficialDocuments players={data.players} coaches={data.coaches} /> :
+          active === "official_docs" ? <OfficialDocumentsCenter players={data.players} coaches={data.coaches} language={language} /> :
           active === "highlight_reels" ? <HighlightReels players={data.players} /> :
           active === "photographers" ? <PhotographersNetwork teams={data.teams} players={data.players} isOwner={workspace?.role === "platform_owner"} /> :
           active === "updates" ? <UpdatesSection /> :
