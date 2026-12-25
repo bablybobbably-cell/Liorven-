@@ -623,7 +623,7 @@ function LIORVENOnlineAcademy() {
     return ()=>{alive=false;};
   },[playerKey,academySupabase]);
   async function toggleLesson() {
-    if(completedOwner !== playerKey || syncStatus === "loading") return;
+    if(completedOwner !== playerKey || syncStatus === "loading" || syncStatus === "syncing") return;
     const key = lessonKey(track.id,lessonIndex);
     if(!key)return;
     const wasCompleted = visibleCompleted.includes(key);
@@ -680,7 +680,7 @@ function LIORVENOnlineAcademy() {
           <p><b>الشرح:</b> {lesson.explain}</p>
           <p><b>التطبيق العملي:</b> {lesson.practice}</p>
           <p><b>السلامة:</b> {lesson.safety}</p>
-          <button className="btn primary" onClick={toggleLesson}>{visibleCompleted.includes(lessonKey(track.id,lessonIndex))?"إلغاء إكمال الدرس":"تحديد الدرس كمكتمل"}</button>
+          <button className="btn primary" onClick={toggleLesson} disabled={syncStatus === "loading" || syncStatus === "syncing" || completedOwner !== playerKey}>{visibleCompleted.includes(lessonKey(track.id,lessonIndex))?"إلغاء إكمال الدرس":"تحديد الدرس كمكتمل"}</button>
         </div>
       </section>
     </div>
