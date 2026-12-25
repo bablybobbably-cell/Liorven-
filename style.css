@@ -363,3 +363,8 @@
 .coach-account-link{display:grid;gap:5px;min-width:180px;max-width:250px}
 .coach-account-link select{width:100%;min-width:0;padding:7px 9px;border:1px solid rgba(199,164,91,.45);border-radius:8px;background:var(--surface,#fff);color:inherit;font:inherit;font-size:12px}
 .coach-account-link small{display:block;color:var(--muted,#777);font-size:11px;line-height:1.4}
+
+
+/* Accessible in-page voicemail playback controls. */
+.social-voicemail-player{display:block;width:min(100%,340px);min-width:220px;height:40px;margin-top:8px;}
+@media(max-width:520px){.social-voicemail-player{width:100%;min-width:0;}}
