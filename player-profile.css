@@ -178,3 +178,5 @@
 .player-registration-actions{display:flex;align-items:end;gap:8px;flex-wrap:wrap}
 .player-registration-actions .player-action-button{font-size:11px;padding:9px 12px}
 @media(max-width:560px){.player-registration-form{grid-template-columns:1fr}.player-registration-actions{align-items:stretch}.player-registration-actions button{flex:1}}
+
+.player-passport-qr{display:block;width:180px;height:180px;max-width:100%;margin:12px 0;padding:8px;background:#fff;border-radius:12px;border:1px solid rgba(216,182,108,.55)}
