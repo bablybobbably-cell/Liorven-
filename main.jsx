@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@supabase/supabase-js";
 import { createRoot } from "react-dom/client";
 import {
@@ -243,6 +243,7 @@ function DashboardApp({ workspace = null }) {
   const [profileSaving, setProfileSaving] = useState(false);
   const [playerHistory, setPlayerHistory] = useState({ memberships:[], matches:[] });
   const [playerHistoryLoading, setPlayerHistoryLoading] = useState(false);
+  const [socialConversationToOpen,setSocialConversationToOpen]=useState(null);
 
   const save = (next) => {
     setData(next);
@@ -469,7 +470,7 @@ function DashboardApp({ workspace = null }) {
         <UniversalMediaUpload user={auth?.user} />
         <PlatformAdBanner surface="main" />
         {cloudNotice && <div className={`notice ${cloudNotice.startsWith("تعذر") ? "cloud-error" : "cloud-ok"}`} role="status"><div className="notice-icon"><ShieldCheck size={18}/></div><div><b>{organizationId ? "حالة قاعدة البيانات" : "وضع التخزين المحلي"}</b><p>{cloudNotice}</p></div></div>}
-        {cloudLoading ? <div className="panel coming-soon"><h2>جارٍ تحميل بيانات المؤسسة...</h2><p>لن نعرض بيانات تجريبية بدلًا من بيانات حسابك أثناء المزامنة.</p></div> : active === "platform_admin" && workspace?.role === "platform_owner" ? <PlatformAdminDashboard /> : active === "club_affiliation_links" && workspace?.role === "platform_owner" ? <ClubAffiliationLinkCenter /> : active === "pages_network" ? <ClubNewsPagesCenter user={auth?.user} isOwner={workspace?.role === "platform_owner"}/> : active === "ads" && workspace?.role === "platform_owner" ? <AdvertisingCenter /> : active === "commercial_network" ? <CommercialNetwork isOwner={workspace?.role === "platform_owner"} /> : active === "doctors" ? <DoctorsNetwork isOwner={workspace?.role === "platform_owner"} /> : active === "physiotherapy" ? (workspace?.role === "platform_owner" ? <PhysiotherapyNetwork /> : <PhysiotherapyPublicNetwork />) : active === "behavioral_support" ? <SupportPublicNetwork networkType="behavioral" user={auth?.user} /> : active === "mental_health" ? <SupportPublicNetwork networkType="mental_health" user={auth?.user} /> : active === "support_network_admin" && workspace?.role === "platform_owner" ? <SupportNetworkAdmin /> : active === "support_promotion" ? <SupportPromotionCenter user={auth?.user} isOwner={workspace?.role === "platform_owner"}/> : active === "security" ? <AccountSecurityCenter user={auth?.user}/> : active === "social" ? <SocialCommunicationCenter user={auth?.user} isPlatformOwner={workspace?.role === "platform_owner"}/> : active === "notifications" ? <NotificationsCenter organizationId={organizationId} user={auth?.user} /> : active === "finance" ? <FinanceCenter organizationId={organizationId} role={workspace?.role} players={data.players} /> : active === "payroll" ? <PayrollCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "staff_attendance" ? <StaffAttendanceCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "staff_reviews" ? <StaffPerformanceReviews organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "branch_reports" ? <BranchDepartmentReports organizationId={organizationId} role={workspace?.role} /> : active === "staff_contracts" ? <StaffContractsCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "staff_profiles" ? <StaffProfessionalProfiles organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "recruitment" ? <RecruitmentCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "org_structure" ? <OrganizationStructureCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "branch_scopes" ? <BranchManagerScopesCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "access_control" ? <AccessGovernanceCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "academy_members" ? <AcademyMembersCenter organizationId={organizationId} role={workspace?.role} /> : active === "search" ? <SearchCenter data={data} organizationId={organizationId} onOpenPlayer={openPlayerProfile} loading={cloudLoading}/> : active === "dashboard" ? <Dashboard counts={counts} data={data} onNavigate={setActive} onBackup={exportBackup} cloudConnected={Boolean(organizationId)}/> :
+        {cloudLoading ? <div className="panel coming-soon"><h2>جارٍ تحميل بيانات المؤسسة...</h2><p>لن نعرض بيانات تجريبية بدلًا من بيانات حسابك أثناء المزامنة.</p></div> : active === "platform_admin" && workspace?.role === "platform_owner" ? <PlatformAdminDashboard /> : active === "club_affiliation_links" && workspace?.role === "platform_owner" ? <ClubAffiliationLinkCenter /> : active === "pages_network" ? <ClubNewsPagesCenter user={auth?.user} isOwner={workspace?.role === "platform_owner"}/> : active === "ads" && workspace?.role === "platform_owner" ? <AdvertisingCenter /> : active === "commercial_network" ? <CommercialNetwork isOwner={workspace?.role === "platform_owner"} /> : active === "doctors" ? <DoctorsNetwork isOwner={workspace?.role === "platform_owner"} /> : active === "physiotherapy" ? (workspace?.role === "platform_owner" ? <PhysiotherapyNetwork /> : <PhysiotherapyPublicNetwork />) : active === "behavioral_support" ? <SupportPublicNetwork networkType="behavioral" user={auth?.user} /> : active === "mental_health" ? <SupportPublicNetwork networkType="mental_health" user={auth?.user} /> : active === "support_network_admin" && workspace?.role === "platform_owner" ? <SupportNetworkAdmin /> : active === "support_promotion" ? <SupportPromotionCenter user={auth?.user} isOwner={workspace?.role === "platform_owner"}/> : active === "security" ? <AccountSecurityCenter user={auth?.user}/> : active === "social" ? <CoreMessagingCenter user={auth?.user} initialConversationId={socialConversationToOpen} onConversationOpened={()=>setSocialConversationToOpen(null)}/> : active === "notifications" ? <NotificationsCenter organizationId={organizationId} user={auth?.user} /> : active === "finance" ? <FinanceCenter organizationId={organizationId} role={workspace?.role} players={data.players} /> : active === "payroll" ? <PayrollCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "staff_attendance" ? <StaffAttendanceCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "staff_reviews" ? <StaffPerformanceReviews organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "branch_reports" ? <BranchDepartmentReports organizationId={organizationId} role={workspace?.role} /> : active === "staff_contracts" ? <StaffContractsCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "staff_profiles" ? <StaffProfessionalProfiles organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "recruitment" ? <RecruitmentCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "org_structure" ? <OrganizationStructureCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "branch_scopes" ? <BranchManagerScopesCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "access_control" ? <AccessGovernanceCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "academy_members" ? <AcademyMembersCenter organizationId={organizationId} role={workspace?.role} /> : active === "search" ? <SearchCenter data={data} organizationId={organizationId} onOpenPlayer={openPlayerProfile} loading={cloudLoading}/> : active === "dashboard" ? <Dashboard counts={counts} data={data} onNavigate={setActive} onBackup={exportBackup} cloudConnected={Boolean(organizationId)}/> :
           active === "training_schedule" ? <WeeklyTrainingSchedule teams={data.teams} userId={auth?.user?.id || ""} /> :
           active === "attendance" ? <PlayerAttendanceCenter organizationId={organizationId} /> :
           active === "matches" ? <MatchesTournamentsCenter organizationId={organizationId} /> :
@@ -553,7 +554,7 @@ function DashboardApp({ workspace = null }) {
           mediaPlayerId={selectedPlayer.id}
           organizationId={organizationId}
           supabaseClient={supabase}
-          onOpenCommunication={()=>{setSelectedPlayer(null);setActive("social");}}
+          onOpenCommunication={(conversationId)=>{setSelectedPlayer(null);setSocialConversationToOpen(conversationId||null);setActive("social");}}
         />
       </div>
     </div>}
@@ -3554,16 +3555,153 @@ function SocialInboxBadge({ user, onClick }) {
     if(!supabase||!user?.id)return;
     let alive=true;
     const load=async()=>{
-      const [m,v]=await Promise.all([
-        supabase.from("social_messages").select("id",{count:"exact",head:true}).neq("sender_user_id",user.id).is("read_at",null),
-        supabase.from("social_voicemails").select("id",{count:"exact",head:true}).eq("recipient_user_id",user.id).is("read_at",null)
-      ]);
-      if(alive)setCount((m.count||0)+(v.count||0));
+      const [inbox,voice]=await Promise.all([supabase.rpc("get_message_inbox"),supabase.rpc("get_my_call_voicemails")]);
+      if(alive)setCount((inbox.data||[]).reduce((sum,row)=>sum+Number(row.unread_messages_count||0),0)+(voice.data||[]).filter(row=>row.recipient_user_id===user.id&&!row.read_at).length);
     };
-    load(); const timer=window.setInterval(load,30000);
+    load();const timer=window.setInterval(load,30000);
     return ()=>{alive=false;window.clearInterval(timer);};
   },[user?.id]);
-  return <button className="social-inbox-shortcut" title="الرسائل الواردة والبريد الصوتي" onClick={onClick}><MessageSquare size={18}/><span>الرسائل</span>{count>0&&<b>{count>99?"99+":count}</b>}</button>;
+  return <button type="button" className="social-inbox-shortcut" title="الرسائل الواردة والبريد الصوتي" onClick={onClick}><MessageSquare size={18}/><span>الرسائل</span>{count>0&&<b>{count>99?"99+":count}</b>}</button>;
+}
+
+function CoreMessagingCenter({ user, initialConversationId=null, onConversationOpened }) {
+  const [inbox,setInbox]=useState([]),[requests,setRequests]=useState([]),[voicemails,setVoicemails]=useState([]),[missedCalls,setMissedCalls]=useState([]);
+  const [names,setNames]=useState({}),[selected,setSelected]=useState(null),[messages,setMessages]=useState([]),[draft,setDraft]=useState("");
+  const [directory,setDirectory]=useState([]),[directorySearch,setDirectorySearch]=useState(""),[activeTab,setActiveTab]=useState("inbox");
+  const [loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[notice,setNotice]=useState("");
+  const [recording,setRecording]=useState(false),[recordedBlob,setRecordedBlob]=useState(null),[recordingCall,setRecordingCall]=useState(null);
+  const recorderRef=useRef(null),recordTimerRef=useRef(null);
+
+  async function refresh(){
+    if(!supabase||!user?.id){setLoading(false);setNotice("يلزم تسجيل الدخول لتشغيل الرسائل.");return;}
+    setLoading(true);setNotice("");
+    const [inboxRes,requestRes,voiceRes,missedRes]=await Promise.all([
+      supabase.rpc("get_message_inbox"),
+      supabase.from("contact_requests").select("id,sender_user_id,recipient_user_id,note,status,created_at,responded_at").or("sender_user_id.eq."+user.id+",recipient_user_id.eq."+user.id).order("created_at",{ascending:false}).limit(100),
+      supabase.rpc("get_my_call_voicemails"),
+      supabase.from("call_sessions").select("id,callee_user_id,created_at,ended_at").eq("caller_user_id",user.id).eq("status","missed").order("created_at",{ascending:false}).limit(50)
+    ]);
+    const failed=[inboxRes,requestRes,voiceRes,missedRes].find(x=>x.error);
+    if(failed)setNotice("تعذر تحميل بعض أقسام التواصل: "+failed.error.message);
+    const rows=inboxRes.data||[],reqs=requestRes.data||[],voices=voiceRes.data||[],missed=missedRes.data||[];
+    setInbox(rows);setRequests(reqs);setVoicemails(voices);setMissedCalls(missed);
+    const ids=new Set([...reqs.map(x=>x.sender_user_id===user.id?x.recipient_user_id:x.sender_user_id),...voices.flatMap(x=>[x.caller_user_id,x.recipient_user_id]),...missed.map(x=>x.callee_user_id)]);
+    const conversationIds=rows.map(x=>x.conversation_id);
+    const participants=conversationIds.length?await supabase.from("conversation_participants").select("conversation_id,user_id").in("conversation_id",conversationIds).is("left_at",null):{data:[]};
+    (participants.data||[]).filter(x=>x.user_id!==user.id).forEach(x=>ids.add(x.user_id));
+    rows.map(x=>x.last_sender_user_id).filter(Boolean).forEach(x=>ids.add(x));
+    if(ids.size){const profiles=await supabase.from("profiles").select("id,display_name").in("id",[...ids]);if(!profiles.error)setNames(Object.fromEntries((profiles.data||[]).map(x=>[x.id,x.display_name||"حساب LIORVEN"])));}
+    setLoading(false);
+  }
+  useEffect(()=>{refresh();},[user?.id]);
+  useEffect(()=>{
+    if(!selected?.conversation_id)return;
+    let alive=true;
+    (async()=>{
+      await supabase.rpc("mark_conversation_messages_delivered",{p_conversation_id:selected.conversation_id});
+      await supabase.rpc("mark_conversation_messages_read",{p_conversation_id:selected.conversation_id});
+      const {data,error}=await supabase.rpc("get_conversation_messages",{p_conversation_id:selected.conversation_id,p_limit:100});
+      if(!alive)return;
+      if(error)setNotice("تعذر تحميل الرسائل: "+error.message);else setMessages(data||[]);
+      await refresh();
+    })();
+    return ()=>{alive=false;};
+  },[selected?.conversation_id,user?.id]);
+  useEffect(()=>{
+    if(!initialConversationId||!inbox.length)return;
+    const row=inbox.find(x=>x.conversation_id===initialConversationId);
+    if(row){setSelected(row);setActiveTab("inbox");onConversationOpened?.();}
+  },[initialConversationId,inbox]);
+  useEffect(()=>()=>{if(recordTimerRef.current)window.clearTimeout(recordTimerRef.current);if(recorderRef.current&&recorderRef.current.state!=="inactive")recorderRef.current.stop();},[]);
+
+  async function sendMessage(event){
+    event.preventDefault();if(!selected||!draft.trim()||busy)return;
+    setBusy(true);
+    const {error}=await supabase.from("messages").insert({conversation_id:selected.conversation_id,sender_user_id:user.id,body:draft.trim()});
+    setBusy(false);if(error){setNotice("تعذر إرسال الرسالة: "+error.message);return;}
+    setDraft("");const {data}=await supabase.rpc("get_conversation_messages",{p_conversation_id:selected.conversation_id,p_limit:100});setMessages(data||[]);await refresh();
+  }
+  async function respondRequest(row,accept){
+    setBusy(true);const {data,error}=await supabase.rpc("respond_contact_request",{p_request_id:row.id,p_accept:accept});setBusy(false);
+    if(error){setNotice("تعذر تنفيذ طلب التواصل: "+error.message);return;}
+    setNotice(accept?"تم قبول الطلب وفتح المحادثة.":"تم رفض طلب التواصل.");await refresh();
+    if(accept&&data){const {data:items}=await supabase.rpc("get_message_inbox");const found=(items||[]).find(x=>x.conversation_id===data);if(found){setSelected(found);setActiveTab("inbox");}}
+  }
+  async function searchDirectory(event){
+    event?.preventDefault();const value=directorySearch.trim();
+    if(value.length<2){setNotice("اكتب حرفين على الأقل للبحث.");return;}
+    setBusy(true);setNotice("");
+    const {data,error}=await supabase.rpc("search_public_player_directory",{p_search:value,p_position:null,p_nationality:null,p_foot:null,p_min_age:null,p_max_age:null});
+    setBusy(false);if(error){setDirectory([]);setNotice("تعذر البحث في ملفات اللاعبين العامة: "+error.message);return;}
+    setDirectory(data||[]);if(!(data||[]).length)setNotice("لا توجد ملفات عامة مطابقة.");
+  }
+  async function requestContact(person){
+    setBusy(true);const {error}=await supabase.rpc("create_contact_request",{p_recipient_user_id:person.user_id,p_note:"طلب تواصل عبر LIORVEN"});setBusy(false);
+    setNotice(error?"تعذر إرسال طلب التواصل: "+error.message:"تم إرسال طلب التواصل. لن تُفتح المحادثة قبل قبول صاحب الحساب.");
+    if(!error)setDirectory(rows=>rows.filter(x=>x.user_id!==person.user_id));
+  }
+  async function startRecording(call){
+    try{
+      const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+      const mime=["audio/webm","audio/mp4","audio/ogg"].find(type=>window.MediaRecorder?.isTypeSupported?.(type));
+      const recorder=mime?new MediaRecorder(stream,{mimeType:mime}):new MediaRecorder(stream);
+      recorderRef.current=recorder;const chunks=[];
+      recorder.ondataavailable=event=>{if(event.data?.size)chunks.push(event.data);};
+      recorder.onstop=()=>{setRecordedBlob(new Blob(chunks,{type:recorder.mimeType||"audio/webm"}));stream.getTracks().forEach(track=>track.stop());setRecording(false);};
+      setRecordingCall(call);setRecordedBlob(null);recorder.start();setRecording(true);
+      recordTimerRef.current=window.setTimeout(()=>{if(recorder.state!=="inactive")recorder.stop();},180000);
+      setNotice("التسجيل بحد أقصى 3 دقائق. اضغط إيقاف عند الانتهاء.");
+    }catch{setNotice("تعذر تشغيل الميكروفون. راجع الإذن واتصال HTTPS.");}
+  }
+  function stopRecording(){if(recordTimerRef.current)window.clearTimeout(recordTimerRef.current);if(recorderRef.current&&recorderRef.current.state!=="inactive")recorderRef.current.stop();}
+  async function sendVoicemail(){
+    if(!recordedBlob||!recordingCall||busy)return;setBusy(true);
+    const ext=recordedBlob.type.includes("mp4")?"m4a":recordedBlob.type.includes("ogg")?"ogg":"webm";
+    const path=user.id+"/"+recordingCall.id+"/"+crypto.randomUUID()+"."+ext;
+    const upload=await supabase.storage.from("liorven-call-voicemail").upload(path,recordedBlob,{contentType:recordedBlob.type,upsert:false});
+    if(upload.error){setBusy(false);setNotice("تعذر رفع البريد الصوتي: "+upload.error.message);return;}
+    const {error}=await supabase.rpc("create_call_voicemail",{p_call_id:recordingCall.id,p_voice_path:path,p_mime_type:recordedBlob.type,p_duration_seconds:null});
+    if(error){await supabase.storage.from("liorven-call-voicemail").remove([path]);setBusy(false);setNotice("تعذر حفظ البريد الصوتي: "+error.message);return;}
+    setBusy(false);setRecordedBlob(null);setRecordingCall(null);setNotice("تم إرسال البريد الصوتي إلى الطرف الآخر.");await refresh();
+  }
+  async function playVoicemail(row){
+    const {data,error}=await supabase.storage.from("liorven-call-voicemail").createSignedUrl(row.voice_path,60);
+    if(error){setNotice("تعذر فتح البريد الصوتي: "+error.message);return;}
+    try{const audio=new Audio(data.signedUrl);await audio.play();if(row.recipient_user_id===user.id&&!row.read_at){await supabase.from("call_voicemails").update({read_at:new Date().toISOString()}).eq("id",row.id);await refresh();}}
+    catch{setNotice("تعذر تشغيل الملف الصوتي على هذا الجهاز.");}
+  }
+  const pending=requests.filter(x=>x.recipient_user_id===user.id&&x.status==="pending");
+  const unread=inbox.reduce((sum,row)=>sum+Number(row.unread_messages_count||0),0);
+  const incoming=voicemails.filter(x=>x.recipient_user_id===user.id),outgoing=voicemails.filter(x=>x.caller_user_id===user.id);
+  return <div className="social-center" dir="rtl">
+    <div className="page-heading"><div><div className="eyebrow">LIORVEN · COMMUNICATION</div><h1>الرسائل والمكالمات والبريد الصوتي</h1><p>صندوق وارد موحد ومحادثات خاصة ورسائل صوتية بعد المكالمات الفائتة.</p></div><button type="button" className="btn secondary" onClick={refresh} disabled={loading||busy}>تحديث</button></div>
+    {notice&&<div className="notice" role="status"><div className="notice-icon"><MessageSquare size={18}/></div><div><b>حالة التواصل</b><p>{notice}</p></div></div>}
+    <div className="social-tabs">
+      <button type="button" className={activeTab==="inbox"?"active":""} onClick={()=>setActiveTab("inbox")}><Inbox size={16}/> الرسائل الواردة ({unread})</button>
+      <button type="button" className={activeTab==="requests"?"active":""} onClick={()=>setActiveTab("requests")}><UsersRound size={16}/> طلبات التواصل ({pending.length})</button>
+      <button type="button" className={activeTab==="voicemail"?"active":""} onClick={()=>setActiveTab("voicemail")}><Mic size={16}/> البريد الصوتي ({incoming.filter(x=>!x.read_at).length})</button>
+      <button type="button" className={activeTab==="directory"?"active":""} onClick={()=>setActiveTab("directory")}><Users size={16}/> البحث عن لاعب</button>
+    </div>
+    {loading?<div className="panel empty-state">جارٍ تحميل الرسائل...</div>:<>
+      {activeTab==="inbox"&&<div className="social-columns">
+        <section className="panel"><div className="panel-head"><div><h2>الرسائل الواردة</h2><p>الأحدث أولًا. افتح المحادثة لعرض الرسائل وتأكيد قراءتها.</p></div></div>
+          {inbox.length?inbox.map(row=><button type="button" key={row.conversation_id} className={"social-conversation "+(selected?.conversation_id===row.conversation_id?"chosen":"")} onClick={()=>{setSelected(row);setActiveTab("inbox");}}>
+            <b>{row.conversation_title||names[row.last_sender_user_id]||"محادثة LIORVEN"}</b><small>{row.last_message_body||"لا توجد رسائل بعد"}</small><small>{row.last_message_at?new Date(row.last_message_at).toLocaleString("ar-EG"):""}</small>{Number(row.unread_messages_count)>0&&<span className="social-unread-count">{row.unread_messages_count} غير مقروءة</span>}
+          </button>):<div className="empty-state">لا توجد رسائل واردة حتى الآن.</div>}
+        </section>
+        <section className="panel"><div className="panel-head"><div><h2>{selected?(selected.conversation_title||"المحادثة"):"افتح رسالة"}</h2><p>المراسلات خاصة بين أطراف المحادثة فقط.</p></div></div>
+          {selected?<><div className="social-message-list">{messages.map(m=><div key={m.message_id} className={"social-message "+(m.sender_user_id===user.id?"mine":"theirs")}>{m.message_body}<small>{new Date(m.message_sent_at).toLocaleString("ar-EG")}{m.sender_user_id===user.id?(m.my_read_at?" · مقروء":m.my_delivered_at?" · تم التسليم":" · تم الإرسال"):""}</small></div>)}</div><form className="social-compose" onSubmit={sendMessage}><input value={draft} onChange={e=>setDraft(e.target.value)} placeholder="اكتب رسالتك..." maxLength={4000}/><button type="submit" className="btn primary" disabled={busy||!draft.trim()}><Send size={16}/> إرسال</button></form></>:<div className="empty-state">اختر محادثة من صندوق الوارد.</div>}
+        </section>
+      </div>}
+      {activeTab==="requests"&&<section className="panel"><div className="panel-head"><div><h2>طلبات التواصل</h2><p>لا تُفتح محادثة جديدة إلا بعد موافقة الطرف المستلم.</p></div></div>{pending.length?pending.map(row=><div className="social-request" key={row.id}><div><b>{names[row.sender_user_id]||"حساب LIORVEN"}</b><small>{new Date(row.created_at).toLocaleString("ar-EG")}</small>{row.note&&<p>{row.note}</p>}</div><div className="social-actions"><button type="button" className="btn primary small" disabled={busy} onClick={()=>respondRequest(row,true)}>قبول وفتح المحادثة</button><button type="button" className="btn secondary small" disabled={busy} onClick={()=>respondRequest(row,false)}>رفض</button></div></div>):<div className="empty-state">لا توجد طلبات تواصل معلقة.</div>}</section>}
+      {activeTab==="voicemail"&&<><section className="panel"><div className="panel-head"><div><h2>البريد الصوتي الوارد</h2><p>رسائل من المتصلين بعد عدم الرد على مكالماتهم.</p></div></div>{incoming.length?incoming.map(row=><div className="social-request" key={row.id}><div><b>{row.caller_name||"حساب LIORVEN"}</b><small>{new Date(row.created_at).toLocaleString("ar-EG")} · {row.read_at?"تم الاستماع":"جديدة"} · {row.duration_seconds?row.duration_seconds+" ثانية":"رسالة صوتية"}</small></div><button type="button" className="btn secondary small" onClick={()=>playVoicemail(row)}><Play size={15}/> استماع</button></div>):<div className="empty-state">لا توجد رسائل صوتية واردة.</div>}</section>
+        <section className="panel"><div className="panel-head"><div><h2>المكالمات الفائتة</h2><p>يمكنك ترك رسالة صوتية منفصلة بعد مكالمة لم يتم الرد عليها.</p></div></div>{missedCalls.length?missedCalls.map(call=><div className="social-request" key={call.id}><div><b>لم يرد {names[call.callee_user_id]||"صاحب الحساب"}</b><small>{new Date(call.created_at).toLocaleString("ar-EG")}</small></div><div className="social-actions">{recording&&recordingCall?.id===call.id?<button type="button" className="btn secondary small" onClick={stopRecording}><Square size={14}/> إيقاف التسجيل</button>:<button type="button" className="btn secondary small" disabled={recording||busy} onClick={()=>startRecording(call)}><Mic size={14}/> تسجيل رسالة</button>}{recordedBlob&&recordingCall?.id===call.id&&<button type="button" className="btn primary small" disabled={busy} onClick={sendVoicemail}>إرسال البريد الصوتي</button>}</div></div>):<div className="empty-state">لا توجد مكالمات فائتة مؤهلة للبريد الصوتي.</div>}</section>
+        {outgoing.length>0&&<section className="panel"><div className="panel-head"><div><h2>البريد الصوتي المرسل</h2></div></div>{outgoing.map(row=><div className="social-request" key={row.id}><div><b>{row.recipient_name||"المستلم"}</b><small>{new Date(row.created_at).toLocaleString("ar-EG")}</small></div><button type="button" className="btn secondary small" onClick={()=>playVoicemail(row)}><Play size={15}/> تشغيل</button></div>)}</section>}
+      </>}
+      {activeTab==="directory"&&<section className="panel"><div className="panel-head"><div><h2>البحث في ملفات اللاعبين العامة</h2><p>يعرض الملفات العامة المعتمدة فقط، ولا يكشف بيانات الاتصال أو المستندات الخاصة.</p></div></div><form className="social-search" onSubmit={searchDirectory}><input value={directorySearch} onChange={e=>setDirectorySearch(e.target.value)} placeholder="اسم اللاعب أو المركز أو المواصفات..." minLength={2}/><button type="submit" className="btn secondary" disabled={busy}><Search size={15}/> بحث</button></form><div className="social-profile-grid">{directory.map(person=><article className="social-profile-card" key={person.user_id}><div className="social-avatar">{(person.display_name||"؟").trim().slice(0,1)}</div><b>{person.display_name||"لاعب LIORVEN"}</b><small>{person.primary_position||"المركز غير محدد"} · {person.age===null?"السن غير متاح":person.age+" سنة"}</small><small>{person.nationality||"الجنسية غير محددة"} · {person.dominant_foot||"القدم غير محددة"}</small><p>{person.profile_summary||""}</p><button type="button" className="btn primary small" disabled={busy} onClick={()=>requestContact(person)}>إرسال طلب تواصل</button></article>)}</div></section>}
+    </>}
+    <div className="social-security-note">لا تظهر بيانات الهاتف أو واتساب أو المستندات الخاصة. ملفات البحث عامة ومعتمدة فقط، وطلب التواصل لا يفتح محادثة قبل موافقة صاحب الحساب.</div>
+  </div>;
 }
 
 function SocialCommunicationCenter({ user, isPlatformOwner = false }) {
