@@ -148,3 +148,14 @@ A focused read of the complete `PlayerSelfRegistrationStart` component on `liorv
 - The component contains no guardian-link table call, guardian request/approval RPC, guardian consent checkbox, or immutable consent-decision event write. The references to guardian authorization are limited to the document label/status display.
 
 This confirms the next code change must not simply add a checkbox to the existing component: registration writes currently conflict with the live table grants, and consent + canonical player-record creation need one trusted transactional endpoint. No code or database changes were made.
+
+
+## Adjacent registration operations privilege check — 2026-12-26
+
+The same read-only check separated the blocked canonical registration writes from the operations that are already supported:
+- `authenticated` has INSERT and SELECT on `public.player_documents` (but no UPDATE/DELETE), matching the component's document-row insert path. This does not turn a `guardian_authorization` upload into recorded consent.
+- `authenticated` has SELECT but no INSERT/UPDATE/DELETE on `public.player_affiliations`; the component correctly uses the `register_my_player_affiliation` RPC rather than inserting that table directly.
+- `register_my_player_affiliation` is executable by authenticated users through its public wrapper. Its private SECURITY DEFINER implementation checks `auth.uid()`, requires an approved and verified canonical player record, validates active club/academy/branch/team ownership, and inserts or reuses the affiliation. It is therefore a post-verification affiliation path, not a registration-creation path.
+- `get_joinable_entities` is likewise authenticated-callable and its private implementation requires an authenticated user and returns active academies/clubs.
+
+This narrows the required repair: preserve the existing document upload and post-verification affiliation RPCs; replace only the unsupported player-record creation/resubmission path with a reviewed atomic registration + consent endpoint. Do not grant direct authenticated INSERT/UPDATE on `player_records` as a shortcut. No code or database changes were made.
