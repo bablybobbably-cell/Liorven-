@@ -3687,24 +3687,26 @@ function CoreMessagingCenter({ user, initialConversationId=null, initialTab="inb
   async function refresh(){
     if(!supabase||!user?.id){setLoading(false);setNotice(t("loginRequired"));return;}
     setLoading(true);setNotice("");
-    const [inboxRes,requestRes,voiceRes,missedRes]=await Promise.all([
-      supabase.rpc("get_message_inbox"),
-      supabase.from("contact_requests").select("id,sender_user_id,recipient_user_id,note,status,created_at,responded_at").or("sender_user_id.eq."+user.id+",recipient_user_id.eq."+user.id).order("created_at",{ascending:false}).limit(100),
-      supabase.rpc("get_my_call_voicemails"),
-      supabase.from("call_sessions").select("id,conversation_id,caller_user_id,callee_user_id,media_type,status,created_at,accepted_at,ended_at,duration_seconds,billed_minutes").or("caller_user_id.eq."+user.id+",callee_user_id.eq."+user.id).order("created_at",{ascending:false}).limit(50)
-    ]);
-    const failed=[inboxRes,requestRes,voiceRes,missedRes].find(x=>x.error);
-    if(failed)setNotice(t("loadPartial")+failed.error.message);
-    const rows=inboxRes.data||[],reqs=requestRes.data||[],voices=voiceRes.data||[],calls=missedRes.data||[];
-    const missed=calls.filter(call=>call.caller_user_id===user.id&&call.status==="missed");
-    setInbox(rows);setRequests(reqs);setVoicemails(voices);await resolveVoicemailAvatars(voices);setMissedCalls(missed);setCallHistory(calls);
-    const ids=new Set([...reqs.map(x=>x.sender_user_id===user.id?x.recipient_user_id:x.sender_user_id),...voices.flatMap(x=>[x.caller_user_id,x.recipient_user_id]),...calls.map(x=>x.caller_user_id===user.id?x.callee_user_id:x.caller_user_id)]);
-    const conversationIds=rows.map(x=>x.conversation_id);
-    const participants=conversationIds.length?await supabase.from("conversation_participants").select("conversation_id,user_id").in("conversation_id",conversationIds).is("left_at",null):{data:[]};
-    (participants.data||[]).filter(x=>x.user_id!==user.id).forEach(x=>ids.add(x.user_id));
-    rows.map(x=>x.last_sender_user_id).filter(Boolean).forEach(x=>ids.add(x));
-    if(ids.size){const profiles=await supabase.from("profiles").select("id,display_name").in("id",[...ids]);if(!profiles.error)setNames(Object.fromEntries((profiles.data||[]).map(x=>[x.id,x.display_name||t("playerFallback")])));}
-    setLoading(false);
+    try{
+      const [inboxRes,requestRes,voiceRes,missedRes]=await Promise.all([
+        supabase.rpc("get_message_inbox"),
+        supabase.from("contact_requests").select("id,sender_user_id,recipient_user_id,note,status,created_at,responded_at").or("sender_user_id.eq."+user.id+",recipient_user_id.eq."+user.id).order("created_at",{ascending:false}).limit(100),
+        supabase.rpc("get_my_call_voicemails"),
+        supabase.from("call_sessions").select("id,conversation_id,caller_user_id,callee_user_id,media_type,status,created_at,accepted_at,ended_at,duration_seconds,billed_minutes").or("caller_user_id.eq."+user.id+",callee_user_id.eq."+user.id).order("created_at",{ascending:false}).limit(50)
+      ]);
+      const failed=[inboxRes,requestRes,voiceRes,missedRes].find(x=>x.error);
+      if(failed)setNotice(t("loadPartial")+failed.error.message);
+      const rows=inboxRes.data||[],reqs=requestRes.data||[],voices=voiceRes.data||[],calls=missedRes.data||[];
+      const missed=calls.filter(call=>call.caller_user_id===user.id&&call.status==="missed");
+      setInbox(rows);setRequests(reqs);setVoicemails(voices);await resolveVoicemailAvatars(voices);setMissedCalls(missed);setCallHistory(calls);
+      const ids=new Set([...reqs.map(x=>x.sender_user_id===user.id?x.recipient_user_id:x.sender_user_id),...voices.flatMap(x=>[x.caller_user_id,x.recipient_user_id]),...calls.map(x=>x.caller_user_id===user.id?x.callee_user_id:x.caller_user_id)]);
+      const conversationIds=rows.map(x=>x.conversation_id);
+      const participants=conversationIds.length?await supabase.from("conversation_participants").select("conversation_id,user_id").in("conversation_id",conversationIds).is("left_at",null):{data:[]};
+      (participants.data||[]).filter(x=>x.user_id!==user.id).forEach(x=>ids.add(x.user_id));
+      rows.map(x=>x.last_sender_user_id).filter(Boolean).forEach(x=>ids.add(x));
+      if(ids.size){const profiles=await supabase.from("profiles").select("id,display_name").in("id",[...ids]);if(!profiles.error)setNames(Object.fromEntries((profiles.data||[]).map(x=>[x.id,x.display_name||t("playerFallback")])));}
+    }catch(error){setNotice(t("loadPartial")+(error?.message||"Unknown error"));}
+    finally{setLoading(false);}
   }
   useEffect(()=>{refresh();},[user?.id]);
   useEffect(()=>{
