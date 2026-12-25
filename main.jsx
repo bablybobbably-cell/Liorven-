@@ -169,6 +169,7 @@ function AcademyMembersCenter({ organizationId, role, language="ar" }) {
   };
   const t = key => (copy[language] || copy.ar)[key] || copy.ar[key] || key;
   const direction = language === "ar" ? "rtl" : "ltr";
+  const pkeys=["positionGoalkeeper","positionRightBack","positionLeftBack","positionCenterBack","positionDefensiveMidfielder","positionCentralMidfielder","positionAttackingMidfielder","positionRightWinger","positionLeftWinger","positionForward"];
   const [academies,setAcademies]=useState([]);
   const [academyId,setAcademyId]=useState("");
   const [members,setMembers]=useState([]);
@@ -4669,7 +4670,7 @@ const PLAYER_REG_TEXT={ar:{loading:"جارٍ تحميل ملف اللاعب...",
         <h3>{tx.nationalityPhone}</h3>
         <label>{tx.nationality}
           <select value={nationality} onChange={e=>{const next=e.target.value;setNationality(next);const country=PLAYER_COUNTRIES.find(x=>x[0]===next);if(country)setPhoneCountryCode(country[2]);}}>
-            {PLAYER_COUNTRIES.map(([code,name])=><option key={code} value={code}>{name}</option>)}
+            {PLAYER_COUNTRIES.map(([code,name])=><option key={code} value={code}>{regionNames?.of(code)||name}</option>)}
           </select>
         </label>
         <label>{tx.phoneCode}
@@ -4689,7 +4690,7 @@ const PLAYER_REG_TEXT={ar:{loading:"جارٍ تحميل ملف اللاعب...",
       </section>
       {!eligible ? <>
         <h3>{tx.verify}</h3>
-        <div className="auth-alert">{tx.email}: {user.email_confirmed_at?tx.confirmed:tx.needsConfirm} · {tx.phone}: {user.phone_confirmed_at?tx.confirmed:tx.unconfirmed}</div>
+        <div className="auth-alert">{tx.email}: {user.email_confirmed_at?tx.confirmed:(tx.needsConfirm||tx.unconfirmed)} · {tx.phone}: {user.phone_confirmed_at?tx.confirmed:tx.unconfirmed}</div>
         {!user.phone_confirmed_at && <div className="auth-form">
           <label>رقم الهاتف<input type="tel" inputMode="numeric" value={phone} onChange={e=>setPhone(e.target.value.replace(/[^\d\s()-]/g,""))} placeholder="رقم الهاتف بدون كود الدولة" autoComplete="tel-national"/></label>
           <p className="auth-foot">يُضبط كود الهاتف تلقائيًا حسب الجنسية، ويمكن تغييره إذا كان رقمك من دولة أخرى.</p>
