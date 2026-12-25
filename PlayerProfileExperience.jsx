@@ -61,6 +61,7 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
     try { return JSON.parse(localStorage.getItem(nutritionKey) || '{"breakfast":"","snack":"","lunch":"","dinner":""}'); }
     catch { return { breakfast:"", snack:"", lunch:"", dinner:"" }; }
   });
+  const [nutritionOwnerId,setNutritionOwnerId]=useState(user?.id||"demo");
   const [mediaItems,setMediaItems]=useState([]);
   const [mediaLoading,setMediaLoading]=useState(false);
   const [mediaBusy,setMediaBusy]=useState(false);
@@ -135,9 +136,19 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
   },[selfProfile,supabaseClient,user?.id]);
 
   useEffect(()=>{
+    const nextOwner=user?.id||"demo";
+    if(nextOwner===nutritionOwnerId)return;
+    setNutritionOwnerId(nextOwner);
+    try { setMeals(JSON.parse(localStorage.getItem(`liorven-nutrition:${nextOwner}`) || '{"breakfast":"","snack":"","lunch":"","dinner":""}')); }
+    catch { setMeals({breakfast:"",snack:"",lunch:"",dinner:""}); }
+    try { setBestScores(JSON.parse(localStorage.getItem(`liorven-game-best:${nextOwner}`)||"{}")); }
+    catch { setBestScores({}); }
+  },[user?.id,nutritionOwnerId]);
+  useEffect(()=>{
+    if(nutritionOwnerId!==(user?.id||"demo"))return;
     try { localStorage.setItem(nutritionKey, JSON.stringify(meals)); }
     catch { /* local storage may be unavailable; retain current session values */ }
-  },[nutritionKey,meals]);
+  },[nutritionKey,meals,nutritionOwnerId,user?.id]);
   useEffect(()=>{
     let alive=true;
     async function buildPublicPassportQr(){
