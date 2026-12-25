@@ -126,11 +126,20 @@ export default function SearchCenter({ data, organizationId, supabaseClient=null
   }
 
   async function sendGlobalContactRequest(person){
-    if(!supabaseClient||requestBusy)return;
+    if(!supabaseClient||requestBusy||!person?.user_id)return;
     setRequestBusy(person.user_id);setGlobalNotice("");
-    const {error}=await supabaseClient.rpc("create_contact_request",{p_recipient_user_id:person.user_id,p_note:"طلب تواصل عبر محرك البحث LIORVEN"});
-    setRequestBusy("");
-    setGlobalNotice(error?"تعذر إرسال الطلب: "+error.message:"تم إرسال طلب التواصل، وسيظل مغلقًا حتى موافقة اللاعب.");
+    try {
+      const {error}=await supabaseClient.rpc("create_contact_request",{
+        p_recipient_user_id:person.user_id,
+        p_note:"طلب تواصل عبر محرك البحث LIORVEN"
+      });
+      if(error)throw error;
+      setGlobalNotice("تم إرسال طلب التواصل، وسيظل مغلقًا حتى موافقة اللاعب.");
+    } catch(error) {
+      setGlobalNotice("تعذر إرسال الطلب: "+(error?.message||"Unknown error"));
+    } finally {
+      setRequestBusy("");
+    }
   }
 
   const results = useMemo(() => {
