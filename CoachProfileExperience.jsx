@@ -12,7 +12,7 @@ const COPY = {
     error: "تعذر تحميل المواعيد: ", saveError: "تعذر حفظ الموعد: ",
     saved: "تمت إضافة موعد التدريب.", deleteError: "تعذر حذف الموعد: ",
     deleted: "تم حذف الموعد.", remove: "حذف", days: ["السبت","الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة"],
-    minutes: "دقيقة", publicTag: "متاح للعامة", privateTag: "خاص"
+    minutes: "دقيقة", publicTag: "متاح للعامة", privateTag: "خاص", show: "إظهار للعامة", hide: "إخفاء من العامة", visibilityError: "تعذر تغيير الخصوصية: ", visibilityUpdated: "تم تحديث خصوصية الموعد."
   },
   en: {
     title: "Training locations & times", desc: "Show players and guardians when and where you train.",
@@ -24,7 +24,7 @@ const COPY = {
     error: "Could not load sessions: ", saveError: "Could not save session: ",
     saved: "Training time added.", deleteError: "Could not delete session: ",
     deleted: "Session deleted.", remove: "Delete", days: ["Saturday","Sunday","Monday","Tuesday","Wednesday","Thursday","Friday"],
-    minutes: "min", publicTag: "Public", privateTag: "Private"
+    minutes: "min", publicTag: "Public", privateTag: "Private", show: "Make public", hide: "Hide from public", visibilityError: "Could not update visibility: ", visibilityUpdated: "Session visibility updated."
   }
 };
 
@@ -59,34 +59,63 @@ export default function CoachProfileExperience({ user, language = "ar", supabase
 
   async function addSession(event) {
     event.preventDefault();
-    if (!form.title.trim() || !form.location_name.trim()) return;
+    if (!form.title.trim() || !form.location_name.trim() || !user?.id || !supabaseClient) return;
     setBusy(true); setNotice("");
-    const payload = {
-      coach_user_id: user.id,
-      title: form.title.trim(),
-      day_of_week: Number(form.day_of_week),
-      start_time: form.start_time,
-      duration_minutes: Number(form.duration_minutes),
-      location_name: form.location_name.trim(),
-      city: form.city.trim() || null,
-      is_public: Boolean(form.is_public)
-    };
-    const { error } = await supabaseClient.from("coach_training_sessions").insert(payload);
-    if (error) setNotice(t.saveError + error.message);
-    else {
+    try {
+      const payload = {
+        coach_user_id: user.id,
+        title: form.title.trim(),
+        day_of_week: Number(form.day_of_week),
+        start_time: form.start_time,
+        duration_minutes: Number(form.duration_minutes),
+        location_name: form.location_name.trim(),
+        city: form.city.trim() || null,
+        is_public: Boolean(form.is_public)
+      };
+      const { error } = await supabaseClient.from("coach_training_sessions").insert(payload);
+      if (error) throw error;
       setForm({ title: "", day_of_week: "0", start_time: "17:00", duration_minutes: "90", location_name: "", city: "", is_public: true });
       setNotice(t.saved);
       await load();
+    } catch (error) {
+      setNotice(t.saveError + (error?.message || "Unknown error"));
+    } finally {
+      setBusy(false);
     }
-    setBusy(false);
   }
 
   async function removeSession(id) {
+    if (!user?.id || !supabaseClient) return;
     setBusy(true); setNotice("");
-    const { error } = await supabaseClient.from("coach_training_sessions").delete().eq("id", id).eq("coach_user_id", user.id);
-    if (error) setNotice(t.deleteError + error.message);
-    else { setSessions(rows => rows.filter(row => row.id !== id)); setNotice(t.deleted); }
-    setBusy(false);
+    try {
+      const { error } = await supabaseClient.from("coach_training_sessions").delete().eq("id", id).eq("coach_user_id", user.id);
+      if (error) throw error;
+      setSessions(rows => rows.filter(row => row.id !== id));
+      setNotice(t.deleted);
+    } catch (error) {
+      setNotice(t.deleteError + (error?.message || "Unknown error"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function toggleVisibility(row) {
+    if (!user?.id || !supabaseClient || busy) return;
+    setBusy(true); setNotice("");
+    const nextVisibility = !row.is_public;
+    try {
+      const { error } = await supabaseClient.from("coach_training_sessions")
+        .update({ is_public: nextVisibility })
+        .eq("id", row.id)
+        .eq("coach_user_id", user.id);
+      if (error) throw error;
+      setSessions(rows => rows.map(item => item.id === row.id ? { ...item, is_public: nextVisibility } : item));
+      setNotice(t.visibilityUpdated);
+    } catch (error) {
+      setNotice(t.visibilityError + (error?.message || "Unknown error"));
+    } finally {
+      setBusy(false);
+    }
   }
 
   const grouped = useMemo(() => t.days.map((day, index) => ({
@@ -115,6 +144,7 @@ export default function CoachProfileExperience({ user, language = "ar", supabase
             <div className="training-session-time"><Clock3 size={13}/> {String(row.start_time).slice(0,5)} · {row.duration_minutes} {t.minutes}</div>
             <b>{row.title}</b><small><MapPin size={13}/> {row.location_name}{row.city ? " · "+row.city : ""}</small>
             <small>{row.is_public ? <><Eye size={13}/> {t.publicTag}</> : <><EyeOff size={13}/> {t.privateTag}</>}</small>
+            <button className="btn secondary" type="button" disabled={busy} onClick={()=>toggleVisibility(row)}>{row.is_public ? t.hide : t.show}</button>
             <button className="delete-btn" type="button" disabled={busy} onClick={()=>removeSession(row.id)}><Trash2 size={14}/> {t.remove}</button>
           </article>)}
         </div>)}
