@@ -72,6 +72,8 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
   const [clubClaimSaving,setClubClaimSaving]=useState(false);
   const [documentType,setDocumentType]=useState("identity");
   const [documentBusy,setDocumentBusy]=useState(false);
+  const [ownedHistory,setOwnedHistory]=useState(null);
+  const [historyLoading,setHistoryLoading]=useState(false);
   const displayName=profile?.display_name || user?.user_metadata?.display_name || "لاعب LIORVEN";
   const position=profile?.primary_position || profile?.position || "غير محدد";
   const nationality=profile?.nationality || "غير محددة";
@@ -89,7 +91,8 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
   ],[displayName,position,nationality,profile,registrationRecord]);
   const playerSkills = Array.isArray(profile?.skills) ? profile.skills : Array.isArray(profile?.football_skills) ? profile.football_skills : [];
   const playerAchievements = Array.isArray(profile?.achievements) ? profile.achievements : Array.isArray(profile?.honors) ? profile.honors : [];
-  const recordedMatches = Array.isArray(playerHistory?.matches) ? playerHistory.matches : [];
+  const historySource=playerHistory||ownedHistory;
+  const recordedMatches = Array.isArray(historySource?.matches) ? historySource.matches : [];
   const playedMatches = recordedMatches.filter(match=>match.participation_status==="played");
   const seasonTotals = playedMatches.reduce((totals,match)=>({
     appearances:totals.appearances+1,
@@ -176,6 +179,38 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
     loadMedia();
     return ()=>{alive=false;};
   },[supabaseClient,user?.id,selfProfile]);
+  useEffect(()=>{
+    let alive=true;
+    async function loadOwnHistory(){
+      if(!selfProfile||!user?.id||!supabaseClient||playerHistory){
+        setOwnedHistory(null);setHistoryLoading(false);return;
+      }
+      setHistoryLoading(true);
+      const {data:playerRows,error:playerError}=await supabaseClient.from("players")
+        .select("id").eq("user_id",user.id);
+      if(!alive)return;
+      if(playerError||!playerRows?.length){
+        setOwnedHistory(null);setHistoryLoading(false);return;
+      }
+      const playerIds=playerRows.map(row=>row.id);
+      const [lineupsResult,membershipsResult]=await Promise.all([
+        supabaseClient.from("match_lineups")
+          .select("id,match_id,player_id,participation_status,selection_status,minutes_played,goals,assists,matches!match_lineup_match_org_fk(starts_at,opponent,team_score,opponent_score),teams!match_lineup_team_org_fk(name)")
+          .in("player_id",playerIds),
+        supabaseClient.from("team_memberships")
+          .select("id,joined_on,left_on,teams!team_memberships_team_same_organization_fk(name)")
+          .in("player_id",playerIds).order("joined_on",{ascending:false})
+      ]);
+      if(!alive)return;
+      setOwnedHistory({
+        matches:lineupsResult.error?[]:lineupsResult.data||[],
+        memberships:membershipsResult.error?[]:membershipsResult.data||[]
+      });
+      setHistoryLoading(false);
+    }
+    loadOwnHistory();
+    return ()=>{alive=false;};
+  },[selfProfile,user?.id,supabaseClient,playerHistory]);
   async function savePlayerRegistration(submit=false){
     if(!selfProfile||!user?.id||!supabaseClient||registrationSaving)return;
     const birth=registrationDraft.date_of_birth;
@@ -403,7 +438,7 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
 
     {tab==="career"&&<section className="player-feature-section">
       <div className="player-section-heading"><div><span className="player-eyebrow">PLAYER CAREER</span><h3>المسيرة الرياضية والإحصائيات</h3><p>سجل المشاركات المسجل داخل المؤسسة الحالية فقط.</p></div><Trophy/></div>
-      {playerHistory ? <>
+      {historySource ? <>
         <h4 className="player-subheading">ملخص المشاركات المسجلة</h4>
         {playedMatches.length ? <div className="player-career-stats">
           <div><b>{seasonTotals.appearances}</b><small>مشاركات فعلية</small></div>
@@ -416,14 +451,14 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
           <div><b>{perAppearance(seasonTotals.goals)}</b><small>هدف لكل مشاركة</small></div>
           <div><b>{perAppearance(seasonTotals.assists)}</b><small>صناعة لكل مشاركة</small></div>
           <div><b>{perAppearance(seasonTotals.minutes)}</b><small>دقيقة لكل مشاركة</small></div>
-          <div><b>{playerHistory.matches?.length || 0}</b><small>مباريات في السجل</small></div>
+          <div><b>{historySource.matches?.length || 0}</b><small>مباريات في السجل</small></div>
         </div>
 
         <h4 className="player-subheading">الفرق والانتماءات داخل المؤسسة</h4>
-        {playerHistory.memberships?.length ? <div className="player-career-table"><table><thead><tr><th>الفريق</th><th>من</th><th>حتى</th><th>الحالة</th></tr></thead><tbody>{playerHistory.memberships.map(m=><tr key={m.id}><td>{m.teams?.name||"فريق غير محدد"}</td><td>{m.joined_on||"—"}</td><td>{m.left_on||"—"}</td><td>{m.left_on?"سابق":"حالي"}</td></tr>)}</tbody></table></div> : <p className="player-inline-note">لا توجد عضويات فرق مسجلة.</p>}
+        {historySource.memberships?.length ? <div className="player-career-table"><table><thead><tr><th>الفريق</th><th>من</th><th>حتى</th><th>الحالة</th></tr></thead><tbody>{historySource.memberships.map(m=><tr key={m.id}><td>{m.teams?.name||"فريق غير محدد"}</td><td>{m.joined_on||"—"}</td><td>{m.left_on||"—"}</td><td>{m.left_on?"سابق":"حالي"}</td></tr>)}</tbody></table></div> : <p className="player-inline-note">لا توجد عضويات فرق مسجلة.</p>}
         <h4 className="player-subheading">سجل المباريات</h4>
-        {playerHistory.matches?.length ? <div className="player-career-table"><table><thead><tr><th>التاريخ</th><th>المنافس</th><th>النتيجة</th><th>المشاركة</th><th>دقائق</th><th>أهداف</th><th>صناعة</th></tr></thead><tbody>{playerHistory.matches.map(row=>{const m=row.matches||{};return <tr key={row.id}><td>{m.starts_at?new Date(m.starts_at).toLocaleDateString("ar-EG"):"—"}</td><td>{m.opponent||"—"}</td><td>{m.team_score==null||m.opponent_score==null?"—":`${m.team_score} - ${m.opponent_score}`}</td><td>{row.participation_status==="played"?"شارك":row.selection_status==="starter"?"أساسي ولم يشارك":"احتياطي ولم يشارك"}</td><td>{row.participation_status==="played"?(row.minutes_played??0):0}</td><td>{row.participation_status==="played"?(row.goals??0):0}</td><td>{row.participation_status==="played"?(row.assists??0):0}</td></tr>;})}</tbody></table></div> : <p className="player-inline-note">لا توجد مباريات مسجلة بعد.</p>}
-      </> : <div className="player-inline-note">سجل المباريات متاح حاليًا من ملف اللاعب الإداري المرتبط بالمؤسسة. لم يتم ربط حساب اللاعب الشخصي بهذا السجل بعد.</div>}
+        {historySource.matches?.length ? <div className="player-career-table"><table><thead><tr><th>التاريخ</th><th>المنافس</th><th>النتيجة</th><th>المشاركة</th><th>دقائق</th><th>أهداف</th><th>صناعة</th></tr></thead><tbody>{historySource.matches.map(row=>{const m=row.matches||{};return <tr key={row.id}><td>{m.starts_at?new Date(m.starts_at).toLocaleDateString("ar-EG"):"—"}</td><td>{m.opponent||"—"}</td><td>{m.team_score==null||m.opponent_score==null?"—":`${m.team_score} - ${m.opponent_score}`}</td><td>{row.participation_status==="played"?"شارك":row.selection_status==="starter"?"أساسي ولم يشارك":"احتياطي ولم يشارك"}</td><td>{row.participation_status==="played"?(row.minutes_played??0):0}</td><td>{row.participation_status==="played"?(row.goals??0):0}</td><td>{row.participation_status==="played"?(row.assists??0):0}</td></tr>;})}</tbody></table></div> : <p className="player-inline-note">لا توجد مباريات مسجلة بعد.</p>}
+      </> : <div className="player-inline-note">{historyLoading?"جارٍ تحميل سجل المشاركات المرتبط بحسابك...":"لم يتم ربط سجل مباريات رسمي بهذا الحساب بعد. سيظهر هنا بعد ربط حساب اللاعب بسجلات النادي أو الأكاديمية."}</div>}
       <p className="player-feature-note">الأرقام محسوبة من سجلات التشكيل والمشاركة المسجلة فقط، ولا تشمل مؤسسات أو بطولات غير متصلة بـ LIORVEN.</p>
     </section>}
 
