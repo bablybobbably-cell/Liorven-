@@ -4871,7 +4871,7 @@ function ClubAffiliationLinkCenter() {
 }
 
 function App() {
-  const publicPlayerMatch = window.location.pathname.match(/^\\/player\\/([0-9a-f-]{36})\\/?$/i);
+  const publicPlayerMatch = window.location.pathname.match(/^\/player\/([0-9a-f-]{36})\/?$/i);
   if (publicPlayerMatch) return <PublicPlayerPassport supabaseClient={supabase} playerId={publicPlayerMatch[1]}/>;
   return <AuthGate/>;
 }
