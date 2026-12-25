@@ -42,6 +42,12 @@ export default function SearchCenter({ data, organizationId, supabaseClient=null
   const [globalLoading,setGlobalLoading]=useState(false);
   const [globalNotice,setGlobalNotice]=useState("");
   const [requestBusy,setRequestBusy]=useState("");
+  const [selectedCoach,setSelectedCoach]=useState(null);
+  const [coachSessions,setCoachSessions]=useState([]);
+  const [coachScheduleLoading,setCoachScheduleLoading]=useState(false);
+  const [coachScheduleNotice,setCoachScheduleNotice]=useState("");
+  const [coachContactBusy,setCoachContactBusy]=useState(false);
+  const [coachContactNotice,setCoachContactNotice]=useState("");
   const direction=language==="ar"?"rtl":"ltr";
   const t=key=>SEARCH_TEXT[language]?.[key]||({title:"محرك البحث الشامل",description:"ابحث داخل سجلات المؤسسة أو في الملفات العامة المعتمدة.",org:"بحث المؤسسة",local:"مواهب المؤسسة",global:"بحث مواهب LIORVEN العام",query:"ابحث بالاسم أو المركز أو المواصفات...",filters:"تصفية النتائج",hide:"إخفاء الفلاتر",show:"إظهار الفلاتر",all:"الكل",players:"اللاعبون",coaches:"المدربون",academies:"الأكاديميات",teams:"الفرق",position:"المركز",team:"الفريق",branch:"الفرع",nationality:"الجنسية",foot:"القدم المفضلة",from:"السن من",to:"السن إلى",clear:"مسح البحث والفلاتر",results:"نتائج البحث",none:"لا توجد نتائج مطابقة",request:"إرسال طلب تواصل",searching:"جارٍ البحث..."}[key]||key);
   const players = Array.isArray(data?.players) ? data.players : [];
@@ -52,7 +58,7 @@ export default function SearchCenter({ data, organizationId, supabaseClient=null
       const age = ageFromBirthDate(player.birth_date);
       rows.push({ id:"player-"+player.id, type:"player", typeLabel:"لاعب", name:player.name, record:player, detail:[player.primary_position,player.secondary_position,player.team,player.branch,player.sport,player.jersey_number ? "رقم "+player.jersey_number : "",player.height_cm ? player.height_cm+" سم" : ""].filter(Boolean).join(" · "), age, nationality:player.nationality||"", foot:player.dominant_foot||"", position:[player.primary_position,player.secondary_position].filter(Boolean).join(" "), team:player.team||"", branch:player.branch||"", haystack:[player.name,player.primary_position,player.secondary_position,player.team,player.branch,player.sport,player.nationality,player.dominant_foot,player.jersey_number,player.height_cm].join(" ") });
     });
-    (data?.coaches || []).forEach(coach => rows.push({ id:"coach-"+coach.id, type:"coach", typeLabel:"مدرب", name:coach.name, detail:coach.specialty||"التخصص غير محدد", haystack:[coach.name,coach.specialty].join(" ") }));
+    (data?.coaches || []).forEach(coach => { if (coach.status && coach.status !== "active") return; rows.push({ id:"coach-"+coach.id, type:"coach", typeLabel:"مدرب", name:coach.name, detail:coach.specialty||"التخصص غير محدد", record:coach, haystack:[coach.name,coach.specialty].join(" ") }); });
     (data?.academies || []).forEach(academy => { if (academy.status !== "نشطة") return; rows.push({ id:"academy-"+academy.id, type:"academy", typeLabel:"أكاديمية", name:academy.name, detail:academy.city||"الموقع غير محدد", haystack:[academy.name,academy.city].join(" ") }); });
     (data?.teams || []).forEach(team => rows.push({ id:"team-"+team.id, type:"team", typeLabel:"فريق", name:team.name, detail:[team.sport,team.age,team.branch].filter(Boolean).join(" · "), haystack:[team.name,team.sport,team.age,team.branch].join(" ") }));
     return rows;
@@ -79,6 +85,35 @@ export default function SearchCenter({ data, organizationId, supabaseClient=null
     },350);
     return ()=>{alive=false;window.clearTimeout(timer);};
   },[searchMode,query,position,nationality,foot,minAge,maxAge,supabaseClient]);
+  useEffect(()=>{
+    if(!selectedCoach?.user_id||!supabaseClient){setCoachSessions([]);setCoachScheduleNotice("");return;}
+    let alive=true;
+    setCoachScheduleLoading(true);setCoachScheduleNotice("");
+    supabaseClient.from("public_coach_training_sessions")
+      .select("id,title,day_of_week,start_time,duration_minutes,location_name,city")
+      .eq("coach_user_id",selectedCoach.user_id)
+      .order("day_of_week",{ascending:true})
+      .order("start_time",{ascending:true})
+      .then(({data:rows,error})=>{
+        if(!alive)return;
+        if(error){setCoachSessions([]);setCoachScheduleNotice("تعذر تحميل مواعيد المدرب: "+error.message);}
+        else setCoachSessions(rows||[]);
+        setCoachScheduleLoading(false);
+      });
+    return ()=>{alive=false;};
+  },[selectedCoach?.user_id,supabaseClient]);
+
+  async function sendCoachContactRequest(){
+    if(!selectedCoach?.user_id||!supabaseClient||coachContactBusy)return;
+    setCoachContactBusy(true);setCoachContactNotice("");
+    const {error}=await supabaseClient.rpc("create_contact_request",{
+      p_recipient_user_id:selectedCoach.user_id,
+      p_note:"طلب تواصل عبر صفحة المدرب في LIORVEN"
+    });
+    setCoachContactBusy(false);
+    setCoachContactNotice(error?"تعذر إرسال الطلب: "+error.message:"تم إرسال طلب التواصل، وسيظل مغلقًا حتى موافقة المدرب.");
+  }
+
   async function sendGlobalContactRequest(person){
     if(!supabaseClient||requestBusy)return;
     setRequestBusy(person.user_id);setGlobalNotice("");
@@ -107,5 +142,16 @@ export default function SearchCenter({ data, organizationId, supabaseClient=null
     <section className="search-results"><div className="search-results-head"><div><h2>{t("results")}</h2><p>{searchMode==="global"?globalResults.length+" لاعبًا في الملفات العامة":results.length+" "+(searchMode==="talent"?"لاعب مطابق للفلاتر داخل المؤسسة":"نتيجة من السجلات المتاحة")}</p></div><span className="search-count">{searchMode==="global"?globalResults.length:results.length}</span></div>
       {searchMode==="global"?(globalLoading?<div className="search-empty" role="status" aria-live="polite">{t("searching")}</div>:globalResults.length?<div className="search-result-grid">{globalResults.map(person=><article className="search-result-card" key={person.user_id}><div className="search-result-icon"><Users/></div><div className="search-result-copy"><span>لاعب · ملف عام معتمد</span><h3>{person.display_name||"لاعب LIORVEN"}</h3><p>{[person.primary_position,person.secondary_position,person.nationality].filter(Boolean).join(" · ")||"بيانات رياضية عامة"}</p><small>{person.age===null?"السن غير متاح":person.age+" سنة"}{person.height_cm?" · "+person.height_cm+" سم":""}{person.dominant_foot?" · "+person.dominant_foot:""}</small><p>{person.profile_summary||""}</p><button type="button" className="search-open-player" disabled={requestBusy===person.user_id} onClick={()=>sendGlobalContactRequest(person)}><MessageCircle size={14}/> {requestBusy===person.user_id?"جارٍ الإرسال...":"إرسال طلب تواصل"}</button></div></article>)}</div>:<div className="search-empty" role="status" aria-live="polite"><Search size={24}/><b>{globalNotice||"لا توجد نتائج مطابقة"}</b><p>النتائج لا تشمل الحسابات الخاصة أو غير المعتمدة.</p></div>):(results.length?<div className="search-result-grid">{results.map(row=><article className="search-result-card" key={row.id}><div className="search-result-icon">{row.type==="player"?<Users/>:row.type==="academy"?<Building2/>:row.type==="coach"?<ClipboardList/>:<Users/>}</div><div className="search-result-copy"><span>{row.typeLabel}</span><h3>{row.name||"اسم غير متاح"}</h3><p>{row.detail||"لا توجد تفاصيل إضافية"}</p>{row.type==="player"&&<><small>{row.age===null?"السن غير متاح":"السن: "+row.age+" سنة"}</small><button type="button" className="search-open-player" onClick={()=>onOpenPlayer?.(row.record)}>فتح ملف اللاعب</button></>}</div></article>)}</div>:<div className="search-empty"><Search size={24}/><b>{t("none")}</b><p>جرّب تعديل عبارة البحث أو إزالة بعض الفلاتر.</p></div>)}</section>
     <section className="search-limit-note"><ShieldCheck size={18}/><div><b>حدود البحث</b><p>بحث المؤسسة يقتصر على سجلاتها. البحث العام يعرض اللاعبين الذين جعلوا ملفاتهم عامة واجتازوا اعتماد LIORVEN فقط. لا توجد مقارنة أداء أو ترتيب مواهب أو ترشيحات آلية في هذه المرحلة.</p></div></section>
+    {selectedCoach&&<div className="coach-public-overlay" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setSelectedCoach(null);}}>
+      <section className="coach-public-card" role="dialog" aria-modal="true" aria-label={language==="ar"?"صفحة المدرب":"Coach profile"}>
+        <button type="button" className="coach-public-close" onClick={()=>setSelectedCoach(null)} aria-label={language==="ar"?"إغلاق":"Close"}>×</button>
+        <div className="coach-public-heading"><span>LIORVEN · COACH</span><h2>{selectedCoach.name||selectedCoach.full_name||"مدرب LIORVEN"}</h2><p>{selectedCoach.specialty||"التخصص غير محدد"}</p></div>
+        <div className="coach-public-schedule"><h3>{language==="ar"?"أماكن ومواعيد التدريب":"Training locations & times"}</h3>
+          {coachScheduleLoading?<p>{language==="ar"?"جارٍ تحميل المواعيد...":"Loading schedule..."}</p>:coachScheduleNotice?<p role="status">{coachScheduleNotice}</p>:coachSessions.length?<div className="coach-public-session-list">{coachSessions.map(row=><article key={row.id}><b>{row.title}</b><span>{(language==="ar"?["السبت","الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة"]:["Saturday","Sunday","Monday","Tuesday","Wednesday","Thursday","Friday"])[Number(row.day_of_week)]} · {String(row.start_time).slice(0,5)} · {row.duration_minutes} {language==="ar"?"دقيقة":"min"}</span><small>{row.location_name}{row.city?" · "+row.city:""}</small></article>)}</div>:<p>{language==="ar"?"لم يعلن المدرب عن مواعيد تدريب عامة حتى الآن.":"No public training times have been listed yet."}</p>}
+        </div>
+        {selectedCoach.user_id&&<div className="coach-public-actions"><button type="button" className="btn primary" disabled={coachContactBusy} onClick={sendCoachContactRequest}>{coachContactBusy?(language==="ar"?"جارٍ الإرسال...":"Sending..."):(language==="ar"?"إرسال طلب تواصل":"Request contact")}</button>{coachContactNotice&&<p role="status">{coachContactNotice}</p>}</div>}
+        <p className="coach-public-privacy">{language==="ar"?"بيانات الاتصال الشخصية لا تظهر للعامة. التواصل يتم من داخل LIORVEN بعد موافقة المدرب.":"Personal contact details are never public. Contact takes place inside LIORVEN after the coach accepts."}</p>
+      </section>
+    </div>}
   </div>;
 }
