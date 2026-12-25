@@ -3676,6 +3676,7 @@ function CoreMessagingCenter({ user, initialConversationId=null, initialTab="inb
   const [inbox,setInbox]=useState([]),[requests,setRequests]=useState([]),[voicemails,setVoicemails]=useState([]),[missedCalls,setMissedCalls]=useState([]),[callHistory,setCallHistory]=useState([]);
   const [names,setNames]=useState({}),[selected,setSelected]=useState(null),[messages,setMessages]=useState([]),[draft,setDraft]=useState("");
   const [voicemailAvatars,setVoicemailAvatars]=useState({});
+  const [voicemailAudioUrls,setVoicemailAudioUrls]=useState({}),[voicemailAudioLoading,setVoicemailAudioLoading]=useState("");
   const [directory,setDirectory]=useState([]),[directorySearch,setDirectorySearch]=useState(""),[activeTab,setActiveTab]=useState("inbox");
   const [loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[notice,setNotice]=useState("");
   const [recording,setRecording]=useState(false),[recordedBlob,setRecordedBlob]=useState(null),[recordingCall,setRecordingCall]=useState(null),[recordingDuration,setRecordingDuration]=useState(null);
@@ -3820,10 +3821,31 @@ function CoreMessagingCenter({ user, initialConversationId=null, initialTab="inb
     }finally{setBusy(false);}
   }
   async function playVoicemail(row){
-    const {data,error}=await supabase.storage.from("liorven-call-voicemail").createSignedUrl(row.voice_path,60);
-    if(error){setNotice(t("voicemailOpenError")+error.message);return;}
-    try{const audio=new Audio(data.signedUrl);await audio.play();if(row.recipient_user_id===user.id&&!row.read_at){await supabase.from("call_voicemails").update({read_at:new Date().toISOString()}).eq("id",row.id);await refresh();}}
-    catch{setNotice(t("audioPlayError"));}
+    if(!supabase||!row?.id||!user?.id||voicemailAudioLoading)return;
+    const isParticipant=row.caller_user_id===user.id||row.recipient_user_id===user.id;
+    const expectedPrefix=String(row.caller_user_id||"")+"/"+String(row.call_id||"")+"/";
+    if(!isParticipant||!row.voice_path||!row.voice_path.startsWith(expectedPrefix)){
+      setNotice(t("voicemailOpenError")+"Access to this recording is not available.");
+      return;
+    }
+    if(voicemailAudioUrls[row.id])return;
+    setVoicemailAudioLoading(row.id);setNotice("");
+    try{
+      const {data,error}=await supabase.storage.from("liorven-call-voicemail").createSignedUrl(row.voice_path,300);
+      if(error||!data?.signedUrl)throw error||new Error("Signed audio URL unavailable.");
+      setVoicemailAudioUrls(prev=>({...prev,[row.id]:data.signedUrl}));
+    }catch(error){
+      setNotice(t("voicemailOpenError")+(error?.message||"Unknown error"));
+    }finally{setVoicemailAudioLoading("");}
+  }
+  async function markVoicemailRead(row){
+    if(row.recipient_user_id!==user.id||row.read_at)return;
+    try{
+      const {error}=await supabase.from("call_voicemails").update({read_at:new Date().toISOString()})
+        .eq("id",row.id).eq("recipient_user_id",user.id).is("read_at",null);
+      if(error)throw error;
+      setVoicemails(prev=>prev.map(item=>item.id===row.id?{...item,read_at:new Date().toISOString()}:item));
+    }catch(error){setNotice(t("voicemailReadError")+(error?.message||"Unknown error"));}
   }
   const pending=requests.filter(x=>x.recipient_user_id===user.id&&x.status==="pending");
   const unread=inbox.reduce((sum,row)=>sum+Number(row.unread_messages_count||0),0);
@@ -3851,9 +3873,9 @@ function CoreMessagingCenter({ user, initialConversationId=null, initialTab="inb
       </div>}
       {activeTab==="requests"&&<section className="panel"><div className="panel-head"><div><h2>{t("requestsHeading")}</h2><p>{t("requestsDesc")}</p></div></div>{pending.length?pending.map(row=><div className="social-request" key={row.id}><div><b>{names[row.sender_user_id]||t("playerFallback")}</b><small>{new Date(row.created_at).toLocaleString(locale)}</small>{row.note&&<p>{row.note}</p>}</div><div className="social-actions"><button type="button" className="btn primary small" disabled={busy} onClick={()=>respondRequest(row,true)}>{t("accept")}</button><button type="button" className="btn secondary small" disabled={busy} onClick={()=>respondRequest(row,false)}>{t("reject")}</button></div></div>):<div className="empty-state">{t("emptyRequests")}</div>}</section>}
       {activeTab==="calls"&&<section className="panel"><div className="panel-head"><div><h2>{t("callsHeading")}</h2><p>{t("callsDesc")}</p></div></div>{callHistory.length?callHistory.map(call=><div className="social-request" key={call.id}><div><b>{call.caller_user_id===user.id?t("outgoingCall"):t("incomingCall")} · {call.media_type==="video"?t("video"):t("audio")}</b><small>{new Date(call.created_at).toLocaleString(locale)} · {({ended:t("ended"),missed:t("missedStatus"),rejected:t("rejectedStatus"),cancelled:t("cancelledStatus"),accepted:t("acceptedStatus"),ringing:t("ringingStatus")})[call.status]||call.status}</small><small>{call.duration_seconds?call.duration_seconds+" "+t("seconds")+" · ":""}{call.billed_minutes?call.billed_minutes+" "+t("minutesDeducted"):""}</small></div></div>):<div className="empty-state">{t("noCallHistory")}</div>}</section>}
-      {activeTab==="voicemail"&&<><section className="panel"><div className="panel-head"><div><h2>{t("incomingVoicemail")}</h2><p>{t("voicemailDesc")}</p></div></div>{incoming.length?incoming.map(row=><div className="social-request" key={row.id}><div className="voicemail-person"><div className="social-avatar">{voicemailAvatars[row.id+":caller"]?<img src={voicemailAvatars[row.id+":caller"]} alt=""/>:(row.caller_name||"؟").trim().slice(0,1)}</div><div><b>{row.caller_name||t("playerFallback")}</b><small>{new Date(row.created_at).toLocaleString(locale)} · {row.read_at?t("listened"):t("new")} · {row.duration_seconds?row.duration_seconds+" "+t("seconds"):t("voiceMessage")}</small></div></div><button type="button" className="btn secondary small" onClick={()=>playVoicemail(row)}><Play size={15}/> {t("listen")}</button></div>):<div className="empty-state">{t("noIncomingVoicemail")}</div>}</section>
+      {activeTab==="voicemail"&&<><section className="panel"><div className="panel-head"><div><h2>{t("incomingVoicemail")}</h2><p>{t("voicemailDesc")}</p></div></div>{incoming.length?incoming.map(row=><div className="social-request" key={row.id}><div className="voicemail-person"><div className="social-avatar">{voicemailAvatars[row.id+":caller"]?<img src={voicemailAvatars[row.id+":caller"]} alt=""/>:(row.caller_name||"؟").trim().slice(0,1)}</div><div><b>{row.caller_name||t("playerFallback")}</b><small>{new Date(row.created_at).toLocaleString(locale)} · {row.read_at?t("listened"):t("new")} · {row.duration_seconds?row.duration_seconds+" "+t("seconds"):t("voiceMessage")}</small></div></div>{voicemailAudioUrls[row.id]?<audio className="social-voicemail-player" controls preload="none" src={voicemailAudioUrls[row.id]} onPlay={()=>markVoicemailRead(row)} aria-label={t("listen")+" · "+(row.caller_name||t("playerFallback"))}/>:<button type="button" className="btn secondary small" disabled={voicemailAudioLoading===row.id} onClick={()=>playVoicemail(row)}><Play size={15}/> {voicemailAudioLoading===row.id?t("voicemailPreparing"):t("listen")}</button>}</div>):<div className="empty-state">{t("noIncomingVoicemail")}</div>}</section>
         <section className="panel"><div className="panel-head"><div><h2>{t("missedCallsHeading")}</h2><p>{t("missedCallsDesc")}</p></div></div>{missedCalls.length?missedCalls.map(call=><div className="social-request" key={call.id}><div><b>{t("noReply")} {names[call.callee_user_id]||t("accountOwner")}</b><small>{new Date(call.created_at).toLocaleString(locale)}</small></div><div className="social-actions">{recording&&recordingCall?.id===call.id?<button type="button" className="btn secondary small" onClick={stopRecording}><Square size={14}/> {t("stop")}</button>:<button type="button" className="btn secondary small" disabled={recording||busy} onClick={()=>startRecording(call)}><Mic size={14}/> {t("record")}</button>}{recordedBlob&&recordingCall?.id===call.id&&<button type="button" className="btn primary small" disabled={busy} onClick={sendVoicemail}>{t("sendVoice")}</button>}</div></div>):<div className="empty-state">{t("noEligibleMissed")}</div>}</section>
-        {outgoing.length>0&&<section className="panel"><div className="panel-head"><div><h2>{t("sentVoicemailHeading")}</h2></div></div>{outgoing.map(row=><div className="social-request" key={row.id}><div className="voicemail-person"><div className="social-avatar">{voicemailAvatars[row.id+":recipient"]?<img src={voicemailAvatars[row.id+":recipient"]} alt=""/>:(row.recipient_name||"؟").trim().slice(0,1)}</div><div><b>{row.recipient_name||t("recipient")}</b><small>{new Date(row.created_at).toLocaleString(locale)}</small></div></div><button type="button" className="btn secondary small" onClick={()=>playVoicemail(row)}><Play size={15}/> {t("listen")}</button></div>)}</section>}
+        {outgoing.length>0&&<section className="panel"><div className="panel-head"><div><h2>{t("sentVoicemailHeading")}</h2></div></div>{outgoing.map(row=><div className="social-request" key={row.id}><div className="voicemail-person"><div className="social-avatar">{voicemailAvatars[row.id+":recipient"]?<img src={voicemailAvatars[row.id+":recipient"]} alt=""/>:(row.recipient_name||"؟").trim().slice(0,1)}</div><div><b>{row.recipient_name||t("recipient")}</b><small>{new Date(row.created_at).toLocaleString(locale)}</small></div></div>{voicemailAudioUrls[row.id]?<audio className="social-voicemail-player" controls preload="none" src={voicemailAudioUrls[row.id]} onPlay={()=>markVoicemailRead(row)} aria-label={t("listen")+" · "+(row.caller_name||t("playerFallback"))}/>:<button type="button" className="btn secondary small" disabled={voicemailAudioLoading===row.id} onClick={()=>playVoicemail(row)}><Play size={15}/> {voicemailAudioLoading===row.id?t("voicemailPreparing"):t("listen")}</button>}</div>)}</section>}
       </>}
       {activeTab==="directory"&&<section className="panel"><div className="panel-head"><div><h2>{t("directoryHeading")}</h2><p>{t("directoryDesc")}</p></div></div><form className="social-search" onSubmit={searchDirectory}><input value={directorySearch} onChange={e=>setDirectorySearch(e.target.value)} placeholder={t("queryPlaceholder")} minLength={2}/><button type="submit" className="btn secondary" disabled={busy}><Search size={15}/> {t("search")}</button></form><div className="social-profile-grid">{directory.map(person=><article className="social-profile-card" key={person.user_id}><div className="social-avatar">{(person.display_name||"؟").trim().slice(0,1)}</div><b>{person.display_name||t("playerFallback")}</b><small>{person.primary_position||t("positionUnknown")} · {person.age===null?t("ageUnknown"):person.age+" "+t("years")}</small><small>{person.nationality||t("nationalityUnknown")} · {person.dominant_foot||t("footUnknown")}</small><p>{person.profile_summary||""}</p><button type="button" className="btn primary small" disabled={busy} onClick={()=>requestContact(person)}>{t("sendRequest")}</button></article>)}</div></section>}
     </>}
