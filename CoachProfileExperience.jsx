@@ -115,7 +115,7 @@ export default function CoachProfileExperience({ user, language = "ar", supabase
     setBusy(true); setNotice("");
     const nextVisibility = !row.is_public;
     try {
-      const { error } = await supabaseClient.from("coach_training_sessions")
+      const { data, error } = await supabaseClient.from("coach_training_sessions")
         .update({ is_public: nextVisibility })
         .eq("id", row.id)
         .eq("coach_user_id", user.id)
