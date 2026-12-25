@@ -122,7 +122,7 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
     let alive=true;
     async function loadPlayerEntries(){
       if(!selfProfile||!supabaseClient||!user?.id){setPlayerEntries([]);setEntriesLoading(false);return;}
-      setEntriesLoading(true);
+      setPlayerEntries([]);setEntriesLoading(true);setEntryNotice("");
       const {data,error}=await supabaseClient.from("player_profile_entries")
         .select("id,entry_type,title,level,year,organization,created_at")
         .eq("user_id",user.id).order("created_at",{ascending:false}).limit(100);
@@ -212,6 +212,7 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
         setRegistrationRecord(null);setRegistrationAffiliations([]);setRegistrationDocuments([]);
         setRegistrationLoading(false);return;
       }
+      setRegistrationRecord(null);setRegistrationAffiliations([]);setRegistrationDocuments([]);setClubClaim(null);setClubClaimName("");
       setRegistrationLoading(true);setRegistrationNotice("");
       const [recordResult,affiliationResult,documentResult,claimResult]=await Promise.all([
         supabaseClient.from("player_records")
@@ -254,7 +255,7 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
     let alive=true;
     async function loadMedia(){
       if(!selfProfile || !supabaseClient || !user?.id){setMediaItems([]);setMediaLoading(false);return;}
-      setMediaLoading(true);setMediaNotice("");
+      setMediaItems([]);setMediaLoading(true);setMediaNotice("");
       const {data,error}=await supabaseClient.from("user_personal_media")
         .select("id,user_id,title,kind,mime_type,size_bytes,created_at,object_path")
         .eq("user_id",user.id)
@@ -273,7 +274,7 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
       if(!selfProfile||!user?.id||!supabaseClient||playerHistory){
         setOwnedHistory(null);setHistoryLoading(false);return;
       }
-      setHistoryLoading(true);
+      setOwnedHistory(null);setHistoryLoading(true);
       const {data:playerRows,error:playerError}=await supabaseClient.from("players")
         .select("id").eq("user_id",user.id);
       if(!alive)return;
