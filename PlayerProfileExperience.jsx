@@ -387,7 +387,7 @@ function PlayerCallCenter({ user, supabaseClient }) {
 
   async function loadWallet(){
     const {data,error}=await supabaseClient.from("call_wallets")
-      .select("voice_minutes_remaining,video_minutes_remaining,package_price_egp,package_status,package_expires_at")
+      .select("voice_minutes_remaining,video_minutes_remaining,voice_minutes_granted,video_minutes_granted,package_price_egp,package_status,package_expires_at")
       .eq("user_id",user.id).maybeSingle();
     if(!error)setWallet(data||null);
   }
@@ -503,7 +503,7 @@ function PlayerCallCenter({ user, supabaseClient }) {
     if(!conversationId||callBusy||callRef.current)return;
     setCallBusy(true);setCallNotice("");
     const {data:callId,error}=await supabaseClient.rpc("create_call_session",{p_conversation_id:conversationId,p_media_type:mediaType});
-    if(error){setCallBusy(false);setCallNotice(error.message.includes("No active call minutes")?"لا يوجد رصيد كافٍ في الباقة لهذا النوع من المكالمات.":"تعذر إنشاء المكالمة: "+error.message);return;}
+    if(error){setCallBusy(false);setCallNotice(error.message.includes("No active call minutes")?"لا يوجد رصيد كافٍ في الباقة لهذا النوع من المكالمات.":error.message.includes("Guardian approval")?"يلزم اعتماد ولي الأمر للمكالمات في حساب اللاعب القاصر.":"تعذر إنشاء المكالمة: "+error.message);return;}
     const {data:call,error:readError}=await supabaseClient.from("call_sessions")
       .select("id,conversation_id,caller_user_id,callee_user_id,media_type,status,channel_topic,accepted_at,max_duration_seconds,created_at")
       .eq("id",callId).single();
@@ -551,7 +551,11 @@ function PlayerCallCenter({ user, supabaseClient }) {
     </div>
     <div className="player-package-usage">
       <div className="player-section-heading"><div><h4>باقة المكالمات</h4><p>20 جنيهًا: 20 دقيقة صوت و5 دقائق فيديو عند تفعيل الباقة.</p></div></div>
-      <p className="player-inline-note">{walletActive?"رصيد الباقة الفعلي ظاهر أعلاه.":"لا توجد باقة مكالمات مفعّلة لهذا الحساب حاليًا."}{wallet?.package_expires_at?" تنتهي في "+new Date(wallet.package_expires_at).toLocaleDateString("ar-EG")+".":""}</p>
+      <div className="player-career-stats">
+        <div><b>{walletActive?Math.max(0,(wallet.voice_minutes_granted||20)-wallet.voice_minutes_remaining):0} دقيقة</b><small>استهلاك الصوت</small></div>
+        <div><b>{walletActive?Math.max(0,(wallet.video_minutes_granted||5)-wallet.video_minutes_remaining):0} دقيقة</b><small>استهلاك الفيديو</small></div>
+      </div>
+      <p className="player-inline-note">{walletActive?"الأرقام تعرض الاستهلاك الفعلي والرصيد المتبقي.":"لا توجد باقة مكالمات مفعّلة لهذا الحساب حاليًا."}{wallet?.package_expires_at?" تنتهي في "+new Date(wallet.package_expires_at).toLocaleDateString("ar-EG")+".":""}</p>
     </div>
     <label className="player-call-conversation">المحادثة
       <select value={conversationId} onChange={e=>setConversationId(e.target.value)} disabled={!!activeCall||callBusy}>
