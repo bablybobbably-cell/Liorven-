@@ -98,3 +98,26 @@ A second read-only catalog inspection clarified the current request path:
 2. Verify the exact internal guardian request/response function definitions and their EXECUTE grants before choosing the server-side call path.
 3. Do not create a Supabase development branch yet: the project currently has no development branches. Branch creation can incur hourly compute charges and requires the user's cost approval; no branch or paid resource has been created.
 4. No production database change, client-code change, merge, or deployment was performed in this verification.
+
+
+## Guardian RPC and frontend call-path verification — 2026-12-26
+
+Read-only inspection of all live routines whose names contain `guardian`, plus the development-branch `main.jsx`, established the following:
+- There is no live routine named for creating/requesting a guardian link. The only request-related trigger behavior is the audit trigger that records an INSERT if one occurs; it does not create or authorize a request.
+- The current development-branch `main.jsx` contains no references to `guardian_links`, `respond_to_guardian_request`, `set_adult_guardian_delegation`, or `guardian_update_player_registration_details`. The player self-registration path still directly inserts into `public.player_records`.
+- The live internal routines `private.respond_to_guardian_request`, `private.set_adult_guardian_delegation`, and `private.guardian_update_player_registration_details` are SECURITY DEFINER and have authenticated EXECUTE on their private-schema functions. They perform actor checks internally: the player must respond to a pending link; only the player can grant/revoke adult delegation; guardian registration assistance requires the corresponding active permission and an incomplete/rejected registration.
+- Their `public.*` wrapper functions currently show EXECUTE for `postgres` and `service_role`, but not `authenticated`. Therefore the public wrappers are not currently an authenticated-client RPC path. Do not grant authenticated EXECUTE without a reviewed design and tests.
+- The live `guardian_get_player_profile_summary` and `guardian_get_player_progress` public wrappers likewise show no authenticated EXECUTE grant in the inspected ACL output. The internal private functions have their own actor/permission checks; do not infer that a public client can call them through PostgREST.
+- The live `private.write_audit_event` is executable only by postgres in its inspected ACL. Existing audit triggers call it under their definer context; new client-facing routines should not expose it directly.
+
+### Confirmed integration gap
+There is currently no connected end-to-end guardian request/approval flow in the inspected player registration frontend. A guardian request UI/RPC cannot be assumed to exist just because the table, policies, triggers, and internal routines exist. The registration insert also has no consent-event write and is not transactionally coupled to any guardian decision.
+
+### Safe implementation order
+1. Resolve the mismatch between the frontend direct INSERT and actual table grants/RLS, without broadly granting client table writes.
+2. Design one narrowly scoped server-side guardian request endpoint and one player approval endpoint; keep the approval actor check in the database.
+3. Design the player registration endpoint to atomically validate the applicable consent and create the one canonical player record plus immutable decision events.
+4. Only after age/legal sign-off and an isolated test baseline, add owner-only audited search and QR resolution.
+5. Verify each endpoint's effective EXECUTE grants, table privileges, RLS behavior, audit events, and negative cases using authenticated/non-owner test identities.
+
+No grants, routines, frontend code, policies, or production data were changed by this verification.
