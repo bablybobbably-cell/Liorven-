@@ -123,16 +123,16 @@ const COMMUNICATION_EXTRA_TEXT = {
 };
 
 const VOICEMAIL_PLAYBACK_TEXT = {
- ar:{voicemailPreparing:"جارٍ تجهيز التسجيل...",voicemailReadError:"تعذر تحديث حالة الاستماع: ",voicemailExpired:"انتهت صلاحية رابط الصوت المؤقت. اضغط استماع لإنشاء رابط جديد."},
- en:{voicemailPreparing:"Preparing audio...",voicemailReadError:"Unable to update listening status: ",voicemailExpired:"The temporary audio link expired. Select Listen to create a new one."},
- fr:{voicemailPreparing:"Préparation de l’audio...",voicemailReadError:"Impossible de mettre à jour l’état d’écoute : ",voicemailExpired:"Le lien audio temporaire a expiré. Sélectionnez Écouter pour en créer un nouveau."},
- es:{voicemailPreparing:"Preparando el audio...",voicemailReadError:"No se pudo actualizar el estado de escucha: ",voicemailExpired:"El enlace de audio temporal ha caducado. Selecciona Escuchar para crear otro."},
- de:{voicemailPreparing:"Audio wird vorbereitet...",voicemailReadError:"Wiedergabestatus konnte nicht aktualisiert werden: ",voicemailExpired:"Der temporäre Audiolink ist abgelaufen. Wähle Anhören, um einen neuen zu erstellen."},
- it:{voicemailPreparing:"Preparazione dell’audio...",voicemailReadError:"Impossibile aggiornare lo stato di ascolto: ",voicemailExpired:"Il collegamento audio temporaneo è scaduto. Seleziona Ascolta per crearne uno nuovo."},
- pt:{voicemailPreparing:"Preparando o áudio...",voicemailReadError:"Não foi possível atualizar o estado de reprodução: ",voicemailExpired:"O link temporário do áudio expirou. Selecione Ouvir para criar outro."},
- tr:{voicemailPreparing:"Ses hazırlanıyor...",voicemailReadError:"Dinleme durumu güncellenemedi: ",voicemailExpired:"Geçici ses bağlantısının süresi doldu. Yeni bağlantı oluşturmak için Dinle'yi seçin."},
- ru:{voicemailPreparing:"Подготовка аудио...",voicemailReadError:"Не удалось обновить статус прослушивания: ",voicemailExpired:"Срок действия временной аудиоссылки истёк. Нажмите «Прослушать», чтобы создать новую."},
- zh:{voicemailPreparing:"正在准备音频...",voicemailReadError:"无法更新收听状态：",voicemailExpired:"临时音频链接已过期。请点击“收听”以创建新链接。"}
+ ar:{voicemailPreparing:"جارٍ تجهيز التسجيل...",voicemailReadError:"تعذر تحديث حالة الاستماع: ",voicemailExpired:"انتهت صلاحية رابط الصوت المؤقت. اضغط استماع لإنشاء رابط جديد.",voicemailAccessDenied:"لا تملك صلاحية الوصول إلى هذا التسجيل.",voicemailUrlUnavailable:"رابط التسجيل المؤقت غير متاح."},
+ en:{voicemailPreparing:"Preparing audio...",voicemailReadError:"Unable to update listening status: ",voicemailExpired:"The temporary audio link expired. Select Listen to create a new one.",voicemailAccessDenied:"You are not authorized to access this recording.",voicemailUrlUnavailable:"The temporary audio link is unavailable."},
+ fr:{voicemailPreparing:"Préparation de l’audio...",voicemailReadError:"Impossible de mettre à jour l’état d’écoute : ",voicemailExpired:"Le lien audio temporaire a expiré. Sélectionnez Écouter pour en créer un nouveau.",voicemailAccessDenied:"Vous n’êtes pas autorisé à accéder à cet enregistrement.",voicemailUrlUnavailable:"Le lien audio temporaire est indisponible."},
+ es:{voicemailPreparing:"Preparando el audio...",voicemailReadError:"No se pudo actualizar el estado de escucha: ",voicemailExpired:"El enlace de audio temporal ha caducado. Selecciona Escuchar para crear otro.",voicemailAccessDenied:"No tienes permiso para acceder a esta grabación.",voicemailUrlUnavailable:"El enlace de audio temporal no está disponible."},
+ de:{voicemailPreparing:"Audio wird vorbereitet...",voicemailReadError:"Wiedergabestatus konnte nicht aktualisiert werden: ",voicemailExpired:"Der temporäre Audiolink ist abgelaufen. Wähle Anhören, um einen neuen zu erstellen.",voicemailAccessDenied:"Du bist nicht berechtigt, diese Aufnahme abzurufen.",voicemailUrlUnavailable:"Der temporäre Audiolink ist nicht verfügbar."},
+ it:{voicemailPreparing:"Preparazione dell’audio...",voicemailReadError:"Impossibile aggiornare lo stato di ascolto: ",voicemailExpired:"Il collegamento audio temporaneo è scaduto. Seleziona Ascolta per crearne uno nuovo.",voicemailAccessDenied:"Non sei autorizzato ad accedere a questa registrazione.",voicemailUrlUnavailable:"Il collegamento audio temporaneo non è disponibile."},
+ pt:{voicemailPreparing:"Preparando o áudio...",voicemailReadError:"Não foi possível atualizar o estado de reprodução: ",voicemailExpired:"O link temporário do áudio expirou. Selecione Ouvir para criar outro.",voicemailAccessDenied:"Você não tem permissão para acessar esta gravação.",voicemailUrlUnavailable:"O link temporário do áudio não está disponível."},
+ tr:{voicemailPreparing:"Ses hazırlanıyor...",voicemailReadError:"Dinleme durumu güncellenemedi: ",voicemailExpired:"Geçici ses bağlantısının süresi doldu. Yeni bağlantı oluşturmak için Dinle'yi seçin.",voicemailAccessDenied:"Bu kayda erişim yetkiniz yok.",voicemailUrlUnavailable:"Geçici ses bağlantısı kullanılamıyor."},
+ ru:{voicemailPreparing:"Подготовка аудио...",voicemailReadError:"Не удалось обновить статус прослушивания: ",voicemailExpired:"Срок действия временной аудиоссылки истёк. Нажмите «Прослушать», чтобы создать новую.",voicemailAccessDenied:"У вас нет доступа к этой записи.",voicemailUrlUnavailable:"Временная аудиоссылка недоступна."},
+ zh:{voicemailPreparing:"正在准备音频...",voicemailReadError:"无法更新收听状态：",voicemailExpired:"临时音频链接已过期。请点击“收听”以创建新链接。",voicemailAccessDenied:"您无权访问此录音。",voicemailUrlUnavailable:"临时音频链接不可用。"}
 };
 
 const SHELL_TRANSLATIONS = {
@@ -3838,14 +3838,14 @@ function CoreMessagingCenter({ user, initialConversationId=null, initialTab="inb
     const isParticipant=row.caller_user_id===user.id||row.recipient_user_id===user.id;
     const expectedPrefix=String(row.caller_user_id||"")+"/"+String(row.call_id||"")+"/";
     if(!isParticipant||!row.voice_path||!row.voice_path.startsWith(expectedPrefix)){
-      setNotice(t("voicemailOpenError")+"Access to this recording is not available.");
+      setNotice(t("voicemailAccessDenied"));
       return;
     }
     if(voicemailAudioUrls[row.id])return;
     setVoicemailAudioLoading(row.id);setNotice("");
     try{
       const {data,error}=await supabase.storage.from("liorven-call-voicemail").createSignedUrl(row.voice_path,300);
-      if(error||!data?.signedUrl)throw error||new Error("Signed audio URL unavailable.");
+      if(error||!data?.signedUrl)throw error||new Error(t("voicemailUrlUnavailable"));
       setVoicemailAudioUrls(prev=>({...prev,[row.id]:data.signedUrl}));
     }catch(error){
       setNotice(t("voicemailOpenError")+(error?.message||"Unknown error"));
