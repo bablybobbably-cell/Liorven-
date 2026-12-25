@@ -77,11 +77,7 @@ create policy coach_training_sessions_owner_update
   using (coach_user_id = (select auth.uid()))
   with check (
     coach_user_id = (select auth.uid())
-    and exists (
-      select 1 from public.coaches c
-      where c.user_id = (select auth.uid())
-        and c.status = 'active'
-    )
+    and public.is_current_user_active_liorven_coach()
   );
 
 drop policy if exists coach_training_sessions_owner_delete on public.coach_training_sessions;
