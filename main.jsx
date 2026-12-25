@@ -3676,8 +3676,13 @@ function SocialInboxBadge({ user, onClick }) {
     if(!supabase||!user?.id)return;
     let alive=true;
     const load=async()=>{
-      const [inbox,voice]=await Promise.all([supabase.rpc("get_message_inbox"),supabase.rpc("get_my_call_voicemails")]);
-      if(alive)setCount((inbox.data||[]).reduce((sum,row)=>sum+Number(row.unread_messages_count||0),0)+(voice.data||[]).filter(row=>row.recipient_user_id===user.id&&!row.read_at).length);
+      try{
+        const [inbox,voice]=await Promise.all([supabase.rpc("get_message_inbox"),supabase.rpc("get_my_call_voicemails")]);
+        if(!alive||inbox.error||voice.error)return;
+        setCount((inbox.data||[]).reduce((sum,row)=>sum+Number(row.unread_messages_count||0),0)+(voice.data||[]).filter(row=>row.recipient_user_id===user.id&&!row.read_at).length);
+      }catch{
+        // Keep the last known badge count during temporary network failures.
+      }
     };
     load();const timer=window.setInterval(load,30000);
     return ()=>{alive=false;window.clearInterval(timer);};
