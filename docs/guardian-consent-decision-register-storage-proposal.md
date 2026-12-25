@@ -1,0 +1,43 @@
+# LIORVEN Guardian Decision Register — Storage and Search Design
+
+Status: **Design proposal only. Not applied to the live Supabase project.**
+
+## Verified identity model
+- Canonical player key: `public.player_records.user_id`; do not create duplicate player records.
+- Player display name: `public.profiles.display_name`; date of birth: `public.player_records.date_of_birth`.
+- Existing guardian relationship: `public.guardian_links`, protected by RLS and an audit trigger.
+- Existing owner check: `private.is_platform_owner()`.
+- Important discrepancy: existing guardian helper SQL currently uses 18 years, while the proposed Egyptian civil-majority policy discussed in this project uses 21. No age-expiry/delegation change should be made until Egyptian counsel confirms the applicable threshold and the migration history is reconciled.
+
+## Append-only decision events
+Proposed `public.guardian_consent_events`, keyed to the existing player UUID, records:
+- player UUID, guardian Auth UUID, actor UUID and actor role;
+- event type (grant, refusal, withdrawal, media/profile choice change, deletion request/processing, guardian-link request/approval/rejection, delegation grant/revocation);
+- decision dimension (registration/data, media publication, in-platform profile) and boolean choice where applicable;
+- guardian relationship and authority-verification method/reference;
+- exact consent text, consent version, privacy-policy version, timestamp, and limited non-secret metadata.
+
+Enable RLS and deny direct client table access. Use narrowly scoped server-side RPCs with fixed search_path and explicit actor checks. Reject UPDATE/DELETE with a trigger; corrections and withdrawals are new events. Never store passwords, OTPs, or unnecessary identity-document contents.
+
+## QR lookup
+Proposed separate `public.player_qr_lookup_tokens`: canonical player UUID, unique token hash, created/rotated/revoked timestamps. QR payload carries only a high-entropy opaque token. Store only its cryptographic hash. Owner authentication is still required; QR is not authorization. Tokens can be rotated/revoked and every lookup is audited.
+
+## Owner-only search
+One server-side endpoint accepts exactly one of:
+- partial/full player name (return disambiguation candidates);
+- canonical player UUID / LIORVEN identifier;
+- QR token (hash and resolve; never echo it).
+
+Every call requires authenticated `auth.uid()` and `private.is_platform_owner()`. Search results contain only minimum identity fields needed to distinguish duplicates. A second owner-only RPC returns the selected player's full chronological timeline. Never expose guardian contact details or authority documents in search results.
+
+## Retention and deletion
+Keep decision evidence only while a lawful retention basis exists. A deletion request is itself recorded. At the end of the lawful retention period, delete or irreversibly de-identify records as required. Do not promise universal deletion within three days without legal validation. Historical events retain the exact policy and consent versions.
+
+## Registration integration gap
+Current `PlayerSelfRegistrationStart.createPlayerRecord` inserts a `player_records` row after DOB/position entry with status `incomplete`; it does not first collect guardian consent. The live schema has no consent-event table. Do not simulate legal consent in localStorage. Implement the registration gate together with the reviewed migration and server-side RPC so consent and registration transition are atomic.
+
+## Required tests
+Duplicate full names; partial-name privacy; non-owner denial; QR resolution, rotation and revocation; exact UUID lookup; full owner timeline; rejected event UPDATE/DELETE; withdrawal as a new event; independent media/profile choices; guardian-reference minimization; approved retention schedule; all counsel-approved age bands.
+
+## Release boundary
+Design only. Reconcile with live migration history, test in an isolated Supabase project, obtain Egyptian legal review of age/consent/retention wording, and obtain explicit approval before any production database change or deployment.
