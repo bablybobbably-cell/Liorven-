@@ -496,70 +496,120 @@ function DashboardApp({ workspace = null }) {
 
 
 function LIORVENOnlineAcademy() {
+  const auth = useContext(AuthContext);
+  const playerKey = auth?.user?.id || "demo";
   const tracks = [
-    {id:"technical",title:"المهارات الفنية",level:"كل المستويات",description:"التحكم بالكرة، التمرير، الاستلام، المراوغة والتسديد.",lessons:["أساسيات التحكم بالكرة","التمرير والاستلام الصحيح","المراوغة وتغيير الاتجاه","أساسيات التسديد"]},
-    {id:"tactical",title:"الفهم التكتيكي",level:"متوسط ومتقدم",description:"فهم الملعب، التحرك بدون كرة، التمركز واتخاذ القرار.",lessons:["قراءة الملعب قبل استلام الكرة","التحرك بدون كرة","المبادئ الدفاعية والهجومية","اتخاذ القرار تحت الضغط"]},
-    {id:"physical",title:"الإعداد البدني",level:"كل المستويات",description:"السرعة، الرشاقة، التوازن، التحمل والتعافي.",lessons:["الرشاقة والتوازن","أساسيات السرعة","التحمل للاعب كرة القدم","الإحماء والتعافي"]},
-    {id:"positions",title:"التخصص حسب مركز اللعب",level:"كل المراكز",description:"مسارات تعليمية لحارس المرمى والمدافع والوسط والمهاجم.",lessons:["مهام حارس المرمى","أساسيات المدافع","لاعب الوسط وصناعة اللعب","المهاجم والتحرك داخل المنطقة"]},
-    {id:"mindset",title:"الاستعداد الذهني",level:"كل المستويات",description:"التركيز، الانضباط، الثقة والتعامل مع ضغط المنافسة.",lessons:["التركيز أثناء المباراة","الانضباط الرياضي","التعامل مع الأخطاء","الثقة والعمل الجماعي"]},
-    {id:"nutrition",title:"التغذية الرياضية",level:"كل المستويات",description:"مبادئ التغذية والترطيب والاستشفاء للاعب كرة القدم.",lessons:["وجبة اللاعب المتوازنة","الترطيب أثناء النشاط","التغذية قبل وبعد التدريب","متى تستشير مختص التغذية"]},
+    {
+      id:"technical", title:"المهارات الفنية", level:"أساسي", description:"التحكم بالكرة والتمرير والاستلام والمراوغة والتسديد.",
+      lessons:[
+        {title:"التحكم بالكرة",goal:"الحفاظ على الكرة قريبة من القدم أثناء الحركة.",explain:"استخدم لمسات قصيرة ومتبادلة بباطن القدم وخارجها. ارفع رأسك بين اللمسات لملاحظة المساحة.",practice:"تحرك بالكرة في مساحة آمنة لمدة 3 جولات، كل جولة دقيقة، مع راحة قصيرة بينها.",duration:"5 دقائق",safety:"ابدأ ببطء واترك مساحة كافية حولك."},
+        {title:"التمرير والاستلام",goal:"تمرير الكرة بدقة واستلامها في اتجاه الحركة.",explain:"ثبت قدم الارتكاز بجانب الكرة ووجّهها نحو الهدف. عند الاستلام، خفف سرعة الكرة بلمسة أولى نحو المساحة المناسبة.",practice:"نفذ 3 مجموعات من 10 تمريرات مع حائط أو زميل، وبدّل القدم المستخدمة.",duration:"8 دقائق",safety:"استخدم سطحًا مستويًا وآمنًا."},
+        {title:"المراوغة وتغيير الاتجاه",goal:"تغيير اتجاه الحركة مع الاحتفاظ بالسيطرة على الكرة.",explain:"استخدم لمسات قصيرة قبل تغيير الاتجاه، وغيّر سرعة الحركة بعد تجاوز العلامة.",practice:"ضع 4 علامات متباعدة وراوغ بينها 4 مرات، ثم كرر بالقدم الأخرى.",duration:"8 دقائق",safety:"لا ترفع السرعة قبل إتقان التحكم."},
+        {title:"أساسيات التسديد",goal:"تحسين توجيه التسديدة والتوازن.",explain:"انظر إلى الهدف، وضع قدم الارتكاز بجانب الكرة، وحافظ على توازن الجسم بعد التسديد.",practice:"سدد 10 كرات من مسافة مناسبة نحو هدف واسع، وسجل عدد المحاولات الدقيقة.",duration:"8 دقائق",safety:"لا تسدد باتجاه أشخاص أو أماكن غير آمنة."}
+      ]
+    },
+    {
+      id:"tactical", title:"الفهم التكتيكي", level:"أساسي", description:"الملاحظة والتمركز والتحرك واتخاذ القرار.",
+      lessons:[
+        {title:"النظر حولك قبل استلام الكرة",goal:"معرفة الخيارات قبل وصول الكرة.",explain:"ارفع رأسك وانظر حولك أكثر من مرة قبل الاستلام لتحديد الزميل والمساحة والضغط.",practice:"مع زميل، اطلب منه الإشارة إلى لون أو جهة قبل التمرير إليك، ثم استلم ومرر.",duration:"6 دقائق",safety:"نفذ التدريب في مساحة خالية من العوائق."},
+        {title:"التحرك بعد التمرير",goal:"عدم التوقف بعد تمرير الكرة.",explain:"بعد التمرير تحرك إلى مساحة جديدة لتوفر خيارًا آخر لزميلك.",practice:"نفذ تمرين تمرير وتحرك مع زميل لمدة 3 جولات قصيرة.",duration:"6 دقائق",safety:"حافظ على مسافة آمنة أثناء الحركة."},
+        {title:"المساحة والتمركز",goal:"اختيار مكان يساعد الفريق.",explain:"ابتعد عن ازدحام الزملاء، وافتح زاوية تمرير، وراقب موقع الكرة والمرمى.",practice:"تحرك دون كرة بين 3 مناطق محددة، واطلب تمرير الكرة عندما تصبح زاوية الاستلام واضحة.",duration:"6 دقائق",safety:"تجنب الاحتكاك غير الضروري."}
+      ]
+    },
+    {
+      id:"physical", title:"الإعداد البدني الأساسي", level:"أساسي", description:"الإحماء والحركة والرشاقة والتحمل بصورة آمنة.",
+      lessons:[
+        {title:"الإحماء قبل التدريب",goal:"تهيئة الجسم تدريجيًا قبل المجهود.",explain:"ابدأ بالمشي والحركة الخفيفة، ثم حركات ديناميكية مريحة للمفاصل والعضلات.",practice:"نفذ إحماءً خفيفًا لمدة 5 إلى 8 دقائق قبل أي حصة.",duration:"5–8 دقائق",safety:"توقف عند الألم أو الدوار أو ضيق النفس غير المعتاد."},
+        {title:"الرشاقة وتغيير الاتجاه",goal:"التحكم في خطوات الجسم عند تغيير الاتجاه.",explain:"استخدم خطوات قصيرة ومتزنة، واثنِ الركبتين قليلًا عند التباطؤ وتغيير الاتجاه.",practice:"تحرك بين 3 علامات بسرعة مريحة، وكرر 4 مرات مع راحة كافية.",duration:"6 دقائق",safety:"لا تنفذ الاختبار على أرض زلقة."},
+        {title:"العودة للهدوء بعد التدريب",goal:"إنهاء الحصة تدريجيًا.",explain:"خفف سرعة الحركة تدريجيًا ثم امشِ بهدوء واشرب الماء حسب احتياجك.",practice:"امشِ بهدوء لدقائق قليلة بعد انتهاء التمرين.",duration:"3–5 دقائق",safety:"هذه إرشادات عامة وليست خطة علاج أو تأهيل للإصابات."}
+      ]
+    },
+    {
+      id:"positions", title:"أساسيات مراكز اللعب", level:"أساسي", description:"مبادئ أولية لحارس المرمى والمدافع والوسط والمهاجم.",
+      lessons:[
+        {title:"حارس المرمى",goal:"فهم وضع الاستعداد ومتابعة الكرة.",explain:"حافظ على وضع متوازن، وراقب الكرة واللاعبين، وتحرك بما يتناسب مع اتجاه اللعب.",practice:"تدرب على وضع الاستعداد والتحرك الجانبي الخفيف دون قفزات عالية.",duration:"6 دقائق",safety:"تدريبات التصدي والسقوط تحتاج إشراف مدرب ومساحة مجهزة."},
+        {title:"المدافع",goal:"التعلم على التمركز ومواجهة المهاجم دون اندفاع.",explain:"راقب الكرة والمساحة خلفك، وحافظ على توازن جسمك ولا تندفع قبل اختيار اللحظة المناسبة.",practice:"تدرب مع زميل على التحرك الجانبي والمحافظة على المسافة دون تدخل بدني.",duration:"6 دقائق",safety:"تجنب الالتحامات في التدريب الفردي."},
+        {title:"لاعب الوسط",goal:"استلام الكرة والبحث عن خيار تمرير واضح.",explain:"افتح جسمك نحو الملعب، وانظر قبل الاستلام، وحاول اختيار تمريرة بسيطة ودقيقة.",practice:"نفذ تمريرًا من لمستين مع زميل مع تغيير زاوية الاستلام.",duration:"6 دقائق",safety:"ابدأ بسرعة مناسبة لمستواك."},
+        {title:"المهاجم",goal:"فهم التحرك إلى المساحة واستقبال التمريرة.",explain:"راقب المدافع والكرة، وتحرك إلى مساحة متاحة بدل الوقوف خلف المدافع مباشرة.",practice:"تدرب على تحرك قصير لاستقبال تمريرة ثم السيطرة على الكرة دون تسديد قوي.",duration:"6 دقائق",safety:"التدريب على إنهاء الهجمات يكون في اتجاه مرمى آمن."}
+      ]
+    }
   ];
-  const [trackId,setTrackId]=useState("technical");
-  const [lessonIndex,setLessonIndex]=useState(0);
-  const [completed,setCompleted]=useState(()=>{
-    try{return JSON.parse(localStorage.getItem("liorven-eacademy-progress")||"[]");}catch{return [];}
+  const weeklyPlan = [
+    {day:"اليوم الأول",focus:"مهارات فنية",work:"تحكم بالكرة، تمرير واستلام، مراوغة خفيفة",time:"20 دقيقة"},
+    {day:"اليوم الثاني",focus:"راحة أو نشاط خفيف",work:"مشي مريح وحركة خفيفة حسب القدرة",time:"اختياري"},
+    {day:"اليوم الثالث",focus:"فهم تكتيكي",work:"النظر قبل الاستلام، التمرير والتحرك، التمركز",time:"15–20 دقيقة"},
+    {day:"اليوم الرابع",focus:"راحة",work:"راحة واستشفاء",time:"—"},
+    {day:"اليوم الخامس",focus:"إعداد بدني أساسي",work:"إحماء، رشاقة خفيفة، تهدئة",time:"15 دقيقة"},
+    {day:"اليومان السادس والسابع",focus:"اختياري وراحة",work:"مراجعة المهارات أو الراحة حسب جدول اللاعب",time:"حسب القدرة"}
+  ];
+  const storageKey = "liorven-eacademy-progress:" + playerKey;
+  const [trackId,setTrackId] = useState("technical");
+  const [lessonIndex,setLessonIndex] = useState(0);
+  const [completed,setCompleted] = useState(() => {
+    try {
+      const value = JSON.parse(localStorage.getItem(storageKey) || "[]");
+      return Array.isArray(value) ? value.filter(x => typeof x === "string") : [];
+    } catch { return []; }
   });
-  const [audience,setAudience]=useState("هاوٍ");
-  const track=tracks.find(x=>x.id===trackId)||tracks[0];
-  const lessonKey=(id,index)=>id+":"+index;
-  const doneCount=completed.length;
-  function toggleLesson(){
-    const key=lessonKey(track.id,lessonIndex);
-    const next=completed.includes(key)?completed.filter(x=>x!==key):[...completed,key];
+  const track = tracks.find(x => x.id === trackId) || tracks[0];
+  const lesson = track.lessons[Math.min(lessonIndex, track.lessons.length - 1)];
+  const lessonKey = (id,index) => id + ":" + index;
+  const totalLessons = tracks.reduce((sum,item) => sum + item.lessons.length,0);
+  const doneCount = completed.length;
+  const progress = Math.round((doneCount / totalLessons) * 100);
+  function toggleLesson() {
+    const key = lessonKey(track.id,lessonIndex);
+    const next = completed.includes(key) ? completed.filter(x => x !== key) : [...completed,key];
     setCompleted(next);
-    try{localStorage.setItem("liorven-eacademy-progress",JSON.stringify(next));}catch{}
+    try { localStorage.setItem(storageKey,JSON.stringify(next)); } catch {}
   }
   return <div className="eacademy-page" dir="rtl">
     <section className="eacademy-hero">
-      <div className="eacademy-kicker">LIORVEN GLOBAL SPORTS ACADEMY</div>
-      <h1>الأكاديمية الإلكترونية</h1>
-      <p>تعلم كرة القدم وطوّر فهمك ومهاراتك من أي مكان في العالم.</p>
-      <div className="eacademy-audience" role="group" aria-label="صفة اللاعب">
-        {["هاوٍ","لاعب أكاديمية","لاعب نادٍ"].map(x=><button key={x} className={audience===x?"active":""} onClick={()=>setAudience(x)}>{x}</button>)}
-      </div>
-      <small>التعلم متاح للجميع، ولا يشترط الانضمام إلى نادٍ أو أكاديمية.</small>
+      <div className="eacademy-kicker">LIORVEN DIGITAL ACADEMY</div>
+      <h1>الأكاديمية الرقمية لكرة القدم</h1>
+      <p>تعلم المهارات الأساسية واتبع برنامجًا تدريبيًا مبسطًا وسجل تقدمك.</p>
+      <small>نسخة أساسية مجانية — لا يوجد اشتراك أو دفع أو تحليل فيديو آلي في هذه المرحلة.</small>
     </section>
     <div className="eacademy-summary">
-      <div><b>{tracks.length}</b><span>مسارات تعليمية</span></div>
-      <div><b>{doneCount}</b><span>دروس مكتملة على هذا الجهاز</span></div>
-      <div><b>10</b><span>لغات مستهدفة للمنصة</span></div>
+      <div><b>{tracks.length}</b><span>مجالات تدريب أساسية</span></div>
+      <div><b>{doneCount}/{totalLessons}</b><span>دروس مكتملة على هذا الجهاز</span></div>
+      <div><b>{progress}%</b><span>نسبة إكمال المحتوى</span></div>
     </div>
     <div className="eacademy-layout">
       <section className="panel eacademy-tracks">
-        <div className="panel-head"><div><h2>المسارات التعليمية</h2><p>اختر المجال الذي تريد تطويره.</p></div></div>
+        <div className="panel-head"><div><h2>مكتبة التمارين والدروس</h2><p>اختر المجال ثم افتح الدرس.</p></div></div>
         <div className="eacademy-track-list">
-          {tracks.map(t=><button key={t.id} className={trackId===t.id?"eacademy-track selected":"eacademy-track"} onClick={()=>{setTrackId(t.id);setLessonIndex(0);}}>
-            <span><b>{t.title}</b><small>{t.description}</small></span>
-            <em>{t.lessons.filter((_,i)=>completed.includes(lessonKey(t.id,i))).length}/{t.lessons.length}</em>
+          {tracks.map(item => <button key={item.id} className={trackId===item.id?"eacademy-track selected":"eacademy-track"} onClick={()=>{setTrackId(item.id);setLessonIndex(0);}}>
+            <span><b>{item.title}</b><small>{item.description}</small></span>
+            <em>{item.lessons.filter((_,i)=>completed.includes(lessonKey(item.id,i))).length}/{item.lessons.length}</em>
           </button>)}
         </div>
       </section>
       <section className="panel eacademy-lessons">
         <div className="panel-head"><div><h2>{track.title}</h2><p>{track.level} · {track.lessons.length} دروس</p></div></div>
         <div className="eacademy-lesson-list">
-          {track.lessons.map((lesson,i)=><button key={lesson} className={lessonIndex===i?"eacademy-lesson active": "eacademy-lesson"} onClick={()=>setLessonIndex(i)}>
-            <span className="eacademy-lesson-number">{i+1}</span><span>{lesson}</span><span className="eacademy-lesson-state">{completed.includes(lessonKey(track.id,i))?"✓":"›"}</span>
+          {track.lessons.map((item,index)=><button key={item.title} className={lessonIndex===index?"eacademy-lesson active":"eacademy-lesson"} onClick={()=>setLessonIndex(index)}>
+            <span className="eacademy-lesson-number">{index+1}</span><span>{item.title}</span><span className="eacademy-lesson-state">{completed.includes(lessonKey(track.id,index))?"✓":"›"}</span>
           </button>)}
         </div>
         <div className="eacademy-current">
-          <span className="eacademy-kicker">الدرس المحدد</span>
-          <h3>{track.lessons[lessonIndex]}</h3>
-          <p>يُضاف محتوى الدرس المرئي والشرح والتمرين والاختبار عند تجهيز المادة التعليمية المعتمدة. لا تُحتسب مشاهدة الدرس وحدها اجتيازًا تعليميًا.</p>
-          <button className="btn primary" onClick={toggleLesson}>{completed.includes(lessonKey(track.id,lessonIndex))?"إلغاء تحديد الدرس كمكتمل":"تحديد الدرس كمكتمل"}</button>
+          <span className="eacademy-kicker">الدرس المحدد · {lesson.duration}</span>
+          <h3>{lesson.title}</h3>
+          <p><b>الهدف:</b> {lesson.goal}</p>
+          <p><b>الشرح:</b> {lesson.explain}</p>
+          <p><b>التطبيق العملي:</b> {lesson.practice}</p>
+          <p><b>السلامة:</b> {lesson.safety}</p>
+          <button className="btn primary" onClick={toggleLesson}>{completed.includes(lessonKey(track.id,lessonIndex))?"إلغاء إكمال الدرس":"تحديد الدرس كمكتمل"}</button>
         </div>
       </section>
     </div>
-    <div className="eacademy-note"><b>ملاحظة:</b> تقدم التعلم في هذه النسخة يُحفظ محليًا على الجهاز فقط. لا تصدر شهادات أو تقييمات معتمدة قبل إضافة المحتوى والاختبارات والمراجعة الرسمية. حسابات القُصّر تخضع لموافقة ولي الأمر وضوابط الخصوصية.</div>
+    <section className="panel eacademy-lessons">
+      <div className="panel-head"><div><h2>برنامج أسبوعي مبسط</h2><p>جدول إرشادي قابل للتعديل حسب العمر والمستوى وجدول تدريب النادي.</p></div></div>
+      <div className="table-wrap"><table><thead><tr><th>اليوم</th><th>التركيز</th><th>التدريب</th><th>المدة</th></tr></thead><tbody>
+        {weeklyPlan.map(item=><tr key={item.day}><td>{item.day}</td><td>{item.focus}</td><td>{item.work}</td><td>{item.time}</td></tr>)}
+      </tbody></table></div>
+    </section>
+    <div className="eacademy-note"><b>حالة الحفظ:</b> تقدم الدروس محفوظ محليًا على هذا الجهاز ومرتبط بمفتاح حساب LIORVEN عند توفره. لم يتم ربطه بعد بقاعدة البيانات أو جواز اللاعب، لذلك لا يظهر على الأجهزة الأخرى ولا يُعد إنجازًا موثقًا. لا تصدر هذه النسخة شهادات معتمدة. يجب مراعاة العمر والحالة البدنية وجدول النادي، والتوقف عند الألم أو الدوار أو التعب غير المعتاد.</div>
   </div>;
 }
 
