@@ -60,12 +60,14 @@ test("provides academy track, lesson-title and weekly-plan translations in every
   }
 });
 
-test("provides all detailed academy lesson content in English", () => {
+test("provides detailed academy lesson content in every supported locale", () => {
   const lessonIds = ["ball-control","passing-receiving","dribbling-direction","shooting-basics","scan-before-receive","move-after-pass","space-positioning","warm-up","agility-basics","cool-down","goalkeeper-basics","defender-basics","midfielder-basics","forward-basics"];
-  for (const id of lessonIds) {
-    for (const part of ["goal","explain","practice","safety","duration"]) {
-      const key = "academy.lesson." + id + "." + part;
-      assert.notEqual(translate(key, "en"), translate(key, "ar"), "English detail missing: " + key);
+  for (const locale of SUPPORTED_LOCALES) {
+    for (const id of lessonIds) {
+      for (const part of ["goal","explain","practice","safety","duration"]) {
+        const key = "academy.lesson." + id + "." + part;
+        assert.notEqual(translate(key, locale.code), key, locale.code + ": " + key);
+      }
     }
   }
 });
