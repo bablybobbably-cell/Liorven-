@@ -231,7 +231,7 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
     if(!allowed.includes(file.type)){setRegistrationNotice("المستندات المقبولة: PDF أو JPG أو PNG.");return;}
     if(file.size>10*1024*1024){setRegistrationNotice("الحد الأقصى لحجم المستند 10 ميجابايت.");return;}
     setDocumentBusy(true);setRegistrationNotice("");
-    const safeName=file.name.normalize("NFKC").replace(/[^\\p{L}\\p{N}._-]+/gu,"_").slice(-80)||"document";
+    const safeName=file.name.normalize("NFKC").replace(/[^\p{L}\p{N}._-]+/gu,"_").slice(-80)||"document";
     const path=`${user.id}/${crypto.randomUUID()}-${safeName}`;
     const bucket="liorven-player-verification";
     const {error:uploadError}=await supabaseClient.storage.from(bucket).upload(path,file,{contentType:file.type,upsert:false});
@@ -445,6 +445,9 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
           <div><b>{registrationRecord.registration_status==="approved"?"معتمد":registrationRecord.registration_status==="submitted"?"قيد المراجعة":registrationRecord.registration_status==="rejected"?"يحتاج استكمالًا":"غير مكتمل"}</b><small>حالة التسجيل</small></div>
           <div><b>{registrationRecord.date_of_birth||"—"}</b><small>تاريخ الميلاد</small></div>
           <div><b>{registrationRecord.playing_position||"—"}</b><small>المركز المسجل</small></div>
+          <div><b>{registrationRecord.preferred_foot==="right"?"اليمنى":registrationRecord.preferred_foot==="left"?"اليسرى":registrationRecord.preferred_foot==="both"?"كلتا القدمين":"—"}</b><small>القدم المفضلة</small></div>
+          <div><b>{registrationRecord.height_cm?registrationRecord.height_cm+" سم":"—"}</b><small>الطول</small></div>
+          <div><b>{registrationRecord.weight_kg?registrationRecord.weight_kg+" كجم":"—"}</b><small>الوزن</small></div>
           <div><b>{registrationRecord.verified_at?"تم التحقق":"لم يتم التحقق"}</b><small>اعتماد الهوية</small></div>
         </div>:<div className="player-inline-note">لا يوجد سجل تسجيل لاعب مرتبط بهذا الحساب حتى الآن.</div>}
         {registrationRecord?.rejection_reason&&<div className="player-inline-note">ملاحظات المراجعة: {registrationRecord.rejection_reason}</div>}
