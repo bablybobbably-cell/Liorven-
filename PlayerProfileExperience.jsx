@@ -223,6 +223,9 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
       setRegistrationNotice("أكمل تاريخ الميلاد والمركز الأساسي قبل الحفظ.");
       return;
     }
+    if(birth<"1900-01-01"||birth>new Date().toISOString().slice(0,10)){
+      setRegistrationNotice("تاريخ الميلاد يجب أن يكون تاريخًا صحيحًا غير مستقبلي.");return;
+    }
     const height=registrationDraft.height_cm===""?null:Number(registrationDraft.height_cm);
     const weight=registrationDraft.weight_kg===""?null:Number(registrationDraft.weight_kg);
     const jersey=registrationDraft.jersey_number===""?null:Number(registrationDraft.jersey_number);
@@ -442,7 +445,7 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
     </>}
 
     {tab==="career"&&<section className="player-feature-section">
-      <div className="player-section-heading"><div><span className="player-eyebrow">PLAYER CAREER</span><h3>المسيرة الرياضية والإحصائيات</h3><p>سجل المشاركات المسجل داخل المؤسسة الحالية فقط.</p></div><Trophy/></div>
+      <div className="player-section-heading"><div><span className="player-eyebrow">PLAYER CAREER</span><h3>المسيرة الرياضية والإحصائيات</h3><p>سجل المشاركات المسجل في الأندية والأكاديميات المرتبطة بحساب اللاعب فقط.</p></div><Trophy/></div>
       {historySource ? <>
         <h4 className="player-subheading">ملخص المشاركات المسجلة</h4>
         {playedMatches.length ? <div className="player-career-stats">
