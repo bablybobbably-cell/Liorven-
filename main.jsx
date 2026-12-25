@@ -4239,14 +4239,37 @@ function StandaloneSocialPortal({ user }) {
   </main>;
 }
 
-function ProfileCommunicationShortcuts({onOpenCommunication}) {
+function ProfileCommunicationShortcuts({user,onOpenCommunication}) {
+  const [items,setItems]=useState([]);
+  const [names,setNames]=useState({});
+  useEffect(()=>{
+    let alive=true;
+    async function load(){
+      if(!supabase||!user?.id)return;
+      const {data,error}=await supabase.rpc("get_message_inbox");
+      if(!alive)return;if(error)return;
+      const rows=data||[],ids=rows.map(x=>x.conversation_id);
+      const parts=ids.length?await supabase.from("conversation_participants").select("conversation_id,user_id").in("conversation_id",ids).is("left_at",null):{data:[]};
+      const peers=[...new Set((parts.data||[]).filter(x=>x.user_id!==user.id).map(x=>x.user_id))];
+      const profiles=peers.length?await supabase.from("profiles").select("id,display_name").in("id",peers):{data:[]};
+      if(!alive)return;
+      const peerByConversation={};(parts.data||[]).filter(x=>x.user_id!==user.id).forEach(x=>peerByConversation[x.conversation_id]=x.user_id);
+      setNames(Object.fromEntries((profiles.data||[]).map(x=>[x.id,x.display_name||"حساب LIORVEN"])));
+      setItems(rows.map(x=>({...x,peer_id:peerByConversation[x.conversation_id]})));
+    }
+    load();const timer=window.setInterval(load,30000);
+    return ()=>{alive=false;window.clearInterval(timer);};
+  },[user?.id]);
+  const unread=items.reduce((sum,row)=>sum+Number(row.unread_messages_count||0),0);
   return <section className="panel profile-communication-shortcuts">
-    <div className="panel-head"><div><h2>التواصل مع حسابك</h2><p>صندوق الرسائل والمكالمات والبريد الصوتي في أعلى ملفك.</p></div></div>
+    <div className="panel-head"><div><h2>الرسائل الواردة</h2><p>{unread} رسالة غير مقروءة · الأحدث أولًا</p></div></div>
     <div className="social-actions">
-      <button type="button" className="btn primary" onClick={()=>onOpenCommunication?.(null,"inbox")}><Inbox size={16}/> الرسائل الواردة</button>
+      <button type="button" className="btn primary" onClick={()=>onOpenCommunication?.(null,"inbox")}><Inbox size={16}/> فتح صندوق الرسائل</button>
       <button type="button" className="btn secondary" onClick={()=>onOpenCommunication?.(null,"calls")}><Phone size={16}/> سجل المكالمات</button>
       <button type="button" className="btn secondary" onClick={()=>onOpenCommunication?.(null,"voicemail")}><Mic size={16}/> البريد الصوتي</button>
     </div>
+    {items.slice(0,3).map(row=><button type="button" className="social-conversation" key={row.conversation_id} onClick={()=>onOpenCommunication?.(row.conversation_id,"inbox")}><b>{row.conversation_title||names[row.peer_id]||"محادثة LIORVEN"}</b><small>{row.last_message_body||"لا توجد رسائل بعد"}</small><small>{row.last_message_at?new Date(row.last_message_at).toLocaleString("ar-EG"):""}{Number(row.unread_messages_count)>0?" · "+row.unread_messages_count+" جديدة":""}</small></button>)}
+    {!items.length&&<p className="empty-state">لا توجد رسائل واردة حتى الآن.</p>}
   </section>;
 }
 
@@ -4343,7 +4366,7 @@ function MySocialProfileSettings({ user, onOpenCommunication }) {
     setBusy(false);
   }
   const roleLabels={player:"صفحة اللاعب",coach:"صفحة المدرب",photographer:"صفحة المصور"};
-  return <>{profile&&profile.account_type!=="player"&&<ProfileCommunicationShortcuts onOpenCommunication={onOpenCommunication}/>}<section className="panel">
+  return <>{profile&&profile.account_type!=="player"&&<ProfileCommunicationShortcuts user={user} onOpenCommunication={onOpenCommunication}/>}<section className="panel">
     <div className="panel-head"><div><h2>ملفي الشخصي</h2><p>حساب دخول واحد، مع ملف مستقل لكل صفة رياضية مرتبطة به.</p></div></div>
     {loading?<p>جارٍ تحميل بيانات الملف...</p>:profile? <>
       {profiles.length>1&&<div className="social-tabs profile-role-tabs">{profiles.map(row=><button key={row.account_type} className={selectedType===row.account_type?"active":""} onClick={()=>chooseProfile(row.account_type)}>{roleLabels[row.account_type]||row.account_type}</button>)}</div>}
