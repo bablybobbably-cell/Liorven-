@@ -592,7 +592,7 @@ function LIORVENOnlineAcademy({ locale = "ar" }) {
       if(!alive)return;
       if(error){
         setSyncStatus("local");
-        setSyncNotice("الحفظ السحابي غير جاهز حاليًا؛ تقدمك محفوظ على هذا الجهاز فقط.");
+        setSyncNotice("academy.sync.unavailable");
         return;
       }
       const cloudKeys=normalizeProgress((data||[]).map(row=>row.lesson_code));
@@ -613,11 +613,11 @@ function LIORVENOnlineAcademy({ locale = "ar" }) {
         if(!alive)return;
         if(saveError){
           setSyncStatus("local");
-          setSyncNotice("تم تحميل ما هو محفوظ سحابيًا، لكن تعذر رفع بعض الإنجازات القديمة.");
+          setSyncNotice("academy.sync.partial");
           return;
         }
       }
-      if(alive){setCloudReady(true);setSyncStatus("cloud");setSyncNotice("تقدمك مرتبط بحساب LIORVEN.");}
+      if(alive){setCloudReady(true);setSyncStatus("cloud");setSyncNotice("academy.sync.connected");}
     })();
     return ()=>{alive=false;};
   },[playerKey,academySupabase]);
@@ -636,14 +636,14 @@ function LIORVENOnlineAcademy({ locale = "ar" }) {
         : await academySupabase.from("player_training_progress").upsert({player_user_id:playerKey,lesson_code:key,completed_at:new Date().toISOString()},{onConflict:"player_user_id,lesson_code"});
       if(result.error){
         setSyncStatus("local");
-        setSyncNotice("تعذر مزامنة آخر تغيير. تم الاحتفاظ به على هذا الجهاز.");
+        setSyncNotice("academy.sync.failed");
       }else{
         setSyncStatus("cloud");
-        setSyncNotice("تم حفظ تقدمك في حساب LIORVEN.");
+        setSyncNotice("academy.sync.saved");
       }
     }
   }
-  return <div className="eacademy-page" dir="rtl">
+  return <div className="eacademy-page" dir={getLocaleDirection(locale)}>
     <section className="eacademy-hero">
       <div className="eacademy-kicker">LIORVEN DIGITAL ACADEMY</div>
       <h1>{t("academy.title")}</h1>
@@ -660,13 +660,13 @@ function LIORVENOnlineAcademy({ locale = "ar" }) {
         <div className="panel-head"><div><h2>{t("academy.library")}</h2><p>{t("academy.choose")}</p></div></div>
         <div className="eacademy-track-list">
           {tracks.map(item => <button key={item.id} className={trackId===item.id?"eacademy-track selected":"eacademy-track"} onClick={()=>{setTrackId(item.id);setLessonIndex(0);}}>
-            <span><b>{t("academy.track."+item.id+".title")}</b><small>{item.description}</small></span>
+            <span><b>{t("academy.track."+item.id+".title")}</b><small>{t("academy.track."+item.id+".description")}</small></span>
             <em>{item.lessons.filter((_,i)=>visibleCompleted.includes(lessonKey(item.id,i))).length}/{item.lessons.length}</em>
           </button>)}
         </div>
       </section>
       <section className="panel eacademy-lessons">
-        <div className="panel-head"><div><h2>{t("academy.track."+track.id+".title")}</h2><p>{track.level} · {track.lessons.length} {t("academy.lessons")}</p></div></div>
+        <div className="panel-head"><div><h2>{t("academy.track."+track.id+".title")}</h2><p>{t("academy.basic")} · {track.lessons.length} {t("academy.lessons")}</p></div></div>
         <div className="eacademy-lesson-list">
           {track.lessons.map((item,index)=><button key={item.title} className={lessonIndex===index?"eacademy-lesson active":"eacademy-lesson"} onClick={()=>setLessonIndex(index)}>
             <span className="eacademy-lesson-number">{index+1}</span><span>{t("academy.lesson."+item.id+".title")}</span><span className="eacademy-lesson-state">{visibleCompleted.includes(lessonKey(track.id,index))?"✓":"›"}</span>
@@ -689,7 +689,7 @@ function LIORVENOnlineAcademy({ locale = "ar" }) {
         {weeklyPlan.map((item,index)=><tr key={item.day}><td>{t("academy.week."+index+".day")}</td><td>{t("academy.week."+index+".focus")}</td><td>{t("academy.week."+index+".work")}</td><td>{t("academy.week."+index+".time")}</td></tr>)}
       </tbody></table></div>
     </section>
-    <div className="eacademy-note"><b>{t("academy.save")}:</b> {syncStatus==="cloud"?"متصل بحساب LIORVEN — "+syncNotice:syncStatus==="syncing"?t("academy.saving"):syncStatus==="loading"?t("academy.checking"):syncNotice||t("academy.local")} لا تُعد هذه الدروس اختبارات معتمدة ولا تصدر عنها شهادات. يجب مراعاة العمر والحالة البدنية وجدول النادي، والتوقف عند الألم أو الدوار أو التعب غير المعتاد.</div>
+    <div className="eacademy-note"><b>{t("academy.save")}:</b> {syncStatus==="syncing"?t("academy.saving"):syncStatus==="loading"?t("academy.checking"):t(syncNotice || "academy.local")} {t("academy.disclaimer")}</div>
   </div>;
 }
 
