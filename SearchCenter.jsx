@@ -86,7 +86,11 @@ export default function SearchCenter({ data, organizationId, supabaseClient=null
     return ()=>{alive=false;window.clearTimeout(timer);};
   },[searchMode,query,position,nationality,foot,minAge,maxAge,supabaseClient]);
   useEffect(()=>{
-    if(!selectedCoach?.user_id||!supabaseClient){setCoachSessions([]);setCoachScheduleNotice("");return;}
+    setCoachSessions([]);
+    setCoachScheduleNotice("");
+    setCoachContactNotice("");
+    setCoachContactBusy(false);
+    if(!selectedCoach?.user_id||!supabaseClient){setCoachScheduleLoading(false);return;}
     let alive=true;
     setCoachScheduleLoading(true);setCoachScheduleNotice("");
     (async()=>{
