@@ -4233,12 +4233,14 @@ function PhysiotherapistPortal({user,profile}) {
 
 function StandaloneSocialPortal({ user }) {
   const [section,setSection]=useState("social");
+  const [language,setLanguage]=useState(()=>localStorage.getItem("liorven-language")||"ar");
+  useEffect(()=>{const option=LANGUAGE_OPTIONS.find(x=>x.code===language)||LANGUAGE_OPTIONS[0];document.documentElement.lang=option.code;document.documentElement.dir=option.dir;try{localStorage.setItem("liorven-language",option.code);}catch{}},[language]);
   const [socialConversationToOpen,setSocialConversationToOpen]=useState(null);
   const [socialStartTab,setSocialStartTab]=useState("inbox");
   const openCommunication=(conversationId=null,tab="inbox")=>{setSocialConversationToOpen(conversationId);setSocialStartTab(tab);setSection("social");};
   return <main className="app-shell" dir="rtl">
     <header className="topbar"><div className="brand"><div className="brand-mark">L</div><div><b>LIORVEN</b><small>الحساب الاجتماعي المستقل</small></div></div>
-      <div className="top-actions"><button className={`btn ${section==="social"?"primary":"secondary"} small`} onClick={()=>setSection("social")}>التواصل</button><button className={`btn ${section==="profile"?"primary":"secondary"} small`} onClick={()=>setSection("profile")}>ملفي الشخصي</button><button className="btn secondary small" onClick={()=>supabase.auth.signOut()}>تسجيل الخروج</button></div>
+      <div className="top-actions"><label className="language-switcher" aria-label="لغة المنصة"><span>🌐</span><select value={language} onChange={e=>setLanguage(e.target.value)}>{LANGUAGE_OPTIONS.map(item=><option key={item.code} value={item.code}>{item.label}</option>)}</select></label><button className={`btn ${section==="social"?"primary":"secondary"} small`} onClick={()=>setSection("social")}>التواصل</button><button className={`btn ${section==="profile"?"primary":"secondary"} small`} onClick={()=>setSection("profile")}>ملفي الشخصي</button><button className="btn secondary small" onClick={()=>supabase.auth.signOut()}>تسجيل الخروج</button></div>
     </header>
     <div className="content"><PlatformAdBanner surface="social" /><section className="panel">
       <div className="panel-head"><div><h1>مرحبًا بك في LIORVEN</h1><p>حسابك الاجتماعي يعمل دون الحاجة إلى إنشاء أكاديمية أو نادٍ.</p></div></div>
