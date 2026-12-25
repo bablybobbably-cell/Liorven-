@@ -176,9 +176,20 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
   ];
   return <div className="player-experience" dir="rtl">
     <header className="player-experience-hero">
-      <div className="player-experience-brand"><span className="player-experience-mark">L</span><span><b>LIORVEN</b><small>PLAYER PROFILE</small></span></div>
-      <div><div className="player-eyebrow">GLOBAL FOOTBALL PLAYER</div><h2>{displayName}</h2><p>{position} <span>•</span> {nationality}</p></div>
-      <div className="player-hero-seal"><Trophy size={25}/><small>PLAYER</small></div>
+      <div className="player-hero-topline">
+        <div className="player-experience-brand"><span className="player-experience-mark">L</span><span><b>LIORVEN</b><small>GLOBAL FOOTBALL PLATFORM</small></span></div>
+        <span className="player-profile-label"><ShieldCheck size={14}/> PLAYER IDENTITY</span>
+      </div>
+      <div className="player-hero-main">
+        <div className="player-avatar-frame"><span>{displayName.trim().charAt(0)||"L"}</span><i><Trophy size={13}/></i></div>
+        <div className="player-hero-copy">
+          <div className="player-eyebrow">OFFICIAL PLAYER PROFILE</div>
+          <h2>{displayName}</h2>
+          <div className="player-hero-meta"><span><Activity size={14}/>{position}</span><span><ShieldCheck size={14}/>{nationality}</span>{profile?.jersey_number&&<span><Trophy size={14}/>#{profile.jersey_number}</span>}</div>
+        </div>
+        <div className="player-hero-seal"><Trophy size={25}/><b>PLAYER</b><small>LIORVEN IDENTITY</small></div>
+      </div>
+      <div className="player-hero-bottom"><span>ملف اللاعب الرياضي</span><span>الهوية الرسمية · كحلي ملكي وذهبي</span></div>
     </header>
     <nav className="player-experience-tabs" aria-label="أقسام صفحة اللاعب">
       {tabs.map(([id,label,Icon])=><button key={id} type="button" className={tab===id?"active":""} onClick={()=>setTab(id)}><Icon size={16}/>{label}</button>)}
