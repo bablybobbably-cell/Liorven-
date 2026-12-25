@@ -434,7 +434,7 @@ function DashboardApp({ workspace = null }) {
         <UniversalMediaUpload user={auth?.user} />
         <PlatformAdBanner surface="main" />
         {cloudNotice && <div className={`notice ${cloudNotice.startsWith("تعذر") ? "cloud-error" : "cloud-ok"}`} role="status"><div className="notice-icon"><ShieldCheck size={18}/></div><div><b>{organizationId ? "حالة قاعدة البيانات" : "وضع التخزين المحلي"}</b><p>{cloudNotice}</p></div></div>}
-        {cloudLoading ? <div className="panel coming-soon"><h2>جارٍ تحميل بيانات المؤسسة...</h2><p>لن نعرض بيانات تجريبية بدلًا من بيانات حسابك أثناء المزامنة.</p></div> : active === "platform_admin" && workspace?.role === "platform_owner" ? <PlatformAdminDashboard /> : active === "pages_network" ? <ClubNewsPagesCenter user={auth?.user} isOwner={workspace?.role === "platform_owner"}/> : active === "ads" && workspace?.role === "platform_owner" ? <AdvertisingCenter /> : active === "commercial_network" ? <CommercialNetwork isOwner={workspace?.role === "platform_owner"} /> : active === "doctors" ? <DoctorsNetwork isOwner={workspace?.role === "platform_owner"} /> : active === "physiotherapy" ? (workspace?.role === "platform_owner" ? <PhysiotherapyNetwork /> : <PhysiotherapyPublicNetwork />) : active === "behavioral_support" ? <SupportPublicNetwork networkType="behavioral" user={auth?.user} /> : active === "mental_health" ? <SupportPublicNetwork networkType="mental_health" user={auth?.user} /> : active === "support_network_admin" && workspace?.role === "platform_owner" ? <SupportNetworkAdmin /> : active === "support_promotion" ? <SupportPromotionCenter user={auth?.user} isOwner={workspace?.role === "platform_owner"}/> : active === "security" ? <AccountSecurityCenter user={auth?.user}/> : active === "social" ? <SocialCommunicationCenter user={auth?.user} isPlatformOwner={workspace?.role === "platform_owner"}/> : active === "notifications" ? <NotificationsCenter organizationId={organizationId} user={auth?.user} /> : active === "finance" ? <FinanceCenter organizationId={organizationId} role={workspace?.role} players={data.players} /> : active === "payroll" ? <PayrollCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "staff_attendance" ? <StaffAttendanceCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "staff_reviews" ? <StaffPerformanceReviews organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "branch_reports" ? <BranchDepartmentReports organizationId={organizationId} role={workspace?.role} /> : active === "staff_contracts" ? <StaffContractsCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "staff_profiles" ? <StaffProfessionalProfiles organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "recruitment" ? <RecruitmentCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "org_structure" ? <OrganizationStructureCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "branch_scopes" ? <BranchManagerScopesCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "access_control" ? <AccessGovernanceCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "academy_members" ? <AcademyMembersCenter organizationId={organizationId} role={workspace?.role} /> : active === "e_academy" ? <LIORVENOnlineAcademy /> : active === "dashboard" ? <Dashboard counts={counts} data={data} onNavigate={setActive} onBackup={exportBackup} cloudConnected={Boolean(organizationId)}/> :
+        {cloudLoading ? <div className="panel coming-soon"><h2>جارٍ تحميل بيانات المؤسسة...</h2><p>لن نعرض بيانات تجريبية بدلًا من بيانات حسابك أثناء المزامنة.</p></div> : active === "platform_admin" && workspace?.role === "platform_owner" ? <PlatformAdminDashboard /> : active === "pages_network" ? <ClubNewsPagesCenter user={auth?.user} isOwner={workspace?.role === "platform_owner"}/> : active === "ads" && workspace?.role === "platform_owner" ? <AdvertisingCenter /> : active === "commercial_network" ? <CommercialNetwork isOwner={workspace?.role === "platform_owner"} /> : active === "doctors" ? <DoctorsNetwork isOwner={workspace?.role === "platform_owner"} /> : active === "physiotherapy" ? (workspace?.role === "platform_owner" ? <PhysiotherapyNetwork /> : <PhysiotherapyPublicNetwork />) : active === "behavioral_support" ? <SupportPublicNetwork networkType="behavioral" user={auth?.user} /> : active === "mental_health" ? <SupportPublicNetwork networkType="mental_health" user={auth?.user} /> : active === "support_network_admin" && workspace?.role === "platform_owner" ? <SupportNetworkAdmin /> : active === "support_promotion" ? <SupportPromotionCenter user={auth?.user} isOwner={workspace?.role === "platform_owner"}/> : active === "security" ? <AccountSecurityCenter user={auth?.user}/> : active === "social" ? <SocialCommunicationCenter user={auth?.user} isPlatformOwner={workspace?.role === "platform_owner"}/> : active === "notifications" ? <NotificationsCenter organizationId={organizationId} user={auth?.user} locale={locale} /> : active === "finance" ? <FinanceCenter organizationId={organizationId} role={workspace?.role} players={data.players} /> : active === "payroll" ? <PayrollCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "staff_attendance" ? <StaffAttendanceCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "staff_reviews" ? <StaffPerformanceReviews organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "branch_reports" ? <BranchDepartmentReports organizationId={organizationId} role={workspace?.role} /> : active === "staff_contracts" ? <StaffContractsCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "staff_profiles" ? <StaffProfessionalProfiles organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "recruitment" ? <RecruitmentCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "org_structure" ? <OrganizationStructureCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "branch_scopes" ? <BranchManagerScopesCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "access_control" ? <AccessGovernanceCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "academy_members" ? <AcademyMembersCenter organizationId={organizationId} role={workspace?.role} /> : active === "e_academy" ? <LIORVENOnlineAcademy locale={locale} /> : active === "dashboard" ? <Dashboard counts={counts} data={data} onNavigate={setActive} onBackup={exportBackup} cloudConnected={Boolean(organizationId)}/> :
           active === "attendance" ? <PlayerAttendanceCenter organizationId={organizationId} /> :
           active === "matches" ? <MatchesTournamentsCenter organizationId={organizationId} /> :
           active === "player_media" ? <PlayerMediaLibrary players={data.players} organizationId={organizationId} /> :
@@ -504,7 +504,8 @@ function DashboardApp({ workspace = null }) {
 
 
 
-function LIORVENOnlineAcademy() {
+function LIORVENOnlineAcademy({ locale = "ar" }) {
+  const t = key => translate(key, locale);
   const auth = useContext(AuthContext);
   const playerKey = auth?.user?.id || null;
   const academySupabase = auth?.supabase || null;
@@ -645,18 +646,18 @@ function LIORVENOnlineAcademy() {
   return <div className="eacademy-page" dir="rtl">
     <section className="eacademy-hero">
       <div className="eacademy-kicker">LIORVEN DIGITAL ACADEMY</div>
-      <h1>الأكاديمية الرقمية لكرة القدم</h1>
-      <p>تعلم المهارات الأساسية واتبع برنامجًا تدريبيًا مبسطًا وسجل تقدمك.</p>
-      <small>نسخة أساسية مجانية — لا يوجد اشتراك أو دفع أو تحليل فيديو آلي في هذه المرحلة.</small>
+      <h1>{t("academy.title")}</h1>
+      <p>{t("academy.intro")}</p>
+      <small>{t("academy.free")}</small>
     </section>
     <div className="eacademy-summary">
-      <div><b>{tracks.length}</b><span>مجالات تدريب أساسية</span></div>
-      <div><b>{doneCount}/{totalLessons}</b><span>دروس مكتملة على هذا الجهاز</span></div>
-      <div><b>{progress}%</b><span>نسبة إكمال المحتوى</span></div>
+      <div><b>{tracks.length}</b><span>{t("academy.tracks")}</span></div>
+      <div><b>{doneCount}/{totalLessons}</b><span>{t("academy.completed")}</span></div>
+      <div><b>{progress}%</b><span>{t("academy.progress")}</span></div>
     </div>
     <div className="eacademy-layout">
       <section className="panel eacademy-tracks">
-        <div className="panel-head"><div><h2>مكتبة التمارين والدروس</h2><p>اختر المجال ثم افتح الدرس.</p></div></div>
+        <div className="panel-head"><div><h2>{t("academy.library")}</h2><p>{t("academy.choose")}</p></div></div>
         <div className="eacademy-track-list">
           {tracks.map(item => <button key={item.id} className={trackId===item.id?"eacademy-track selected":"eacademy-track"} onClick={()=>{setTrackId(item.id);setLessonIndex(0);}}>
             <span><b>{item.title}</b><small>{item.description}</small></span>
@@ -665,30 +666,30 @@ function LIORVENOnlineAcademy() {
         </div>
       </section>
       <section className="panel eacademy-lessons">
-        <div className="panel-head"><div><h2>{track.title}</h2><p>{track.level} · {track.lessons.length} دروس</p></div></div>
+        <div className="panel-head"><div><h2>{track.title}</h2><p>{track.level} · {track.lessons.length} {t("academy.lessons")}</p></div></div>
         <div className="eacademy-lesson-list">
           {track.lessons.map((item,index)=><button key={item.title} className={lessonIndex===index?"eacademy-lesson active":"eacademy-lesson"} onClick={()=>setLessonIndex(index)}>
             <span className="eacademy-lesson-number">{index+1}</span><span>{item.title}</span><span className="eacademy-lesson-state">{visibleCompleted.includes(lessonKey(track.id,index))?"✓":"›"}</span>
           </button>)}
         </div>
         <div className="eacademy-current">
-          <span className="eacademy-kicker">الدرس المحدد · {lesson.duration}</span>
+          <span className="eacademy-kicker">{t("academy.selected")} · {lesson.duration}</span>
           <h3>{lesson.title}</h3>
-          <p><b>الهدف:</b> {lesson.goal}</p>
-          <p><b>الشرح:</b> {lesson.explain}</p>
-          <p><b>التطبيق العملي:</b> {lesson.practice}</p>
-          <p><b>السلامة:</b> {lesson.safety}</p>
-          <button className="btn primary" onClick={toggleLesson} disabled={syncStatus === "loading" || syncStatus === "syncing" || completedOwner !== playerKey}>{visibleCompleted.includes(lessonKey(track.id,lessonIndex))?"إلغاء إكمال الدرس":"تحديد الدرس كمكتمل"}</button>
+          <p><b>{t("academy.goal")}:</b> {lesson.goal}</p>
+          <p><b>{t("academy.explain")}:</b> {lesson.explain}</p>
+          <p><b>{t("academy.practice")}:</b> {lesson.practice}</p>
+          <p><b>{t("academy.safety")}:</b> {lesson.safety}</p>
+          <button className="btn primary" onClick={toggleLesson} disabled={syncStatus === "loading" || syncStatus === "syncing" || completedOwner !== playerKey}>{visibleCompleted.includes(lessonKey(track.id,lessonIndex))?t("academy.uncomplete"):t("academy.complete")}</button>
         </div>
       </section>
     </div>
     <section className="panel eacademy-lessons">
-      <div className="panel-head"><div><h2>برنامج أسبوعي مبسط</h2><p>جدول إرشادي قابل للتعديل حسب العمر والمستوى وجدول تدريب النادي.</p></div></div>
-      <div className="table-wrap"><table><thead><tr><th>اليوم</th><th>التركيز</th><th>التدريب</th><th>المدة</th></tr></thead><tbody>
+      <div className="panel-head"><div><h2>{t("academy.week")}</h2><p>{t("academy.weekIntro")}</p></div></div>
+      <div className="table-wrap"><table><thead><tr><th>{t("academy.day")}</th><th>{t("academy.focus")}</th><th>{t("academy.training")}</th><th>{t("academy.duration")}</th></tr></thead><tbody>
         {weeklyPlan.map(item=><tr key={item.day}><td>{item.day}</td><td>{item.focus}</td><td>{item.work}</td><td>{item.time}</td></tr>)}
       </tbody></table></div>
     </section>
-    <div className="eacademy-note"><b>حالة الحفظ:</b> {syncStatus==="cloud"?"متصل بحساب LIORVEN — "+syncNotice:syncStatus==="syncing"?"جارٍ حفظ التغيير...":syncStatus==="loading"?"جارٍ التحقق من الحفظ السحابي...":syncNotice||"الحفظ المحلي على هذا الجهاز فقط."} لا تُعد هذه الدروس اختبارات معتمدة ولا تصدر عنها شهادات. يجب مراعاة العمر والحالة البدنية وجدول النادي، والتوقف عند الألم أو الدوار أو التعب غير المعتاد.</div>
+    <div className="eacademy-note"><b>{t("academy.save")}:</b> {syncStatus==="cloud"?"متصل بحساب LIORVEN — "+syncNotice:syncStatus==="syncing"?t("academy.saving"):syncStatus==="loading"?t("academy.checking"):syncNotice||t("academy.local")} لا تُعد هذه الدروس اختبارات معتمدة ولا تصدر عنها شهادات. يجب مراعاة العمر والحالة البدنية وجدول النادي، والتوقف عند الألم أو الدوار أو التعب غير المعتاد.</div>
   </div>;
 }
 
@@ -3573,7 +3574,8 @@ function PushNotifications({ user }) {
   </div>;
 }
 
-function NotificationsCenter({ organizationId, user }) {
+function NotificationsCenter({ organizationId, user, locale = "ar" }) {
+  const t = key => translate(key, locale);
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState("");
@@ -3623,10 +3625,10 @@ function NotificationsCenter({ organizationId, user }) {
   }
   const unread = items.filter(n => !n.read_at).length;
   return <div className="notifications-page" dir="rtl">
-    <div className="page-heading"><div><div className="eyebrow">LIORVEN · NOTIFICATIONS</div><h1>مركز الإشعارات</h1><p>إشعارات خاصة بحسابك، تشمل تذكيرات التدريب والمباريات عند تفعيل المجدول الخادمي.</p></div><div className="heading-actions"><PushNotifications user={user} /><button className="btn secondary" onClick={load}>تحديث</button><button className="btn secondary" onClick={markAllRead} disabled={!unread}>تحديد الكل كمقروء</button></div></div>
-    <div className="stats-grid"><div className="stat-card"><div className="stat-top">إجمالي الإشعارات</div><div className="stat-value">{items.length}</div></div><div className="stat-card"><div className="stat-top">غير مقروءة</div><div className="stat-value">{unread}</div></div></div>
-    {notice && <div className="notice"><div className="notice-icon"><Bell size={18}/></div><div><b>حالة مركز الإشعارات</b><p>{notice}</p></div></div>}
-    {canSend && <form className="panel notification-compose" onSubmit={sendAnnouncement}><div className="panel-head"><div><h2>إرسال إعلان لأعضاء المؤسسة</h2><p>متاح فقط للأدوار الإدارية المصرح بها من قاعدة البيانات.</p></div></div><label>عنوان الإشعار<input value={title} onChange={e=>setTitle(e.target.value)} maxLength={120} required placeholder="مثال: تحديث موعد التدريب"/></label><label>نص الإشعار<textarea value={body} onChange={e=>setBody(e.target.value)} maxLength={2000} rows={3} required placeholder="اكتب تفاصيل الإعلان..."/></label><label>الفئة المستهدفة<select value={targetRole} onChange={e=>setTargetRole(e.target.value)}><option value="all">جميع أعضاء المؤسسة</option><option value="org_admin">مديرو المؤسسة</option><option value="branch_manager">مديرو الفروع</option><option value="team_manager">مديرو الفرق</option><option value="coach">المدربون</option><option value="finance">الموظفون الماليون</option><option value="player">اللاعبون</option><option value="guardian">أولياء الأمور</option><option value="staff">الموظفون</option></select></label><button className="btn primary" disabled={sending || title.trim().length<3 || body.trim().length<5}>{sending ? "جارٍ الإرسال..." : "إرسال إلى أعضاء المؤسسة"}</button></form>}
+    <div className="page-heading"><div><div className="eyebrow">LIORVEN · NOTIFICATIONS</div><h1>{t("notifications.title")}</h1><p>{t("notifications.intro")}</p></div><div className="heading-actions"><PushNotifications user={user} /><button className="btn secondary" onClick={load}>{t("notifications.refresh")}</button><button className="btn secondary" onClick={markAllRead} disabled={!unread}>{t("notifications.readAll")}</button></div></div>
+    <div className="stats-grid"><div className="stat-card"><div className="stat-top">{t("notifications.total")}</div><div className="stat-value">{items.length}</div></div><div className="stat-card"><div className="stat-top">{t("notifications.unread")}</div><div className="stat-value">{unread}</div></div></div>
+    {notice && <div className="notice"><div className="notice-icon"><Bell size={18}/></div><div><b>{t("notifications.status")}</b><p>{notice}</p></div></div>}
+    {canSend && <form className="panel notification-compose" onSubmit={sendAnnouncement}><div className="panel-head"><div><h2>{t("notifications.send")}</h2><p>{t("notifications.sendHint")}</p></div></div><label>{t("notifications.subject")}<input value={title} onChange={e=>setTitle(e.target.value)} maxLength={120} required placeholder="مثال: تحديث موعد التدريب"/></label><label>{t("notifications.message")}<textarea value={body} onChange={e=>setBody(e.target.value)} maxLength={2000} rows={3} required placeholder="اكتب تفاصيل الإعلان..."/></label><label>{t("notifications.audience")}<select value={targetRole} onChange={e=>setTargetRole(e.target.value)}><option value="all">{t("notifications.all")}</option><option value="org_admin">مديرو المؤسسة</option><option value="branch_manager">مديرو الفروع</option><option value="team_manager">مديرو الفرق</option><option value="coach">المدربون</option><option value="finance">الموظفون الماليون</option><option value="player">اللاعبون</option><option value="guardian">أولياء الأمور</option><option value="staff">الموظفون</option></select></label><button className="btn primary" disabled={sending || title.trim().length<3 || body.trim().length<5}>{sending ? "جارٍ الإرسال..." : "إرسال إلى أعضاء المؤسسة"}</button></form>}
     <div className="panel"><div className="panel-head"><div><h2>الإشعارات الواردة</h2><p>تظهر الإشعارات الموجهة إلى حسابك فقط.</p></div></div>{loading ? <div className="empty-state">جارٍ تحميل الإشعارات...</div> : items.length ? <div className="notification-list">{items.map(n=><article className={`notification-row ${n.read_at ? "read" : "unread"}`} key={n.id}><div className="notification-symbol"><Bell size={17}/></div><div className="notification-copy"><div className="notification-title">{n.title}</div><p>{n.body}</p><small>{new Date(n.created_at).toLocaleString("ar-EG")}</small></div><div className="notification-actions">{n.read_at ? <span className="connection-pill ready">مقروء</span> : <button className="btn secondary small" onClick={()=>markRead(n.id)}>تحديد كمقروء</button>}</div></article>)}</div> : <div className="empty-state">لا توجد إشعارات حتى الآن.</div>}</div>
     <div className="notification-privacy">لا يستطيع المستخدم قراءة إشعارات حساب آخر. إرسال الإعلانات والتحكم في المستلمين يتحقق منهما الخادم، وليس إخفاء الأزرار فقط.</div>
   </div>;
