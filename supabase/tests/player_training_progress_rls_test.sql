@@ -5,7 +5,7 @@
 -- This file is a test, not a migration. It does not create or alter app tables.
 
 begin;
-select plan(17);
+select plan(18);
 
 insert into auth.users (id, email)
 values
@@ -34,6 +34,14 @@ select ok(
     'select,insert,update,delete'
   ),
   'authenticated has only the CRUD grant set required by the feature'
+);
+select ok(
+  not has_table_privilege(
+    'authenticated',
+    'public.player_training_progress',
+    'truncate,references,trigger'
+  ),
+  'authenticated has no truncate, references, or trigger privileges'
 );
 
 -- Signed-out requests must be stopped by grants before any row policy.
