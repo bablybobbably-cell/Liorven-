@@ -172,3 +172,43 @@ Acceptance checks:
 Phase 1: template editor, background removal/replacement, basic enhancement, preview, approval and download presets.
 
 Deferred: generative player imagery, face/voice synthesis, automatic scene generation and any feature that alters the player's appearance. Do not activate a paid provider or incur usage charges without the owner's explicit approval.
+
+## 9. Additional AI assistance — practical Studio utilities
+
+Add the following utilities around the existing Studio workflow. They assist the user and validate content; they do not create new permissions or publish anything automatically.
+
+### A. Photo quality pre-check
+- Before template selection, assess technical image quality only: blur, exposure, lighting, resolution, framing, obstruction and whether the player is fully visible when the chosen template requires it.
+- Give a simple result: suitable, usable with warning, or retake recommended, with one or two actionable reasons.
+- Do not identify the player, infer age or sensitive traits, compare faces, or use biometric features.
+- Do not reject a photo solely because of skin tone, body shape, disability, or appearance. Preserve the original and let the user decide whether to continue.
+
+### B. Design proofing before approval
+- Check text fields for likely spelling/transcription mistakes, missing required details, inconsistent shirt number, date/time formatting, and layout overflow/cropping.
+- Compare displayed player details only with the selected canonical LIORVEN record and user-confirmed event details. Flag mismatches for correction; never silently rewrite facts.
+- Check club branding against approved assets and distinguish verified from unverified affiliation.
+- Return a short checklist and block only objective failures that would make the design misleading or unusable. The user remains the final approver.
+
+### C. Player bio helper
+- Offer a short, editable player introduction based only on confirmed profile fields and explicitly selected achievements.
+- Clearly label player-entered or unverified information. Never invent statistics, awards, club approvals, scouting opinions, or personal details.
+- Reuse the existing CV/profile data and the platform's existing ten-language localization; do not create a separate translation system.
+- Require player/authorized-guardian review before export or sharing.
+
+### D. Social caption helper
+- Draft an optional caption and a small set of relevant football hashtags for a finished design.
+- Use only facts visible in or confirmed for that design. Avoid claims such as “official signing”, “champion” or “Man of the Match” unless verified or clearly labelled as user-supplied/unverified.
+- Caption generation creates text only. It does not post, message, tag accounts, or expose contact details. Sharing remains a separate user action subject to the same publication permissions.
+
+### E. Final export readiness check
+- Before download, verify the selected post/story/print dimensions, resolution, safe margins, text legibility, logo asset, and that the preview matches the approved version.
+- Warn about quality limitations; do not upscale and describe the result as genuinely higher-detail when source detail is absent.
+- Keep export private by default. A successful readiness check or download is not publication consent.
+
+### Additional acceptance tests
+1. Blurry, underexposed, low-resolution or poorly framed images receive specific, non-biometric guidance.
+2. The quality checker does not identify a player or infer age/identity.
+3. Text proofing flags discrepancies but does not silently alter verified facts.
+4. Bio and caption helpers do not fabricate achievements, statistics, affiliations or match facts.
+5. Existing ten-language localization is reused; no duplicate translation feature is introduced.
+6. Export checks validate the chosen output preset and never imply that downloading authorizes publication.
