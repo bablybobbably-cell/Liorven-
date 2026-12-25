@@ -172,7 +172,7 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
   const tabs=[
     ["overview","نظرة عامة",Activity],["career","المسيرة والإحصائيات",Trophy],["media","الصور والفيديوهات",Images],["passports","الجواز الكروي",Trophy],
     ["nutrition","البرنامج الغذائي",Apple],["games","الألعاب",Gamepad2],
-    ["analysis","تحليلات خارجية",Video],["clubs","الأندية",BookOpen],["registration","التسجيل والانتماء",ShieldCheck],["calls","المكالمات",Phone]
+    ["analysis","تحليلات خارجية",Video],["clubs","الأندية الرياضية",BookOpen],["registration","التسجيل والانتماء",ShieldCheck],["calls","المكالمات",Phone]
   ];
   return <div className="player-experience" dir="rtl">
     <header className="player-experience-hero">
@@ -226,7 +226,7 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
         <article className="player-feature-card"><div className="player-feature-icon"><Apple/></div><h3>البرنامج الغذائي</h3><p>تنظيم الوجبات ومتابعة الإرشادات العامة، مع مراجعة مختص قبل أي خطة فردية.</p><button type="button" onClick={()=>setTab("nutrition")}>فتح البرنامج</button></article>
         <article className="player-feature-card"><div className="player-feature-icon"><Gamepad2/></div><h3>الألعاب والتحديات</h3><p>تحديات معرفية كروية قصيرة لتنشيط فهم قوانين اللعبة واتخاذ القرار.</p><button type="button" onClick={()=>setTab("games")}>ابدأ التحدي</button></article>
         <article className="player-feature-card"><div className="player-feature-icon"><Video/></div><h3>تحليلات المباريات</h3><p>روابط فيديو وتقارير التحليل التي يضيفها اللاعب أو المدرب.</p><button type="button" onClick={()=>setTab("analysis")}>عرض التحليلات</button></article>
-        <article className="player-feature-card"><div className="player-feature-icon"><BookOpen/></div><h3>دليل الأندية</h3><p>الوصول إلى صفحات الأندية التسعة المحددة داخل المنصة.</p><button type="button" onClick={()=>setTab("clubs")}>عرض الأندية</button></article>
+        <article className="player-feature-card"><div className="player-feature-icon"><BookOpen/></div><h3>الأندية الرياضية</h3><p>روابط الأندية الرياضية التسعة المحددة داخل المنصة.</p><button type="button" onClick={()=>setTab("clubs")}>عرض الأندية</button></article>
         <article className="player-feature-card"><div className="player-feature-icon"><Phone/></div><h3>التواصل</h3><p>الوصول إلى مركز الرسائل والبريد الصوتي وفق الصلاحيات.</p><button type="button" onClick={()=>setTab("calls")}>فتح التواصل</button></article>
       </div>
     </>}
@@ -318,7 +318,7 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
     </section>}
 
     {tab==="clubs"&&<section className="player-feature-section">
-      <div className="player-section-heading"><div><span className="player-eyebrow">OFFICIAL CLUB DIRECTORY</span><h3>الأندية</h3><p>الأندية التسعة المحددة لصفحات اللاعبين والمدربين.</p></div><BookOpen/></div>
+      <div className="player-section-heading"><div><span className="player-eyebrow">OFFICIAL CLUB DIRECTORY</span><h3>الأندية الرياضية</h3><p>روابط الأندية التسعة المحددة لصفحات اللاعبين والمدربين.</p></div><BookOpen/></div>
       <div className="player-club-grid">{CLUBS.map(club=><a key={club.name} href={club.url} target="_blank" rel="noopener noreferrer" className="player-club-link"><span>{club.name}</span><small>{club.official?"الموقع الرسمي للنادي":"دليل اتحاد الكرة — رابط النادي الرسمي قيد التحقق"}</small><ExternalLink size={15}/></a>)}</div>
     </section>}
 
