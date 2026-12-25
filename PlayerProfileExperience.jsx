@@ -80,10 +80,10 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
     ["المركز الأساسي",position],
     ["المركز الثانوي",profile?.secondary_position || registrationRecord?.secondary_position || "غير مسجل"],
     ["الجنسية",profile?.nationality || registrationRecord?.nationality || "غير محددة"],
-    ["تاريخ الميلاد",profile?.birth_date || "غير مسجل"],
-    ["الطول",profile?.height_cm ? profile.height_cm+" سم" : "غير مسجل"],
-    ["الوزن",profile?.weight_kg ? profile.weight_kg+" كجم" : "غير مسجل"],
-    ["القدم المفضلة",profile?.dominant_foot || "غير مسجل"],
+    ["تاريخ الميلاد",profile?.birth_date || registrationRecord?.date_of_birth || "غير مسجل"],
+    ["الطول",(profile?.height_cm ?? registrationRecord?.height_cm) ? (profile?.height_cm ?? registrationRecord?.height_cm)+" سم" : "غير مسجل"],
+    ["الوزن",(profile?.weight_kg ?? registrationRecord?.weight_kg) ? (profile?.weight_kg ?? registrationRecord?.weight_kg)+" كجم" : "غير مسجل"],
+    ["القدم المفضلة",profile?.dominant_foot || (registrationRecord?.preferred_foot==="right"?"اليمنى":registrationRecord?.preferred_foot==="left"?"اليسرى":registrationRecord?.preferred_foot==="both"?"كلتا القدمين":"غير مسجل")],
     ["النادي / الفريق",profile?.club_name || profile?.team_name || "يظهر بعد ربط الانتماء"],
     ["الرقم الرياضي",profile?.jersey_number ?? registrationRecord?.jersey_number ?? "غير مسجل"]
   ],[displayName,position,nationality,profile,registrationRecord]);
