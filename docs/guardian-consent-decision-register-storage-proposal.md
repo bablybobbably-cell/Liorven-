@@ -137,3 +137,14 @@ A second read-only SQL pass checked effective schema/table/function privileges r
 2. Reconcile the frontend registration INSERT with the live table grants by replacing it with a narrowly scoped, actor-checked server endpoint; do not add broad table grants.
 3. Keep authenticated EXECUTE off the public wrappers until each wrapper has a reviewed actor check, safe schema exposure, and negative tests. Do not grant browser access to generic audit-writing helpers.
 4. Do not create a Supabase development branch without cost approval. No branch, schema, grant, routine, frontend, or production data was changed in this verification.
+
+
+## Registration component call-surface check — 2026-12-26
+
+A focused read of the complete `PlayerSelfRegistrationStart` component on `liorven-e-academy-v1` confirms:
+- It reads `player_records`, `player_affiliations`, `player_documents`, and `branches`; it calls `get_joinable_entities` and `register_my_player_affiliation`.
+- It directly INSERTs `player_records` during initial registration, INSERTs `player_documents` for uploaded files, and attempts UPDATE on `player_records` when resubmitting a rejected/incomplete review.
+- The document-type dropdown includes `guardian_authorization`, but this is only an uploaded-document category. It is not an electronic consent/guardian identity verification flow, does not record the exact consent text/version or decision timestamp, and does not atomically authorize registration.
+- The component contains no guardian-link table call, guardian request/approval RPC, guardian consent checkbox, or immutable consent-decision event write. The references to guardian authorization are limited to the document label/status display.
+
+This confirms the next code change must not simply add a checkbox to the existing component: registration writes currently conflict with the live table grants, and consent + canonical player-record creation need one trusted transactional endpoint. No code or database changes were made.
