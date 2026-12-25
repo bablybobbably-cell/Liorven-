@@ -617,7 +617,8 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
           <button type="button" className="player-print-button" onClick={()=>printPassport("private")}><Printer size={16}/> طباعة الجواز الخاص</button>
         </article>
       </div>
-      <div className="player-qr-notice"><QrCode size={24}/><div><b>رمز QR الشخصي</b><p>لم يتم توليد رمز قابل للمسح بعد؛ يجب أولًا تفعيل رابط عام آمن للملف، ثم ربط الرمز به دون تضمين أي بيانات خاصة.</p></div></div>
+      <div className="player-qr-notice"><QrCode size={24}/><div><b>رابط الجواز الكروي العام</b><p>أُنشئ مسار عام آمن لا يعرض إلا البيانات المعتمدة والمسموح بنشرها. لا يظهر الملف إذا لم يكن الظهور العام مفعّلًا أو لم تكتمل الموافقات المطلوبة.</p>{selfProfile&&profile?.profile_visibility==="public"&&registrationRecord?.registration_status==="approved"?<button type="button" className="player-print-button" onClick={async()=>{const url=window.location.origin+"/player/"+user.id;try{await navigator.clipboard.writeText(url);setEntryNotice("تم نسخ رابط الجواز العام.");}catch{setEntryNotice("تعذر النسخ التلقائي. الرابط: "+url);}}}>نسخ رابط الجواز العام</button>:<small>الرابط غير متاح حاليًا: يلزم تفعيل الظهور العام واعتماد التسجيل وموافقة ولي الأمر عند انطباقها.</small>}</div></div>
+      {entryNotice&&tab==="passports"&&<p className="player-inline-note" role="status">{entryNotice}</p>}
       <p className="player-feature-note">هذه معاينة تشغيلية للواجهة. بيانات الاعتماد والرقم الرسمي للجواز لا تُنشأ إلا بعد ربطها بمصدر اعتماد فعلي.</p>
     </section>}
 
