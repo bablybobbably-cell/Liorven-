@@ -7,20 +7,40 @@ begin
   if to_regclass('public.coaches') is null then
     raise exception 'LIORVEN_COACH_PROFILE_REQUIRES_PUBLIC_COACHES';
   end if;
-  if to_regprocedure('public.can_use_social_profile(uuid)') is null then
-    raise exception 'LIORVEN_COACH_PROFILE_REQUIRES_SOCIAL_ELIGIBILITY_FUNCTION';
-  end if;
-  if not exists (
-    select 1 from information_schema.columns
-    where table_schema='public' and table_name='coaches' and column_name='user_id'
-  ) or not exists (
-    select 1 from information_schema.columns
-    where table_schema='public' and table_name='coaches' and column_name='status'
-  ) then
-    raise exception 'LIORVEN_COACH_PROFILE_COACH_COLUMNS_MISSING';
+  if to_regclass('public.profiles') is null then
+    raise exception 'LIORVEN_COACH_PROFILE_REQUIRES_PROFILES';
   end if;
 end;
 $preflight$;
+
+-- The live LIORVEN coaches table is organization-scoped and initially has no
+-- account link or lifecycle status. Add these fields without changing existing
+-- coach records; an organization administrator must explicitly link an account.
+alter table public.coaches
+  add column if not exists user_id uuid references auth.users(id) on delete set null,
+  add column if not exists status text not null default 'active';
+
+do $coach_status_constraint$
+begin
+  if not exists (
+    select 1 from pg_constraint
+    where conrelid = 'public.coaches'::regclass
+      and conname = 'coaches_status_allowed'
+  ) then
+    alter table public.coaches
+      add constraint coaches_status_allowed
+      check (status in ('pending','active','paused'));
+  end if;
+end;
+$coach_status_constraint$;
+
+create index if not exists coaches_user_id_idx
+  on public.coaches(user_id)
+  where user_id is not null;
+
+create unique index if not exists coaches_org_user_unique_idx
+  on public.coaches(organization_id,user_id)
+  where user_id is not null;
 
 create table if not exists public.coach_training_sessions (
   id uuid primary key default gen_random_uuid(),
@@ -105,7 +125,11 @@ where s.is_public = true
     where c.user_id = s.coach_user_id
       and c.status = 'active'
   )
-  and public.can_use_social_profile(s.coach_user_id);
+  and exists (
+    select 1 from public.profiles p
+    where p.id = s.coach_user_id
+      and p.profile_visibility = 'public'
+  );
 
 revoke all on public.public_coach_training_sessions from public;
 grant select on public.public_coach_training_sessions to anon, authenticated;
