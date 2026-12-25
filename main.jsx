@@ -4118,7 +4118,50 @@ function MySocialProfileSettings({ user, onOpenCommunication }) {
     {notice&&<p className="auth-notice" role="status">{notice}</p>}
   </section>
   {profile?.account_type==="player" && <PlayerProfileExperience user={user} profile={{...profile,display_name:displayName}} onOpenCommunication={onOpenCommunication} supabaseClient={supabase} selfProfile={true}/>}
+  <GuardianCallConsentCenter user={user}/>
   </>;
+}
+
+function GuardianCallConsentCenter({ user }) {
+  const [links,setLinks]=useState([]);
+  const [loading,setLoading]=useState(true);
+  const [busyId,setBusyId]=useState("");
+  const [notice,setNotice]=useState("");
+  useEffect(()=>{
+    let alive=true;
+    async function load(){
+      if(!supabase||!user?.id){setLoading(false);return;}
+      const {data,error}=await supabase.from("guardian_links")
+        .select("id,player_user_id,relationship_label,can_make_calls")
+        .eq("guardian_user_id",user.id).eq("status","active");
+      if(!alive)return;
+      if(error)setNotice("تعذر تحميل موافقات ولي الأمر: "+error.message);
+      else setLinks(data||[]);
+      setLoading(false);
+    }
+    load();return ()=>{alive=false;};
+  },[user?.id]);
+  async function toggle(link){
+    setBusyId(link.id);setNotice("");
+    const {error}=await supabase.rpc("set_player_call_consent",{
+      p_player_user_id:link.player_user_id,p_allow:!link.can_make_calls
+    });
+    setBusyId("");
+    if(error){setNotice(error.message.includes("Adult players")?"بلغ اللاعب سن الرشد؛ صلاحية الموافقة أصبحت له وحده.":"تعذر تحديث موافقة المكالمات: "+error.message);return;}
+    setLinks(rows=>rows.map(row=>row.id===link.id?{...row,can_make_calls:!row.can_make_calls}:row));
+    setNotice(!link.can_make_calls?"تم السماح للاعب القاصر بإجراء واستقبال المكالمات.":"تم إيقاف إذن المكالمات لهذا اللاعب.");
+  }
+  if(loading||(!links.length&&!notice))return null;
+  return <section className="panel guardian-call-consent">
+    <div className="panel-head"><div><h2>موافقات ولي الأمر للمكالمات</h2><p>تظهر هنا روابط الولاية النشطة فقط. عند بلوغ اللاعب سن الرشد تنتهي سلطة الموافقة تلقائيًا.</p></div></div>
+    {links.map(link=><div className="social-request" key={link.id}>
+      <div><b>حساب اللاعب المرتبط</b><small>{link.relationship_label==="parent"?"ولي أمر":link.relationship_label==="legal_guardian"?"وصي قانوني":"وصي معتمد"}</small><small>{link.can_make_calls?"المكالمات مسموحة":"المكالمات غير مسموحة"}</small></div>
+      <button className={link.can_make_calls?"btn secondary small":"btn primary small"} disabled={busyId===link.id} onClick={()=>toggle(link)}>
+        {busyId===link.id?"جارٍ الحفظ...":link.can_make_calls?"إيقاف المكالمات":"السماح بالمكالمات"}
+      </button>
+    </div>)}
+    {notice&&<p className="auth-notice" role="status">{notice}</p>}
+  </section>;
 }
 
 function PasswordUpdateScreen({ onComplete }) {
