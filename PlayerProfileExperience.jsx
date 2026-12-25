@@ -192,17 +192,43 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
       <div className="player-hero-bottom"><span>ملف اللاعب الرياضي</span><span>الهوية الرسمية · كحلي ملكي وذهبي</span></div>
     </header>
     <nav className="player-experience-tabs" aria-label="أقسام صفحة اللاعب">
-      {tabs.map(([id,label,Icon])=><button key={id} type="button" className={tab===id?"active":""} onClick={()=>setTab(id)}><Icon size={16}/>{label}</button>)}
+      {tabs.map(([id,label,Icon])=><button key={id} type="button" aria-current={tab===id?"page":undefined} title={label} className={tab===id?"active":""} onClick={()=>setTab(id)}><Icon size={16}/>{label}</button>)}
     </nav>
 
-    {tab==="overview"&&<div className="player-experience-grid">
-      <article className="player-feature-card player-feature-primary"><div className="player-feature-icon"><Trophy/></div><h3>جواز السفر الكروي</h3><p>ملف رياضي منظم يعرّف اللاعب ويعرض بياناته العامة دون كشف معلوماته الخاصة.</p><button onClick={()=>setTab("passports")}>فتح الجواز</button></article>
-      <article className="player-feature-card"><div className="player-feature-icon"><Apple/></div><h3>البرنامج الغذائي</h3><p>تنظيم الوجبات ومتابعة الإرشادات العامة، مع مراجعة مختص قبل أي خطة فردية.</p><button onClick={()=>setTab("nutrition")}>فتح البرنامج</button></article>
-      <article className="player-feature-card"><div className="player-feature-icon"><Gamepad2/></div><h3>الألعاب والتحديات</h3><p>تحديات معرفية كروية قصيرة لتنشيط فهم قوانين اللعبة واتخاذ القرار.</p><button onClick={()=>setTab("games")}>ابدأ التحدي</button></article>
-      <article className="player-feature-card"><div className="player-feature-icon"><Video/></div><h3>تحليلات المباريات الخارجية</h3><p>فتح روابط التحليل الخارجي التي يضيفها اللاعب أو المدرب، دون ادعاء تحليل آلي غير متصل.</p><button onClick={()=>setTab("analysis")}>عرض التحليلات</button></article>
-      <article className="player-feature-card"><div className="player-feature-icon"><BookOpen/></div><h3>الأندية</h3><p>روابط الأندية التي حُددت ضمن صفحة اللاعب، مع تمييز المواقع الرسمية عن دليل اتحاد الكرة.</p><button onClick={()=>setTab("clubs")}>عرض الأندية</button></article>
-      <article className="player-feature-card"><div className="player-feature-icon"><Phone/></div><h3>التواصل والمكالمات</h3><p>الوصول إلى مركز الرسائل والبريد الصوتي. المكالمات الحية تحتاج مزود اتصال قبل تفعيلها.</p><button onClick={()=>setTab("calls")}>فتح التواصل</button></article>
-    </div>}
+    {tab==="overview"&&<>
+      <section className="player-overview-intro">
+        <div><span className="player-eyebrow">PLAYER DASHBOARD</span><h3>لوحة اللاعب</h3><p>كل ملفك الرياضي وأدواتك الأساسية في مكان واحد.</p></div>
+        <div className="player-overview-id"><span>PLAYER</span><b>{profile?.jersey_number ? "#"+profile.jersey_number : "LIORVEN"}</b></div>
+      </section>
+      <section className="player-identity-panel">
+        <div className="player-identity-heading"><div><span className="player-eyebrow">PLAYER SNAPSHOT</span><h3>ملخص الهوية الرياضية</h3></div><ShieldCheck size={21}/></div>
+        <div className="player-identity-facts">
+          <div><small>الاسم الرياضي</small><b>{displayName}</b></div>
+          <div><small>المركز الأساسي</small><b>{position}</b></div>
+          <div><small>الجنسية</small><b>{nationality}</b></div>
+          <div><small>النادي / الفريق</small><b>{profile?.club_name || profile?.team_name || "لم يُسجل بعد"}</b></div>
+          {profile?.secondary_position&&<div><small>المركز الثانوي</small><b>{profile.secondary_position}</b></div>}
+          {profile?.jersey_number&&<div><small>رقم القميص</small><b>#{profile.jersey_number}</b></div>}
+          {profile?.height_cm&&<div><small>الطول</small><b>{profile.height_cm} سم</b></div>}
+          {profile?.weight_kg&&<div><small>الوزن</small><b>{profile.weight_kg} كجم</b></div>}
+          {profile?.dominant_foot&&<div><small>القدم المفضلة</small><b>{profile.dominant_foot}</b></div>}
+          {profile?.birth_date&&<div><small>تاريخ الميلاد</small><b>{profile.birth_date}</b></div>}
+        </div>
+        <p className="player-identity-privacy"><LockKeyhole size={13}/> لا تعرض هذه اللوحة بيانات الاتصال أو المستندات الخاصة.</p>
+      </section>
+      <div className="player-overview-section-title"><div><span className="player-eyebrow">PLAYER SERVICES</span><h3>أقسام وخدمات اللاعب</h3></div><small>اختر القسم لفتحه</small></div>
+      <div className="player-experience-grid">
+        <article className="player-feature-card player-feature-primary"><div className="player-feature-icon"><Trophy/></div><h3>جواز السفر الكروي</h3><p>ملف رياضي منظم يعرّف اللاعب ويعرض بياناته العامة دون كشف معلوماته الخاصة.</p><button onClick={()=>setTab("passports")}>فتح الجواز</button></article>
+        <article className="player-feature-card"><div className="player-feature-icon"><Activity/></div><h3>المسيرة والإحصائيات</h3><p>المشاركات والأهداف وصناعة الأهداف والدقائق المسجلة فعليًا.</p><button onClick={()=>setTab("career")}>عرض المسيرة</button></article>
+        <article className="player-feature-card"><div className="player-feature-icon"><Images/></div><h3>الصور والفيديوهات</h3><p>مكتبة اللاعب لعرض ملفاته وتنزيلها وفق الصلاحيات المتاحة.</p><button onClick={()=>setTab("media")}>فتح المكتبة</button></article>
+        <article className="player-feature-card"><div className="player-feature-icon"><ShieldCheck/></div><h3>التسجيل والانتماء</h3><p>متابعة بيانات التسجيل وحالة الانتماء الرياضي والمستندات.</p><button onClick={()=>setTab("registration")}>فتح التسجيل</button></article>
+        <article className="player-feature-card"><div className="player-feature-icon"><Apple/></div><h3>البرنامج الغذائي</h3><p>تنظيم الوجبات ومتابعة الإرشادات العامة، مع مراجعة مختص قبل أي خطة فردية.</p><button onClick={()=>setTab("nutrition")}>فتح البرنامج</button></article>
+        <article className="player-feature-card"><div className="player-feature-icon"><Gamepad2/></div><h3>الألعاب والتحديات</h3><p>تحديات معرفية كروية قصيرة لتنشيط فهم قوانين اللعبة واتخاذ القرار.</p><button onClick={()=>setTab("games")}>ابدأ التحدي</button></article>
+        <article className="player-feature-card"><div className="player-feature-icon"><Video/></div><h3>تحليلات المباريات</h3><p>روابط فيديو وتقارير التحليل التي يضيفها اللاعب أو المدرب.</p><button onClick={()=>setTab("analysis")}>عرض التحليلات</button></article>
+        <article className="player-feature-card"><div className="player-feature-icon"><BookOpen/></div><h3>دليل الأندية</h3><p>الوصول إلى صفحات الأندية التسعة المحددة داخل المنصة.</p><button onClick={()=>setTab("clubs")}>عرض الأندية</button></article>
+        <article className="player-feature-card"><div className="player-feature-icon"><Phone/></div><h3>التواصل</h3><p>الوصول إلى مركز الرسائل والبريد الصوتي وفق الصلاحيات.</p><button onClick={()=>setTab("calls")}>فتح التواصل</button></article>
+      </div>
+    </>}
 
     {tab==="career"&&<section className="player-feature-section">
       <div className="player-section-heading"><div><span className="player-eyebrow">PLAYER CAREER</span><h3>المسيرة الرياضية والإحصائيات</h3><p>سجل المشاركات المسجل داخل المؤسسة الحالية فقط.</p></div><Trophy/></div>
