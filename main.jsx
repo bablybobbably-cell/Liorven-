@@ -535,6 +535,19 @@ function LIORVENOnlineAcademy() {
       ]
     }
   ];
+  const validLessonCodes = new Set(tracks.flatMap(item => item.lessons.map(lesson => lesson.id)));
+  const normalizeProgress = values => {
+    if(!Array.isArray(values)) return [];
+    const normalized = values.map(value => {
+      if(typeof value !== "string") return null;
+      if(validLessonCodes.has(value)) return value;
+      const match = value.match(/^(technical|tactical|physical|positions):(\\d+)$/);
+      if(!match) return null;
+      const oldTrack = tracks.find(item => item.id === match[1]);
+      return oldTrack?.lessons[Number(match[2])]?.id || null;
+    }).filter(Boolean);
+    return Array.from(new Set(normalized));
+  };
   const weeklyPlan = [
     {day:"اليوم الأول",focus:"مهارات فنية",work:"تحكم بالكرة، تمرير واستلام، مراوغة خفيفة",time:"20 دقيقة"},
     {day:"اليوم الثاني",focus:"راحة أو نشاط خفيف",work:"مشي مريح وحركة خفيفة حسب القدرة",time:"اختياري"},
@@ -549,7 +562,7 @@ function LIORVENOnlineAcademy() {
   const [completed,setCompleted] = useState(() => {
     try {
       const value = JSON.parse(localStorage.getItem(storageKey) || "[]");
-      return Array.isArray(value) ? value.filter(x => typeof x === "string") : [];
+      return normalizeProgress(value);
     } catch { return []; }
   });
   const [cloudReady,setCloudReady] = useState(false);
@@ -565,7 +578,7 @@ function LIORVENOnlineAcademy() {
     let alive=true;
     const key="liorven-eacademy-progress:"+(playerKey||"demo");
     let local=[];
-    try{const value=JSON.parse(localStorage.getItem(key)||"[]");local=Array.isArray(value)?value.filter(x=>typeof x==="string"):[];}catch{}
+    try{const value=JSON.parse(localStorage.getItem(key)||"[]");local=normalizeProgress(value);}catch{}
     setCompleted(local);
     setCloudReady(false);
     setSyncNotice("");
@@ -579,11 +592,11 @@ function LIORVENOnlineAcademy() {
         setSyncNotice("الحفظ السحابي غير جاهز حاليًا؛ تقدمك محفوظ على هذا الجهاز فقط.");
         return;
       }
-      const cloudKeys=(data||[]).map(row=>row.lesson_code).filter(code=>typeof code==="string");
+      const cloudKeys=normalizeProgress((data||[]).map(row=>row.lesson_code));
       let latestLocal=local;
       try{
         const latest=JSON.parse(localStorage.getItem(key)||"[]");
-        if(Array.isArray(latest))latestLocal=latest.filter(code=>typeof code==="string");
+        if(Array.isArray(latest))latestLocal=normalizeProgress(latest);
       }catch{}
       const merged=Array.from(new Set([...cloudKeys,...latestLocal]));
       setCompleted(merged);
