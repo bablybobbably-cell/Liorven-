@@ -33,6 +33,22 @@ create table if not exists public.coach_training_sessions (
   updated_at timestamptz not null default now()
 );
 
+create or replace function public.is_active_liorven_coach(p_user_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $
+  select p_user_id is not null and exists (
+    select 1 from public.coaches c
+    where c.user_id = p_user_id and c.status = 'active'
+  );
+$;
+
+revoke all on function public.is_active_liorven_coach(uuid) from public;
+grant execute on function public.is_active_liorven_coach(uuid) to anon, authenticated;
+
 create index if not exists coach_training_sessions_public_schedule_idx
   on public.coach_training_sessions (coach_user_id, day_of_week, start_time)
   where is_public = true;
@@ -45,11 +61,7 @@ create policy coach_training_sessions_public_read
   for select to anon, authenticated
   using (
     is_public = true
-    and exists (
-      select 1 from public.coaches c
-      where c.user_id = coach_training_sessions.coach_user_id
-        and c.status = 'active'
-    )
+    and public.is_active_liorven_coach(coach_training_sessions.coach_user_id)
   );
 
 drop policy if exists coach_training_sessions_owner_read on public.coach_training_sessions;
@@ -64,11 +76,7 @@ create policy coach_training_sessions_owner_insert
   for insert to authenticated
   with check (
     coach_user_id = (select auth.uid())
-    and exists (
-      select 1 from public.coaches c
-      where c.user_id = (select auth.uid())
-        and c.status = 'active'
-    )
+    and public.is_active_liorven_coach((select auth.uid()))
   );
 
 drop policy if exists coach_training_sessions_owner_update on public.coach_training_sessions;
