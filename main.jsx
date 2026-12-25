@@ -3764,29 +3764,41 @@ function CoreMessagingCenter({ user, initialConversationId=null, initialTab="inb
     if(!error)setDirectory(rows=>rows.filter(x=>x.user_id!==person.user_id));
   }
   async function startRecording(call){
+    let stream=null;
     try{
-      const stream=await navigator.mediaDevices.getUserMedia({audio:true});
-      const mime=["audio/webm","audio/mp4","audio/ogg"].find(type=>window.MediaRecorder?.isTypeSupported?.(type));
+      if(!navigator.mediaDevices?.getUserMedia||typeof window.MediaRecorder==="undefined")throw new Error("Recording is not supported on this device.");
+      stream=await navigator.mediaDevices.getUserMedia({audio:true});
+      const mime=["audio/webm","audio/mp4","audio/ogg"].find(type=>window.MediaRecorder.isTypeSupported?.(type));
       const recorder=mime?new MediaRecorder(stream,{mimeType:mime}):new MediaRecorder(stream);
       recorderRef.current=recorder;const chunks=[];
       recorder.ondataavailable=event=>{if(event.data?.size)chunks.push(event.data);};
-      recorder.onstop=()=>{setRecordedBlob(new Blob(chunks,{type:recorder.mimeType||"audio/webm"}));setRecordingDuration(Math.max(1,Math.ceil((Date.now()-recordStartedAtRef.current)/1000)));stream.getTracks().forEach(track=>track.stop());setRecording(false);};
+      recorder.onerror=()=>{stream?.getTracks().forEach(track=>track.stop());setRecording(false);setNotice(t("micError"));};
+      recorder.onstop=()=>{setRecordedBlob(chunks.length?new Blob(chunks,{type:recorder.mimeType||"audio/webm"}):null);setRecordingDuration(Math.max(1,Math.ceil((Date.now()-recordStartedAtRef.current)/1000)));stream?.getTracks().forEach(track=>track.stop());setRecording(false);if(recordTimerRef.current)window.clearTimeout(recordTimerRef.current);};
       setRecordingCall(call);setRecordedBlob(null);setRecordingDuration(null);recordStartedAtRef.current=Date.now();recorder.start();setRecording(true);
       recordTimerRef.current=window.setTimeout(()=>{if(recorder.state!=="inactive")recorder.stop();},180000);
       setNotice(t("recordLimit"));
-    }catch{setNotice(t("micError"));}
+    }catch(error){stream?.getTracks().forEach(track=>track.stop());setRecording(false);setNotice(t("micError"));}
   }
   function stopRecording(){if(recordTimerRef.current)window.clearTimeout(recordTimerRef.current);if(recorderRef.current&&recorderRef.current.state!=="inactive")recorderRef.current.stop();}
   async function sendVoicemail(){
-    if(!recordedBlob||!recordingCall||busy)return;setBusy(true);
-    const mimeType=(recordedBlob.type||"audio/webm").split(";")[0].toLowerCase();
-    const ext=mimeType==="audio/mp4"?"m4a":mimeType==="audio/ogg"?"ogg":mimeType==="audio/mpeg"?"mp3":"webm";
-    const path=user.id+"/"+recordingCall.id+"/"+crypto.randomUUID()+"."+ext;
-    const upload=await supabase.storage.from("liorven-call-voicemail").upload(path,recordedBlob,{contentType:mimeType,upsert:false});
-    if(upload.error){setBusy(false);setNotice(t("voicemailUploadError")+upload.error.message);return;}
-    const {error}=await supabase.rpc("create_call_voicemail",{p_call_id:recordingCall.id,p_voice_path:path,p_mime_type:mimeType,p_duration_seconds:recordingDuration});
-    if(error){await supabase.storage.from("liorven-call-voicemail").remove([path]);setBusy(false);setNotice(t("voicemailSaveError")+error.message);return;}
-    setBusy(false);setRecordedBlob(null);setRecordingCall(null);setRecordingDuration(null);setNotice(t("voicemailSent"));await refresh();
+    if(!recordedBlob||!recordingCall||busy||!supabase)return;
+    setBusy(true);let uploadedPath=null;
+    try{
+      const mimeType=(recordedBlob.type||"audio/webm").split(";")[0].toLowerCase();
+      const ext=mimeType==="audio/mp4"?"m4a":mimeType==="audio/ogg"?"ogg":mimeType==="audio/mpeg"?"mp3":"webm";
+      const path=user.id+"/"+recordingCall.id+"/"+crypto.randomUUID()+"."+ext;
+      const upload=await supabase.storage.from("liorven-call-voicemail").upload(path,recordedBlob,{contentType:mimeType,upsert:false});
+      if(upload.error)throw new Error(t("voicemailUploadError")+upload.error.message);
+      uploadedPath=path;
+      const {error}=await supabase.rpc("create_call_voicemail",{p_call_id:recordingCall.id,p_voice_path:path,p_mime_type:mimeType,p_duration_seconds:recordingDuration});
+      if(error)throw new Error(t("voicemailSaveError")+error.message);
+      uploadedPath=null;
+      setRecordedBlob(null);setRecordingCall(null);setRecordingDuration(null);setNotice(t("voicemailSent"));
+      await refresh();
+    }catch(error){
+      if(uploadedPath){try{await supabase.storage.from("liorven-call-voicemail").remove([uploadedPath]);}catch{}}
+      setNotice(error?.message||t("voicemailSaveError"));
+    }finally{setBusy(false);}
   }
   async function playVoicemail(row){
     const {data,error}=await supabase.storage.from("liorven-call-voicemail").createSignedUrl(row.voice_path,60);
