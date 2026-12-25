@@ -44,15 +44,21 @@ export default function CoachProfileExperience({ user, language = "ar", supabase
   const load = useCallback(async () => {
     if (!supabaseClient || !user?.id) { setLoading(false); setNotice(t.error + "Database unavailable"); return; }
     setLoading(true);
-    const { data, error } = await supabaseClient
-      .from("coach_training_sessions")
-      .select("id,title,day_of_week,start_time,duration_minutes,location_name,city,is_public")
-      .eq("coach_user_id", user.id)
-      .order("day_of_week", { ascending: true })
-      .order("start_time", { ascending: true });
-    if (error) setNotice(t.error + error.message);
-    else { setSessions(data || []); setNotice(""); }
-    setLoading(false);
+    try {
+      const { data, error } = await supabaseClient
+        .from("coach_training_sessions")
+        .select("id,title,day_of_week,start_time,duration_minutes,location_name,city,is_public")
+        .eq("coach_user_id", user.id)
+        .order("day_of_week", { ascending: true })
+        .order("start_time", { ascending: true });
+      if (error) throw error;
+      setSessions(data || []);
+      setNotice("");
+    } catch (error) {
+      setNotice(t.error + (error?.message || "Unknown error"));
+    } finally {
+      setLoading(false);
+    }
   }, [supabaseClient, user?.id, t.error]);
 
   useEffect(() => { load(); }, [load]);
