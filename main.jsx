@@ -3740,28 +3740,45 @@ function CoreMessagingCenter({ user, initialConversationId=null, initialTab="inb
   async function sendMessage(event){
     event.preventDefault();if(!selected||!draft.trim()||busy)return;
     setBusy(true);
-    const {error}=await supabase.from("messages").insert({conversation_id:selected.conversation_id,sender_user_id:user.id,body:draft.trim()});
-    setBusy(false);if(error){setNotice(t("sendMessageError")+error.message);return;}
-    setDraft("");const {data}=await supabase.rpc("get_conversation_messages",{p_conversation_id:selected.conversation_id,p_limit:100});setMessages(data||[]);await refresh();
+    try{
+      const {error}=await supabase.from("messages").insert({conversation_id:selected.conversation_id,sender_user_id:user.id,body:draft.trim()});
+      if(error)throw error;
+      setDraft("");
+      const {data,error:loadError}=await supabase.rpc("get_conversation_messages",{p_conversation_id:selected.conversation_id,p_limit:100});
+      if(loadError)throw loadError;
+      setMessages(data||[]);await refresh();
+    }catch(error){setNotice(t("sendMessageError")+(error?.message||"Unknown error"));}
+    finally{setBusy(false);}
   }
   async function respondRequest(row,accept){
-    setBusy(true);const {data,error}=await supabase.rpc("respond_contact_request",{p_request_id:row.id,p_accept:accept});setBusy(false);
-    if(error){setNotice(t("contactError")+error.message);return;}
-    setNotice(accept?t("requestAccepted"):t("requestRejected"));await refresh();
-    if(accept&&data){const {data:items}=await supabase.rpc("get_message_inbox");const found=(items||[]).find(x=>x.conversation_id===data);setSelected(found||{conversation_id:data,conversation_title:t("newConversation")});setActiveTab("inbox");}
+    if(busy)return;setBusy(true);
+    try{
+      const {data,error}=await supabase.rpc("respond_contact_request",{p_request_id:row.id,p_accept:accept});
+      if(error)throw error;
+      setNotice(accept?t("requestAccepted"):t("requestRejected"));await refresh();
+      if(accept&&data){const {data:items,error:inboxError}=await supabase.rpc("get_message_inbox");if(inboxError)throw inboxError;const found=(items||[]).find(x=>x.conversation_id===data);setSelected(found||{conversation_id:data,conversation_title:t("newConversation")});setActiveTab("inbox");}
+    }catch(error){setNotice(t("contactError")+(error?.message||"Unknown error"));}
+    finally{setBusy(false);}
   }
   async function searchDirectory(event){
     event?.preventDefault();const value=directorySearch.trim();
     if(value.length<2){setNotice(t("minTwoChars"));return;}
-    setBusy(true);setNotice("");
-    const {data,error}=await supabase.rpc("search_public_player_directory",{p_search:value,p_position:null,p_nationality:null,p_foot:null,p_min_age:null,p_max_age:null});
-    setBusy(false);if(error){setDirectory([]);setNotice(t("searchError")+error.message);return;}
-    setDirectory(data||[]);if(!(data||[]).length)setNotice(t("noPublicProfiles"));
+    if(busy)return;setBusy(true);setNotice("");
+    try{
+      const {data,error}=await supabase.rpc("search_public_player_directory",{p_search:value,p_position:null,p_nationality:null,p_foot:null,p_min_age:null,p_max_age:null});
+      if(error)throw error;
+      setDirectory(data||[]);if(!(data||[]).length)setNotice(t("noPublicProfiles"));
+    }catch(error){setDirectory([]);setNotice(t("searchError")+(error?.message||"Unknown error"));}
+    finally{setBusy(false);}
   }
   async function requestContact(person){
-    setBusy(true);const {error}=await supabase.rpc("create_contact_request",{p_recipient_user_id:person.user_id,p_note:"طلب تواصل عبر LIORVEN"});setBusy(false);
-    setNotice(error?t("contactError")+error.message:t("requestSent"));
-    if(!error)setDirectory(rows=>rows.filter(x=>x.user_id!==person.user_id));
+    if(busy||!person?.user_id)return;setBusy(true);
+    try{
+      const {error}=await supabase.rpc("create_contact_request",{p_recipient_user_id:person.user_id,p_note:"طلب تواصل عبر LIORVEN"});
+      if(error)throw error;
+      setNotice(t("requestSent"));setDirectory(rows=>rows.filter(x=>x.user_id!==person.user_id));
+    }catch(error){setNotice(t("contactError")+(error?.message||"Unknown error"));}
+    finally{setBusy(false);}
   }
   async function startRecording(call){
     let stream=null;
