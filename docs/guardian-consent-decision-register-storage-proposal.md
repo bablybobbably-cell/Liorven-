@@ -41,3 +41,25 @@ Duplicate full names; partial-name privacy; non-owner denial; QR resolution, rot
 
 ## Release boundary
 Design only. Reconcile with live migration history, test in an isolated Supabase project, obtain Egyptian legal review of age/consent/retention wording, and obtain explicit approval before any production database change or deployment.
+
+
+## Verified implementation review — 2026-12-26
+
+The development branch source was inspected directly:
+- File: `main.jsx`, component `PlayerSelfRegistrationStart`.
+- `createPlayerRecord(event)` validates the date is present and not in the future, then directly inserts `user_id`, `date_of_birth`, `playing_position`, and `registration_status: "incomplete"` into `public.player_records`.
+- There is no consent form, guardian identity/authority check, consent-event write, or server-side atomic transaction in this path.
+- The component's `refresh()` reads the existing player record by `user.id`; the registration form is shown only when no record exists. This means a safe gate must be integrated before the first insert, while preserving the canonical one-record-per-user rule.
+- Live function `private.guardian_has_player_permission` uses an 18-year cutoff for both minor permissions and adult delegation. `private.respond_to_guardian_request` also rejects players at/above 18; `private.set_adult_guardian_delegation` allows delegation from 18. These are current production definitions, not merely UI assumptions.
+- `private.is_platform_owner()` checks an active `platform_owner` membership in an active organization.
+
+### Required implementation sequence
+1. Obtain legal sign-off on separate age rules for account registration, data-consent authority, civil majority/guardian authority, and retention.
+2. Define the trusted guardian verification route and evidence reference; do not accept a self-asserted guardian identity as proof.
+3. Add the append-only consent-event and opaque QR-token storage with owner-only audited RPCs, tested in an isolated Supabase project.
+4. Add one server-side registration RPC that validates actor/age/required consents and creates the canonical `player_records` row plus the corresponding consent events in one transaction. Client code must call this RPC instead of inserting directly.
+5. Add owner search by name, canonical player UUID/LIORVEN identifier, and QR token; require owner auth on every search and timeline request, and audit both.
+6. Add negative tests for direct client writes, non-owner lookup, duplicate player records, duplicate names, QR rotation/revocation, and event mutation attempts.
+
+### Safety status
+No production schema, policies, functions, or data were changed during this review. No client code was changed. The registration gate must not be represented as implemented until the server-side RPC and isolated tests exist.
