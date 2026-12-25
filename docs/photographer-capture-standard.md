@@ -82,3 +82,16 @@ The live schema currently has:
 The existing request record has no dedicated player identifier, per-player consent reference, photographer undertaking version/acceptance record, photo review decision, publication authorization, or deletion-confirmation event. The existing `delivery_files` array is not sufficient evidence of any of those controls.
 
 Implementation must therefore add a properly permissioned, auditable photo-delivery/consent model and enforce it server-side before accepting minor-player images or allowing publication. Do not simply relabel the existing video-delivery JSON as a complete photo workflow. No live database objects or data were changed during this inspection.
+
+
+## 10. Private storage policy review (read-only)
+
+The existing `liorven-media` storage policies were inspected:
+
+- Photographer upload is restricted to the `photographers/{request_id}/...` folder and requires an approved photographer, an accepted assignment, and a request in confirmed/filming status; platform owner upload is also allowed.
+- Photographer read access is limited to the owner or the photographer assigned to that request.
+- Delete access for the photographer folder is platform-owner-only.
+
+This is a useful private assignment-level boundary for existing match-video delivery. It does **not** establish that a particular player's guardian consent exists, that a particular image is authorized for publication, or that a photographer has deleted local copies. The policy is request-scoped, not player/consent-scoped.
+
+Therefore, keep all new player still-photo deliveries private and do not enable any public URL or public gallery path. Before using the current photographer folder for player photos, add server-validated per-player consent checks and auditable photo metadata/review records. Do not weaken the existing storage policies to make uploads easier.
