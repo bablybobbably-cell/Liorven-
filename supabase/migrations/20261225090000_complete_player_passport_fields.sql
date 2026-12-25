@@ -42,3 +42,48 @@ begin
   end if;
 end
 $$;
+
+
+-- Allow a signed-in player to read only their own linked match and team history.
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname='public' and tablename='match_lineups' and policyname='match_lineups_player_read_own') then
+    create policy match_lineups_player_read_own on public.match_lineups
+      for select to authenticated
+      using (exists (
+        select 1 from public.players p
+        where p.id = match_lineups.player_id and p.user_id = (select auth.uid())
+      ));
+  end if;
+  if not exists (select 1 from pg_policies where schemaname='public' and tablename='matches' and policyname='matches_player_read_own') then
+    create policy matches_player_read_own on public.matches
+      for select to authenticated
+      using (exists (
+        select 1 from public.match_lineups ml
+        join public.players p on p.id = ml.player_id and p.organization_id = ml.organization_id
+        where ml.match_id = matches.id
+          and ml.organization_id = matches.organization_id
+          and p.user_id = (select auth.uid())
+      ));
+  end if;
+  if not exists (select 1 from pg_policies where schemaname='public' and tablename='team_memberships' and policyname='team_memberships_player_read_own') then
+    create policy team_memberships_player_read_own on public.team_memberships
+      for select to authenticated
+      using (exists (
+        select 1 from public.players p
+        where p.id = team_memberships.player_id and p.user_id = (select auth.uid())
+      ));
+  end if;
+  if not exists (select 1 from pg_policies where schemaname='public' and tablename='teams' and policyname='teams_player_read_own') then
+    create policy teams_player_read_own on public.teams
+      for select to authenticated
+      using (exists (
+        select 1 from public.team_memberships tm
+        join public.players p on p.id = tm.player_id and p.organization_id = tm.organization_id
+        where tm.team_id = teams.id
+          and tm.organization_id = teams.organization_id
+          and p.user_id = (select auth.uid())
+      ));
+  end if;
+end
+$$;
