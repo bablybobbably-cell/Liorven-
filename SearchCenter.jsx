@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Search, Users, Building2, ClipboardList, Filter, ShieldCheck, MessageCircle, Globe2 } from "lucide-react";
 import "./search-center.css";
 
@@ -43,6 +43,8 @@ export default function SearchCenter({ data, organizationId, supabaseClient=null
   const [globalNotice,setGlobalNotice]=useState("");
   const [requestBusy,setRequestBusy]=useState("");
   const [selectedCoach,setSelectedCoach]=useState(null);
+  const coachDialogRef=useRef(null);
+  const coachOpenerRef=useRef(null);
   const [coachSessions,setCoachSessions]=useState([]);
   const [coachScheduleLoading,setCoachScheduleLoading]=useState(false);
   const [coachScheduleNotice,setCoachScheduleNotice]=useState("");
@@ -123,11 +125,27 @@ export default function SearchCenter({ data, organizationId, supabaseClient=null
 
   useEffect(()=>{
     if(!selectedCoach)return;
+    const dialog=coachDialogRef.current;
+    const focusable=()=>Array.from(dialog?.querySelectorAll('button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')||[]);
+    focusable()[0]?.focus();
     function handleCoachDialogKeyDown(event){
-      if(event.key==="Escape")setSelectedCoach(null);
+      if(event.key==="Escape"){
+        event.preventDefault();
+        setSelectedCoach(null);
+        return;
+      }
+      if(event.key!=="Tab")return;
+      const items=focusable();
+      if(!items.length){event.preventDefault();return;}
+      const first=items[0], last=items[items.length-1];
+      if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}
+      else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}
     }
     window.addEventListener("keydown",handleCoachDialogKeyDown);
-    return ()=>window.removeEventListener("keydown",handleCoachDialogKeyDown);
+    return ()=>{
+      window.removeEventListener("keydown",handleCoachDialogKeyDown);
+      coachOpenerRef.current?.focus?.();
+    };
   },[selectedCoach]);
 
   async function sendCoachContactRequest(){
@@ -182,10 +200,10 @@ export default function SearchCenter({ data, organizationId, supabaseClient=null
       {searchMode!=="global"&&<div className="search-kind-tabs" role="group" aria-label="نوع النتائج">{[["all",t("all")],["player",t("players")],["coach",t("coaches")],["academy",t("academies")],["team",t("teams")]].map(([value,label])=><button type="button" key={value} className={kind===value?"active":""} onClick={()=>setKind(value)}>{label}</button>)}</div>}
       {filtersOpen&&<div className="search-filters"><label>{t("position")}<input value={position} onChange={e=>setPosition(e.target.value)} placeholder="مثال: مهاجم"/></label>{organizationId&&<label>{t("team")}<select value={team} onChange={e=>setTeam(e.target.value)}><option value="">كل الفرق</option>{availableTeams.map(t=><option key={t} value={t}>{t}</option>)}</select></label>}{organizationId&&<label>{t("branch")}<select value={branch} onChange={e=>setBranch(e.target.value)}><option value="">كل الفروع</option>{availableBranches.map(b=><option key={b} value={b}>{b}</option>)}</select></label>}{searchMode==="global"?<label>{t("nationality")}<input value={nationality} onChange={e=>setNationality(e.target.value)} placeholder={t("nationality")}/></label>:<label>{t("nationality")}<select value={nationality} onChange={e=>setNationality(e.target.value)}><option value="">كل الجنسيات</option>{availableNationalities.map(n=><option key={n} value={n}>{n}</option>)}</select></label>}<label>{t("foot")}<select value={foot} onChange={e=>setFoot(e.target.value)}><option value="">الكل</option><option value="right">اليمنى</option><option value="left">اليسرى</option><option value="both">كلتا القدمين</option></select></label><label>{t("from")}<input type="number" min="4" max={maxAge||60} value={minAge} onChange={e=>setMinAge(e.target.value)} placeholder="من"/></label><label>{t("to")}<input type="number" min={minAge||4} max="60" value={maxAge} onChange={e=>setMaxAge(e.target.value)} placeholder="إلى"/></label><button type="button" className="search-clear" onClick={clearFilters}>{t("clear")}</button></div>}</section>
     <section className="search-results"><div className="search-results-head"><div><h2>{t("results")}</h2><p>{searchMode==="global"?globalResults.length+" لاعبًا في الملفات العامة":results.length+" "+(searchMode==="talent"?"لاعب مطابق للفلاتر داخل المؤسسة":"نتيجة من السجلات المتاحة")}</p></div><span className="search-count">{searchMode==="global"?globalResults.length:results.length}</span></div>
-      {searchMode==="global"?(globalLoading?<div className="search-empty" role="status" aria-live="polite">{t("searching")}</div>:globalResults.length?<div className="search-result-grid">{globalResults.map(person=><article className="search-result-card" key={person.user_id}><div className="search-result-icon"><Users/></div><div className="search-result-copy"><span>لاعب · ملف عام معتمد</span><h3>{person.display_name||"لاعب LIORVEN"}</h3><p>{[person.primary_position,person.secondary_position,person.nationality].filter(Boolean).join(" · ")||"بيانات رياضية عامة"}</p><small>{person.age===null?"السن غير متاح":person.age+" سنة"}{person.height_cm?" · "+person.height_cm+" سم":""}{person.dominant_foot?" · "+person.dominant_foot:""}</small><p>{person.profile_summary||""}</p><button type="button" className="search-open-player" disabled={requestBusy===person.user_id} onClick={()=>sendGlobalContactRequest(person)}><MessageCircle size={14}/> {requestBusy===person.user_id?"جارٍ الإرسال...":"إرسال طلب تواصل"}</button></div></article>)}</div>:<div className="search-empty" role="status" aria-live="polite"><Search size={24}/><b>{globalNotice||"لا توجد نتائج مطابقة"}</b><p>النتائج لا تشمل الحسابات الخاصة أو غير المعتمدة.</p></div>):(results.length?<div className="search-result-grid">{results.map(row=><article className="search-result-card" key={row.id}><div className="search-result-icon">{row.type==="player"?<Users/>:row.type==="academy"?<Building2/>:row.type==="coach"?<ClipboardList/>:<Users/>}</div><div className="search-result-copy"><span>{row.typeLabel}</span><h3>{row.name||"اسم غير متاح"}</h3><p>{row.detail||"لا توجد تفاصيل إضافية"}</p>{row.type==="player"&&<><small>{row.age===null?"السن غير متاح":"السن: "+row.age+" سنة"}</small><button type="button" className="search-open-player" onClick={()=>onOpenPlayer?.(row.record)}>فتح ملف اللاعب</button></>}{row.type==="coach"&&<button type="button" className="search-open-player" onClick={()=>setSelectedCoach(row.record)}>{language==="ar"?"فتح صفحة المدرب":"Open coach profile"}</button>}</div></article>)}</div>:<div className="search-empty"><Search size={24}/><b>{t("none")}</b><p>جرّب تعديل عبارة البحث أو إزالة بعض الفلاتر.</p></div>)}</section>
+      {searchMode==="global"?(globalLoading?<div className="search-empty" role="status" aria-live="polite">{t("searching")}</div>:globalResults.length?<div className="search-result-grid">{globalResults.map(person=><article className="search-result-card" key={person.user_id}><div className="search-result-icon"><Users/></div><div className="search-result-copy"><span>لاعب · ملف عام معتمد</span><h3>{person.display_name||"لاعب LIORVEN"}</h3><p>{[person.primary_position,person.secondary_position,person.nationality].filter(Boolean).join(" · ")||"بيانات رياضية عامة"}</p><small>{person.age===null?"السن غير متاح":person.age+" سنة"}{person.height_cm?" · "+person.height_cm+" سم":""}{person.dominant_foot?" · "+person.dominant_foot:""}</small><p>{person.profile_summary||""}</p><button type="button" className="search-open-player" disabled={requestBusy===person.user_id} onClick={()=>sendGlobalContactRequest(person)}><MessageCircle size={14}/> {requestBusy===person.user_id?"جارٍ الإرسال...":"إرسال طلب تواصل"}</button></div></article>)}</div>:<div className="search-empty" role="status" aria-live="polite"><Search size={24}/><b>{globalNotice||"لا توجد نتائج مطابقة"}</b><p>النتائج لا تشمل الحسابات الخاصة أو غير المعتمدة.</p></div>):(results.length?<div className="search-result-grid">{results.map(row=><article className="search-result-card" key={row.id}><div className="search-result-icon">{row.type==="player"?<Users/>:row.type==="academy"?<Building2/>:row.type==="coach"?<ClipboardList/>:<Users/>}</div><div className="search-result-copy"><span>{row.typeLabel}</span><h3>{row.name||"اسم غير متاح"}</h3><p>{row.detail||"لا توجد تفاصيل إضافية"}</p>{row.type==="player"&&<><small>{row.age===null?"السن غير متاح":"السن: "+row.age+" سنة"}</small><button type="button" className="search-open-player" onClick={()=>onOpenPlayer?.(row.record)}>فتح ملف اللاعب</button></>}{row.type==="coach"&&<button type="button" className="search-open-player" onClick={e=>{coachOpenerRef.current=e.currentTarget;setSelectedCoach(row.record);}}>{language==="ar"?"فتح صفحة المدرب":"Open coach profile"}</button>}</div></article>)}</div>:<div className="search-empty"><Search size={24}/><b>{t("none")}</b><p>جرّب تعديل عبارة البحث أو إزالة بعض الفلاتر.</p></div>)}</section>
     <section className="search-limit-note"><ShieldCheck size={18}/><div><b>حدود البحث</b><p>بحث المؤسسة يقتصر على سجلاتها. البحث العام يعرض اللاعبين الذين جعلوا ملفاتهم عامة واجتازوا اعتماد LIORVEN فقط. لا توجد مقارنة أداء أو ترتيب مواهب أو ترشيحات آلية في هذه المرحلة.</p></div></section>
     {selectedCoach&&<div className="coach-public-overlay" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setSelectedCoach(null);}}>
-      <section className="coach-public-card" role="dialog" aria-modal="true" aria-label={language==="ar"?"صفحة المدرب":"Coach profile"}>
+      <section ref={coachDialogRef} className="coach-public-card" role="dialog" aria-modal="true" aria-label={language==="ar"?"صفحة المدرب":"Coach profile"}>
         <button type="button" className="coach-public-close" onClick={()=>setSelectedCoach(null)} aria-label={language==="ar"?"إغلاق":"Close"}>×</button>
         <div className="coach-public-heading"><span>LIORVEN · COACH</span><h2>{selectedCoach.name||selectedCoach.full_name||"مدرب LIORVEN"}</h2><p>{selectedCoach.specialty||"التخصص غير محدد"}</p></div>
         <div className="coach-public-schedule"><h3>{language==="ar"?"أماكن ومواعيد التدريب":"Training locations & times"}</h3>
