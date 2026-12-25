@@ -65,7 +65,7 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
   const [registrationDocuments,setRegistrationDocuments]=useState([]);
   const [registrationLoading,setRegistrationLoading]=useState(false);
   const [registrationNotice,setRegistrationNotice]=useState("");
-  const [registrationDraft,setRegistrationDraft]=useState({date_of_birth:"",playing_position:"",preferred_foot:"",height_cm:"",weight_kg:""});
+  const [registrationDraft,setRegistrationDraft]=useState({date_of_birth:"",playing_position:"",secondary_position:"",nationality:"",jersey_number:"",preferred_foot:"",height_cm:"",weight_kg:""});
   const [registrationSaving,setRegistrationSaving]=useState(false);
   const [clubClaim,setClubClaim]=useState(null);
   const [clubClaimName,setClubClaimName]=useState("");
@@ -78,14 +78,14 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
   const passportFields=useMemo(()=>[
     ["الاسم الرياضي",displayName],
     ["المركز الأساسي",position],
-    ["المركز الثانوي",profile?.secondary_position || "غير مسجل"],
-    ["الجنسية",nationality],
+    ["المركز الثانوي",profile?.secondary_position || registrationRecord?.secondary_position || "غير مسجل"],
+    ["الجنسية",profile?.nationality || registrationRecord?.nationality || "غير محددة"],
     ["تاريخ الميلاد",profile?.birth_date || "غير مسجل"],
     ["الطول",profile?.height_cm ? profile.height_cm+" سم" : "غير مسجل"],
     ["الوزن",profile?.weight_kg ? profile.weight_kg+" كجم" : "غير مسجل"],
     ["القدم المفضلة",profile?.dominant_foot || "غير مسجل"],
     ["النادي / الفريق",profile?.club_name || profile?.team_name || "يظهر بعد ربط الانتماء"],
-    ["الرقم الرياضي",profile?.jersey_number || "غير مسجل"]
+    ["الرقم الرياضي",profile?.jersey_number ?? registrationRecord?.jersey_number ?? "غير مسجل"]
   ],[displayName,position,nationality,profile]);
   const playerSkills = Array.isArray(profile?.skills) ? profile.skills : Array.isArray(profile?.football_skills) ? profile.football_skills : [];
   const playerAchievements = Array.isArray(profile?.achievements) ? profile.achievements : Array.isArray(profile?.honors) ? profile.honors : [];
@@ -124,7 +124,7 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
       setRegistrationLoading(true);setRegistrationNotice("");
       const [recordResult,affiliationResult,documentResult,claimResult]=await Promise.all([
         supabaseClient.from("player_records")
-          .select("user_id,date_of_birth,playing_position,preferred_foot,height_cm,weight_kg,registration_status,verified_at,rejection_reason,submitted_at,contact_phone")
+          .select("user_id,date_of_birth,playing_position,secondary_position,nationality,jersey_number,preferred_foot,height_cm,weight_kg,registration_status,verified_at,rejection_reason,submitted_at,contact_phone")
           .eq("user_id",user.id).maybeSingle(),
         supabaseClient.from("player_affiliations")
           .select("id,entity_type,organization_id,academy_id,status,joined_at")
@@ -181,7 +181,7 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
       return;
     }
     const height=registrationDraft.height_cm===""?null:Number(registrationDraft.height_cm);
-    const weight=registrationDraft.weight_kg===""?null:Number(registrationDraft.weight_kg);
+    const weight=registrationDraft.weight_kg===""?null:Number(registrationDraft.weight_kg);\n    const jersey=registrationDraft.jersey_number===""?null:Number(registrationDraft.jersey_number);
     if(height!==null&&(!Number.isInteger(height)||height<50||height>250)){
       setRegistrationNotice("الطول يجب أن يكون رقمًا صحيحًا بين 50 و250 سم.");return;
     }
@@ -206,7 +206,7 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
     let result;
     if(registrationRecord){
       result=await supabaseClient.from("player_records").update(payload).eq("user_id",user.id)
-        .select("user_id,date_of_birth,playing_position,preferred_foot,height_cm,weight_kg,registration_status,verified_at,rejection_reason,submitted_at").single();
+        .select("user_id,date_of_birth,playing_position,secondary_position,nationality,jersey_number,preferred_foot,height_cm,weight_kg,registration_status,verified_at,rejection_reason,submitted_at").single();
     }else{
       const initialPayload={...payload,registration_status:"incomplete",submitted_at:null};
       result=await supabaseClient.from("player_records").insert(initialPayload)
@@ -439,6 +439,9 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
             : <div className="player-registration-form">
                 <label>تاريخ الميلاد<input type="date" value={registrationDraft.date_of_birth} onChange={e=>setRegistrationDraft(v=>({...v,date_of_birth:e.target.value}))}/></label>
                 <label>المركز الأساسي<select value={registrationDraft.playing_position} onChange={e=>setRegistrationDraft(v=>({...v,playing_position:e.target.value}))}><option value="">اختر المركز</option><option value="goalkeeper">حارس مرمى</option><option value="right_back">ظهير أيمن</option><option value="left_back">ظهير أيسر</option><option value="center_back">قلب دفاع</option><option value="defensive_midfielder">وسط دفاعي</option><option value="central_midfielder">وسط ملعب</option><option value="attacking_midfielder">وسط هجومي</option><option value="right_winger">جناح أيمن</option><option value="left_winger">جناح أيسر</option><option value="forward">مهاجم</option></select></label>
+                <label>المركز الثانوي (اختياري)<select value={registrationDraft.secondary_position} onChange={e=>setRegistrationDraft(v=>({...v,secondary_position:e.target.value}))}><option value="">غير محدد</option><option value="goalkeeper">حارس مرمى</option><option value="right_back">ظهير أيمن</option><option value="left_back">ظهير أيسر</option><option value="center_back">قلب دفاع</option><option value="defensive_midfielder">وسط دفاعي</option><option value="central_midfielder">وسط ملعب</option><option value="attacking_midfielder">وسط هجومي</option><option value="right_winger">جناح أيمن</option><option value="left_winger">جناح أيسر</option><option value="forward">مهاجم</option></select></label>
+                <label>الجنسية<input maxLength="80" value={registrationDraft.nationality} onChange={e=>setRegistrationDraft(v=>({...v,nationality:e.target.value}))} placeholder="اكتب الجنسية"/></label>
+                <label>رقم القميص<input type="number" min="0" max="99" step="1" value={registrationDraft.jersey_number} onChange={e=>setRegistrationDraft(v=>({...v,jersey_number:e.target.value}))}/></label>
                 <label>القدم المفضلة<select value={registrationDraft.preferred_foot} onChange={e=>setRegistrationDraft(v=>({...v,preferred_foot:e.target.value}))}><option value="">غير محدد</option><option value="right">اليمنى</option><option value="left">اليسرى</option><option value="both">كلتا القدمين</option></select></label>
                 <label>الطول (سم)<input type="number" min="50" max="250" value={registrationDraft.height_cm} onChange={e=>setRegistrationDraft(v=>({...v,height_cm:e.target.value}))}/></label>
                 <label>الوزن (كجم)<input type="number" min="10" max="250" step="0.1" value={registrationDraft.weight_kg} onChange={e=>setRegistrationDraft(v=>({...v,weight_kg:e.target.value}))}/></label>
