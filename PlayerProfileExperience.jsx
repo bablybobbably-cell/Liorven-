@@ -323,10 +323,21 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
     </section>}
 
     {tab==="calls"&&<section className="player-feature-section">
-      <div className="player-section-heading"><div><span className="player-eyebrow">PLAYER COMMUNICATION</span><h3>المكالمات الصوتية والمرئية</h3><p>التواصل مع الحسابات المسموح بها وفق الخصوصية.</p></div><Phone/></div>
-      <div className="player-call-status"><div><Phone/><b>المكالمات الصوتية الحية</b><small>غير مفعّلة بعد — يلزم ربط خدمة اتصال آمنة.</small></div><div><Video/><b>مكالمات الفيديو</b><small>غير مفعّلة بعد — يلزم ربط خدمة اتصال آمنة.</small></div><div><MessageCircle/><b>الرسائل والبريد الصوتي</b><small>متاحة من مركز التواصل الحالي وفق الصلاحيات.</small></div></div>
-      <button type="button" className="player-action-button" onClick={onOpenCommunication} disabled={!onOpenCommunication}><MessageCircle size={16}/> فتح مركز التواصل</button>
-      <p className="player-feature-note">لن يظهر زر اتصال فعلي قبل اختبار الاتصال المباشر، أذونات الميكروفون والكاميرا، موافقات ولي الأمر للقاصر، ومنع استقبال المكالمات غير المرغوبة.</p>
+      <div className="player-section-heading"><div><span className="player-eyebrow">PLAYER COMMUNICATION</span><h3>المكالمات الصوتية والمرئية</h3><p>التواصل داخل LIORVEN عبر الإنترنت مع الحسابات المسموح بها، دون إظهار رقم الهاتف.</p></div><Phone/></div>
+      <div className="player-call-status">
+        <div><Phone/><b>المكالمات الصوتية</b><small>تُحسب بالدقائق من رصيد المكالمات الصوتية.</small><button type="button" className="player-action-button" disabled title="تفعيل الاتصال بعد ربط خدمة المكالمات الآمنة">بدء مكالمة صوتية</button></div>
+        <div><Video/><b>مكالمات الفيديو</b><small>تُحسب بالدقائق من رصيد مكالمات الفيديو.</small><button type="button" className="player-action-button" disabled title="تفعيل الاتصال بعد ربط خدمة المكالمات الآمنة">بدء مكالمة فيديو</button></div>
+        <div><MessageCircle/><b>الرسائل والبريد الصوتي</b><small>لا تستهلك دقائق المكالمات.</small><button type="button" className="player-action-button" onClick={onOpenCommunication} disabled={!onOpenCommunication}>فتح مركز التواصل</button></div>
+      </div>
+      <div className="player-package-usage">
+        <div className="player-section-heading"><div><h4>استهلاك باقة المكالمات</h4><p>الباقة الإضافية المعتمدة مبدئيًا: 20 جنيهًا، قابلة للتجديد خلال الشهر.</p></div></div>
+        <div className="player-career-stats">
+          <div><b>20 دقيقة</b><small>رصيد المكالمات الصوتية عند تفعيل الباقة</small></div>
+          <div><b>5 دقائق</b><small>رصيد مكالمات الفيديو عند تفعيل الباقة</small></div>
+        </div>
+        <p className="player-inline-note">عداد الدقائق المستهلكة والمتبقية سيظهر هنا بعد ربط سجل الباقة والمكالمات. الأرقام أعلاه هي المخصص في الباقة وليست رصيدًا مباشرًا أو تأكيدًا للدفع.</p>
+      </div>
+      <p className="player-feature-note">أزرار الاتصال ظاهرة لكن غير مفعّلة حاليًا؛ يلزم ربط خدمة اتصال آمنة وتسجيل مدة المكالمة وخصم الدقائق فعليًا، مع تطبيق أذونات الميكروفون والكاميرا وموافقات ولي الأمر للقاصر.</p>
     </section>}
     <div className="player-experience-footer">LIORVEN · هوية رياضية موحدة للاعب</div>
   </div>;
