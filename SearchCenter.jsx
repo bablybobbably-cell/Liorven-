@@ -89,29 +89,40 @@ export default function SearchCenter({ data, organizationId, supabaseClient=null
     if(!selectedCoach?.user_id||!supabaseClient){setCoachSessions([]);setCoachScheduleNotice("");return;}
     let alive=true;
     setCoachScheduleLoading(true);setCoachScheduleNotice("");
-    supabaseClient.from("public_coach_training_sessions")
-      .select("id,title,day_of_week,start_time,duration_minutes,location_name,city")
-      .eq("coach_user_id",selectedCoach.user_id)
-      .order("day_of_week",{ascending:true})
-      .order("start_time",{ascending:true})
-      .then(({data:rows,error})=>{
+    (async()=>{
+      try {
+        const {data:rows,error}=await supabaseClient.from("public_coach_training_sessions")
+          .select("id,title,day_of_week,start_time,duration_minutes,location_name,city")
+          .eq("coach_user_id",selectedCoach.user_id)
+          .order("day_of_week",{ascending:true})
+          .order("start_time",{ascending:true});
         if(!alive)return;
         if(error){setCoachSessions([]);setCoachScheduleNotice("تعذر تحميل مواعيد المدرب: "+error.message);}
         else setCoachSessions(rows||[]);
-        setCoachScheduleLoading(false);
-      });
+      } catch(error) {
+        if(alive){setCoachSessions([]);setCoachScheduleNotice("تعذر تحميل مواعيد المدرب: "+(error?.message||"Unknown error"));}
+      } finally {
+        if(alive)setCoachScheduleLoading(false);
+      }
+    })();
     return ()=>{alive=false;};
   },[selectedCoach?.user_id,supabaseClient]);
 
   async function sendCoachContactRequest(){
     if(!selectedCoach?.user_id||!supabaseClient||coachContactBusy)return;
     setCoachContactBusy(true);setCoachContactNotice("");
-    const {error}=await supabaseClient.rpc("create_contact_request",{
-      p_recipient_user_id:selectedCoach.user_id,
-      p_note:"طلب تواصل عبر صفحة المدرب في LIORVEN"
-    });
-    setCoachContactBusy(false);
-    setCoachContactNotice(error?"تعذر إرسال الطلب: "+error.message:"تم إرسال طلب التواصل، وسيظل مغلقًا حتى موافقة المدرب.");
+    try {
+      const {error}=await supabaseClient.rpc("create_contact_request",{
+        p_recipient_user_id:selectedCoach.user_id,
+        p_note:"طلب تواصل عبر صفحة المدرب في LIORVEN"
+      });
+      if(error)throw error;
+      setCoachContactNotice("تم إرسال طلب التواصل، وسيظل مغلقًا حتى موافقة المدرب.");
+    } catch(error) {
+      setCoachContactNotice("تعذر إرسال الطلب: "+(error?.message||"Unknown error"));
+    } finally {
+      setCoachContactBusy(false);
+    }
   }
 
   async function sendGlobalContactRequest(person){
