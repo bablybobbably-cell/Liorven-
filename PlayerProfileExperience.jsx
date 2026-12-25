@@ -86,7 +86,7 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
     ["القدم المفضلة",profile?.dominant_foot || "غير مسجل"],
     ["النادي / الفريق",profile?.club_name || profile?.team_name || "يظهر بعد ربط الانتماء"],
     ["الرقم الرياضي",profile?.jersey_number ?? registrationRecord?.jersey_number ?? "غير مسجل"]
-  ],[displayName,position,nationality,profile]);
+  ],[displayName,position,nationality,profile,registrationRecord]);
   const playerSkills = Array.isArray(profile?.skills) ? profile.skills : Array.isArray(profile?.football_skills) ? profile.football_skills : [];
   const playerAchievements = Array.isArray(profile?.achievements) ? profile.achievements : Array.isArray(profile?.honors) ? profile.honors : [];
   const recordedMatches = Array.isArray(playerHistory?.matches) ? playerHistory.matches : [];
@@ -143,6 +143,9 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
       setRegistrationDraft({
         date_of_birth:record?.date_of_birth||"",
         playing_position:record?.playing_position||"",
+        secondary_position:record?.secondary_position||"",
+        nationality:record?.nationality||"",
+        jersey_number:record?.jersey_number??"",
         preferred_foot:record?.preferred_foot||"",
         height_cm:record?.height_cm??"",
         weight_kg:record?.weight_kg??""
@@ -181,7 +184,8 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
       return;
     }
     const height=registrationDraft.height_cm===""?null:Number(registrationDraft.height_cm);
-    const weight=registrationDraft.weight_kg===""?null:Number(registrationDraft.weight_kg);\n    const jersey=registrationDraft.jersey_number===""?null:Number(registrationDraft.jersey_number);
+    const weight=registrationDraft.weight_kg===""?null:Number(registrationDraft.weight_kg);
+    const jersey=registrationDraft.jersey_number===""?null:Number(registrationDraft.jersey_number);
     if(height!==null&&(!Number.isInteger(height)||height<50||height>250)){
       setRegistrationNotice("الطول يجب أن يكون رقمًا صحيحًا بين 50 و250 سم.");return;
     }
@@ -197,6 +201,9 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
       user_id:user.id,
       date_of_birth:birth,
       playing_position:registrationDraft.playing_position.trim(),
+      secondary_position:registrationDraft.secondary_position||null,
+      nationality:registrationDraft.nationality.trim()||null,
+      jersey_number:jersey,
       preferred_foot:registrationDraft.preferred_foot||null,
       height_cm:height,
       weight_kg:weight,
@@ -210,7 +217,7 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
     }else{
       const initialPayload={...payload,registration_status:"incomplete",submitted_at:null};
       result=await supabaseClient.from("player_records").insert(initialPayload)
-        .select("user_id,date_of_birth,playing_position,preferred_foot,height_cm,weight_kg,registration_status,verified_at,rejection_reason,submitted_at").single();
+        .select("user_id,date_of_birth,playing_position,secondary_position,nationality,jersey_number,preferred_foot,height_cm,weight_kg,registration_status,verified_at,rejection_reason,submitted_at").single();
       if(!result.error&&submit){
         result=await supabaseClient.from("player_records").update({registration_status:"submitted",submitted_at:new Date().toISOString()}).eq("user_id",user.id)
           .select("user_id,date_of_birth,playing_position,preferred_foot,height_cm,weight_kg,registration_status,verified_at,rejection_reason,submitted_at").single();
