@@ -346,7 +346,7 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
         .select("user_id,date_of_birth,playing_position,secondary_position,nationality,jersey_number,preferred_foot,height_cm,weight_kg,registration_status,verified_at,rejection_reason,submitted_at").single();
       if(!result.error&&submit){
         result=await supabaseClient.from("player_records").update({registration_status:"submitted",submitted_at:new Date().toISOString()}).eq("user_id",user.id)
-          .select("user_id,date_of_birth,playing_position,preferred_foot,height_cm,weight_kg,registration_status,verified_at,rejection_reason,submitted_at").single();
+          .select("user_id,date_of_birth,playing_position,secondary_position,nationality,jersey_number,preferred_foot,height_cm,weight_kg,registration_status,verified_at,rejection_reason,submitted_at").single();
       }
     }
     setRegistrationSaving(false);
