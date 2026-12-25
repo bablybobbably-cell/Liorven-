@@ -3246,6 +3246,16 @@ function AccountsSection({ workspace = null }) {
     try { await navigator.clipboard.writeText(newInviteLink); setCopied(true); }
     catch { setInviteNotice("تعذر النسخ التلقائي. انسخ الرابط يدويًا."); }
   };
+  const shareInviteLink = async () => {
+    if(!newInviteLink)return;
+    const message="دعوة للانضمام إلى منصة LIORVEN: "+newInviteLink;
+    if(navigator.share){
+      try{await navigator.share({title:"دعوة LIORVEN",text:message,url:newInviteLink});}
+      catch(error){if(error?.name!=="AbortError")setInviteNotice("تعذر فتح المشاركة. يمكنك نسخ الرابط أو إرساله عبر واتساب.");}
+      return;
+    }
+    window.open("https://wa.me/?text="+encodeURIComponent(message),"_blank","noopener,noreferrer");
+  };
   const configured = Boolean(supabase);
   const roles = [
     ["مالك المنصة", "إدارة المنصة والإعدادات العامة وإدارة المؤسسات"],
@@ -3310,7 +3320,7 @@ function AccountsSection({ workspace = null }) {
         <button className="btn primary" onClick={addInvite} disabled={busy || (organizationId && !canManage)}>{busy ? "جارٍ التنفيذ..." : organizationId ? "إنشاء دعوة" : "إضافة دعوة تجريبية"}</button>
       </div>
       {inviteNotice && <p className="fine-print" role="status">{inviteNotice}</p>}
-      {newInviteLink && <div className="invite-box"><b>رابط الدعوة — يظهر الآن لنسخه وإرساله يدويًا</b><div className="invite-url" dir="ltr">{newInviteLink}</div><button className="btn secondary small" onClick={copyInviteLink}>{copied ? "تم النسخ" : "نسخ رابط الدعوة"}</button><p className="fine-print">الرابط يحتوي رمزًا سريًا لمرة واحدة؛ أرسله فقط إلى البريد المدعو ولا تنشره علنًا. لن نعرض الرمز مرة أخرى بعد مغادرة الصفحة.</p></div>}
+      {newInviteLink && <div className="invite-box"><b>رابط الدعوة — يظهر الآن لنسخه وإرساله يدويًا</b><div className="invite-url" dir="ltr">{newInviteLink}</div><div className="invite-actions"><button type="button" className="btn secondary small" onClick={copyInviteLink}>{copied ? "تم النسخ" : "نسخ رابط الدعوة"}</button><button type="button" className="btn primary small" onClick={shareInviteLink}><Share2 size={14}/> إرسال رابط الدعوة</button></div><p className="fine-print">الرابط يحتوي رمزًا سريًا لمرة واحدة؛ أرسله فقط إلى البريد المدعو ولا تنشره علنًا. زر الإرسال يفتح المشاركة على الهاتف أو واتساب عند عدم توفرها.</p></div>}
       {organizationId ? <div className="invite-list">{cloudInvites.length ? cloudInvites.map(inv => <div className="invite-row" key={inv.id}><div><b>{inv.email}</b><small>{roleLabels[inv.invited_role] || inv.invited_role} · تنتهي {new Date(inv.expires_at).toLocaleDateString("ar-EG")}</small></div><span className={`invite-status ${inv.status === "accepted" ? "approved" : inv.status === "revoked" || inv.status === "expired" ? "rejected" : "pending"}`}>{cloudStatus[inv.status] || inv.status}</span>{inv.status === "pending" && canManage && <button className="btn danger small" disabled={busy} onClick={()=>revokeCloudInvite(inv.id)}>إلغاء الدعوة</button>}</div>) : <div className="empty-state">لا توجد دعوات محفوظة للمؤسسة، أو لم يتم تحميلها بعد.</div>}</div> : <div className="invite-list">{invites.length ? invites.map(inv=> <div className="invite-row" key={inv.id}><div><b>{inv.email}</b><small>{roleLabels[inv.role] || inv.role} · {inv.createdAt}</small></div><span className={`invite-status ${inv.status === "مقبول تجريبيًا" ? "approved" : inv.status === "مرفوض" ? "rejected" : "pending"}`}>{inv.status}</span>{inv.status === "بانتظار الإجراء" && <div className="invite-actions"><button className="btn secondary small" onClick={()=>updateInvite(inv.id,"مقبول تجريبيًا")}>قبول تجريبي</button><button className="btn danger small" onClick={()=>updateInvite(inv.id,"مرفوض")}>رفض</button></div>}</div>) : <div className="empty-state">لا توجد دعوات تجريبية حتى الآن.</div>}</div>}
       <p className="fine-print">إنشاء الدعوة وتخزينها حقيقيان عند اتصال المؤسسة وتطبيق migrations. لا يوجد مزود بريد مربوط؛ لذلك يجب إرسال الرابط يدويًا. الدعوة صالحة 7 أيام، وقبولها يتطلب تسجيل الدخول بنفس البريد المدعو.</p>
     </section>
