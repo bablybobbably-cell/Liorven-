@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from "react";
-import { Search, Users, Building2, ClipboardList, Filter, ShieldCheck } from "lucide-react";
+import React, { useEffect, useMemo, useState } from "react";
+import { Search, Users, Building2, ClipboardList, Filter, ShieldCheck, MessageCircle, Globe2 } from "lucide-react";
 import "./search-center.css";
 
 function ageFromBirthDate(value) {
@@ -14,7 +14,7 @@ function ageFromBirthDate(value) {
 }
 const normalized = value => String(value ?? "").normalize("NFKC").toLocaleLowerCase("ar").trim();
 
-export default function SearchCenter({ data, organizationId, onOpenPlayer, loading = false }) {
+export default function SearchCenter({ data, organizationId, supabaseClient=null, onOpenPlayer, loading = false }) {
   const [query, setQuery] = useState("");
   const [searchMode, setSearchMode] = useState("general");
   const [kind, setKind] = useState("all");
@@ -26,6 +26,10 @@ export default function SearchCenter({ data, organizationId, onOpenPlayer, loadi
   const [minAge, setMinAge] = useState("");
   const [maxAge, setMaxAge] = useState("");
   const [filtersOpen, setFiltersOpen] = useState(true);
+  const [globalResults,setGlobalResults]=useState([]);
+  const [globalLoading,setGlobalLoading]=useState(false);
+  const [globalNotice,setGlobalNotice]=useState("");
+  const [requestBusy,setRequestBusy]=useState("");
   const players = Array.isArray(data?.players) ? data.players : [];
   const categories = useMemo(() => {
     const rows = [];
@@ -42,6 +46,32 @@ export default function SearchCenter({ data, organizationId, onOpenPlayer, loadi
   const availableNationalities = useMemo(() => [...new Set(players.filter(p=>p.status==="نشط").map(p=>p.nationality).filter(Boolean))].sort(), [players]);
   const availableTeams = useMemo(() => [...new Set(players.filter(p=>p.status==="نشط").map(p=>p.team).filter(Boolean))].sort(), [players]);
   const availableBranches = useMemo(() => [...new Set(players.filter(p=>p.status==="نشط").map(p=>p.branch).filter(Boolean))].sort(), [players]);
+  useEffect(()=>{
+    if(searchMode!=="global"||!supabaseClient)return;
+    const hasCriteria=query.trim().length>=2||position.trim()||nationality||foot||minAge||maxAge;
+    if(!hasCriteria){setGlobalResults([]);setGlobalNotice("اكتب اسمًا أو اختر فلترًا لبدء البحث العام.");return;}
+    let alive=true;
+    const timer=window.setTimeout(async()=>{
+      setGlobalLoading(true);setGlobalNotice("");
+      const {data:rows,error}=await supabaseClient.rpc("search_public_player_directory",{
+        p_search:query.trim()||null,p_position:position.trim()||null,p_nationality:nationality||null,
+        p_foot:foot||null,p_min_age:minAge?Number(minAge):null,p_max_age:maxAge?Number(maxAge):null
+      });
+      if(!alive)return;
+      setGlobalLoading(false);
+      if(error){setGlobalResults([]);setGlobalNotice("تعذر البحث العام: "+error.message);}
+      else{setGlobalResults(rows||[]);setGlobalNotice((rows||[]).length?"":"لا توجد ملفات عامة معتمدة تطابق البحث.");}
+    },350);
+    return ()=>{alive=false;window.clearTimeout(timer);};
+  },[searchMode,query,position,nationality,foot,minAge,maxAge,supabaseClient]);
+  async function sendGlobalContactRequest(person){
+    if(!supabaseClient||requestBusy)return;
+    setRequestBusy(person.user_id);setGlobalNotice("");
+    const {error}=await supabaseClient.rpc("create_contact_request",{p_recipient_user_id:person.user_id,p_note:"طلب تواصل عبر محرك البحث LIORVEN"});
+    setRequestBusy("");
+    setGlobalNotice(error?"تعذر إرسال الطلب: "+error.message:"تم إرسال طلب التواصل، وسيظل مغلقًا حتى موافقة اللاعب.");
+  }
+
   const results = useMemo(() => {
     const q = normalized(query);
     return categories.filter(row=>(searchMode==="talent"?row.type==="player":kind==="all"||row.type===kind)).filter(row=>!q||normalized(row.haystack).includes(q))
