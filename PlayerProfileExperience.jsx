@@ -59,6 +59,7 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
   const [mediaLoading,setMediaLoading]=useState(false);
   const [mediaBusy,setMediaBusy]=useState(false);
   const [mediaNotice,setMediaNotice]=useState("");
+  const [avatarUrl,setAvatarUrl]=useState("");
   const [registrationRecord,setRegistrationRecord]=useState(null);
   const [registrationAffiliations,setRegistrationAffiliations]=useState([]);
   const [registrationDocuments,setRegistrationDocuments]=useState([]);
@@ -102,6 +103,17 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
     try { localStorage.setItem(nutritionKey, JSON.stringify(meals)); }
     catch { /* local storage may be unavailable; retain current session values */ }
   },[nutritionKey,meals]);
+  useEffect(()=>{
+    let alive=true;
+    async function loadAvatar(){
+      setAvatarUrl("");
+      if(!supabaseClient||!profile?.avatar_path)return;
+      const {data,error}=await supabaseClient.storage.from("liorven-avatars").createSignedUrl(profile.avatar_path,300);
+      if(alive&&!error)setAvatarUrl(data?.signedUrl||"");
+    }
+    loadAvatar();
+    return ()=>{alive=false;};
+  },[supabaseClient,profile?.avatar_path]);
   useEffect(()=>{
     let alive=true;
     async function loadOwnRegistration(){
@@ -255,8 +267,8 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
     const file=event.target.files?.[0];event.target.value="";
     if(!file)return;
     if(!selfProfile||!supabaseClient||!user?.id){setMediaNotice("مكتبة الوسائط الخاصة متاحة من حساب اللاعب نفسه فقط.");return;}
-    const allowed=["image/jpeg","image/png","image/webp","image/gif","video/mp4","video/webm","video/quicktime","application/pdf"];
-    if(!allowed.includes(file.type)){setMediaNotice("المسموح: صور JPG وPNG وWebP وGIF، وفيديو MP4 وWebM وMOV، وPDF.");return;}
+    const allowed=["image/jpeg","image/png","image/webp","image/gif","video/mp4","video/webm","video/quicktime"];
+    if(!allowed.includes(file.type)){setMediaNotice("المسموح: صور JPG وPNG وWebP وGIF، وفيديو MP4 وWebM وMOV.");return;}
     if(file.size>100*1024*1024){setMediaNotice("الحد الأقصى لحجم الملف 100 ميجابايت.");return;}
     setMediaBusy(true);setMediaNotice("");
     const bucket="liorven-personal-library";
@@ -330,7 +342,7 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
         <span className="player-profile-label"><ShieldCheck size={14}/> PLAYER IDENTITY</span>
       </div>
       <div className="player-hero-main">
-        <div className="player-avatar-frame"><span>{displayName.trim().charAt(0)||"L"}</span><i><Trophy size={13}/></i></div>
+        <div className="player-avatar-frame">{avatarUrl?<img src={avatarUrl} alt={displayName}/>:<span>{displayName.trim().charAt(0)||"L"}</span>}<i><Trophy size={13}/></i></div>
         <div className="player-hero-copy">
           <div className="player-eyebrow">OFFICIAL PLAYER PROFILE</div>
           <h2>{displayName}</h2>
@@ -466,7 +478,7 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
     {tab==="media"&&<section className="player-feature-section">
       <div className="player-section-heading"><div><span className="player-eyebrow">PLAYER MEDIA VAULT</span><h3>الصور والفيديوهات والمستندات</h3><p>ملفات اللاعب الخاصة مع إمكانية العرض والتنزيل.</p></div><Images/></div>
       {selfProfile&&user?.id&&supabaseClient ? <>
-        <label className="player-media-upload"><Upload size={16}/>{mediaBusy?"جارٍ الرفع...":"رفع صورة أو فيديو أو PDF"}<input type="file" accept="image/*,video/*,application/pdf" onChange={uploadPlayerMedia} disabled={mediaBusy}/></label>
+        <label className="player-media-upload"><Upload size={16}/>{mediaBusy?"جارٍ الرفع...":"رفع صورة أو فيديو أو PDF"}<input type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime" onChange={uploadPlayerMedia} disabled={mediaBusy}/></label>
         {mediaLoading?<p className="player-inline-note">جارٍ تحميل ملفات اللاعب...</p>:mediaItems.length?<div className="player-media-list">{mediaItems.map(item=><article key={item.id} className="player-media-item"><div className="player-media-type">{item.kind==="image"?<Images/>:item.kind==="video"?<Video/>:<FileText/>}</div><div className="player-media-details"><b>{item.title}</b><small>{item.kind==="image"?"صورة":item.kind==="video"?"فيديو":"مستند"} · {(Number(item.size_bytes||0)/1048576).toFixed(2)} MB · {new Date(item.created_at).toLocaleDateString("ar-EG")}</small></div><div className="player-media-actions"><button type="button" onClick={()=>openPlayerMedia(item,false)}>عرض</button><button type="button" onClick={()=>openPlayerMedia(item,true)}><Download size={14}/> تنزيل</button></div></article>)}</div>:<p className="player-inline-note">لا توجد ملفات مضافة لهذا اللاعب حتى الآن.</p>}
       </> : <div className="player-inline-note">المكتبة الخاصة لا تُعرض إلا لصاحب الحساب. لا يمكن فتح ملفات لاعب آخر من هذه الصفحة.</div>}
       {mediaNotice&&<p className="player-media-notice" role="status">{mediaNotice}</p>}
