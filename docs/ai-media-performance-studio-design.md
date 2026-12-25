@@ -106,3 +106,69 @@ Names are proposals, not deployed table names. Confirm the current migration bas
 The current PhotographersNetwork component supports photographer registration/approval, match assignments, acceptance/decline, and private match-video delivery. It does not yet provide AI audio editing, background replacement, CV generation, highlight-video generation, or video performance analysis. The existing video delivery path is a potential authorized source for later analysis, but it is not itself an AI pipeline.
 
 This document records the requested product scope and safe implementation design. It is not evidence that AI processing is live.
+
+
+## 8. LIORVEN Studio — Player Design Maker (priority first release)
+
+The first user-facing release inside the photographer network is a template-based design studio, not free-form AI image generation. Its purpose is to let a player upload an authorized photo, choose a template, review the result, approve it, and download it.
+
+### Player flow
+
+`upload player photo → choose template → review/edit permitted text → approve → download`
+
+Publishing is a separate action and is never implied by download or approval of the design. A minor's design must not be published unless the verified parent/guardian has given explicit, current publication permission for that purpose and asset. If permission is absent, withdrawn, disputed or unverified, keep the design private and block publication.
+
+### First-release tools
+
+- Background removal and replacement with a stadium background or a selected club-color background.
+- Basic image enhancement: exposure, lighting, contrast, sharpness and resolution improvement, without changing the player's identity or physical appearance.
+- Club branding: club name and an authorized/verified club logo. If no approved logo asset is available, show the club name or a neutral placeholder; do not invent or counterfeit a badge.
+- Ready-made templates:
+  - Player card.
+  - Man of the Match.
+  - New Player / Welcome.
+  - Match Day / Match Time.
+- Export presets:
+  - Social post (square and portrait feed sizes).
+  - Story (vertical 9:16).
+  - Print-ready output with selected physical size, high-resolution export and safe margins.
+- Show a preview and let the user correct name, number, position, club label and match date/time before approval. Do not silently fill unknown details.
+
+### Identity and child-safety rules
+
+- Never reshape, beautify, age, de-age, replace, swap, or regenerate the player's face, body, skin, hair, kit, or sporting action. No face swaps.
+- Background removal/replacement must preserve the original player pixels as far as technically possible; any enhancement must be non-destructive and previewable. Keep the unedited source unchanged.
+- No face recognition, face embeddings, biometric identity matching, or automated identification of a child.
+- Do not use player or child images, audio, or video to train, fine-tune, or improve any AI model. Provider terms and configuration must be checked to ensure submitted media is not used for model training; if this cannot be established, do not send the media to that provider.
+- Obtain the required permission for processing and separately verify publication permission. A photographer's assignment or image-delivery consent is not publication permission.
+- No public gallery, social post, or club-page publication by default. Download remains private unless the user separately chooses a permitted sharing action.
+- Keep all source images and generated designs in private storage; use role-checked, short-lived download links.
+
+### Template composition rules
+
+- The template controls background, layout, typography, decorative elements and club-color accents; it does not synthesize or alter the player.
+- Use only the selected player's confirmed name and approved profile fields. Distinguish verified club affiliation from player-entered/unverified affiliation.
+- Use the club logo only when the platform has an approved asset or the uploader has the right to use it.
+- Match Day designs require the user to confirm fixture details; do not invent opponent, venue, date or kickoff time.
+- Man of the Match is a design label only when the award is confirmed by an authorized club/competition source or explicitly marked as user-supplied and unverified.
+
+### Design-job records and tests
+
+Treat each design as a private, versioned job linked to the canonical player record and source asset. Record template/version, output dimensions, processing steps, actor, consent scope/version, publication permission reference, timestamps and output checksum. Preserve source and prior outputs rather than overwriting them.
+
+Acceptance checks:
+1. The source player image remains available and unchanged.
+2. No face/body/kit replacement or biometric recognition is performed.
+3. Missing or withdrawn processing permission blocks processing where required by policy.
+4. Missing or withdrawn guardian publication permission blocks public publishing for a minor.
+5. Downloading a private design does not publish it.
+6. Unauthorized club logos and unverified fixture details are not presented as official facts.
+7. Post, story and print exports meet their selected dimensions and quality checks.
+8. No child media is used for model training, fine-tuning or provider improvement.
+9. All design previews, approvals, downloads and publication attempts are access-controlled and audited.
+
+### Delivery priority
+
+Phase 1: template editor, background removal/replacement, basic enhancement, preview, approval and download presets.
+
+Deferred: generative player imagery, face/voice synthesis, automatic scene generation and any feature that alters the player's appearance. Do not activate a paid provider or incur usage charges without the owner's explicit approval.
