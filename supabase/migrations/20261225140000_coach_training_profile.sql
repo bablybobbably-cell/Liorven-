@@ -136,7 +136,13 @@ select
 from public.coach_training_sessions s
 where s.is_public = true
   and exists (
-    select 1 from public.coaches c
+    select 1
+    from public.coaches c
+    join public.organization_members m
+      on m.organization_id = c.organization_id
+     and m.user_id = c.user_id
+     and m.status = 'active'
+     and m.role = 'coach'
     where c.user_id = s.coach_user_id
       and c.status = 'active'
   )
@@ -174,6 +180,6 @@ revoke all on function public.list_active_coach_accounts(uuid) from public, anon
 grant execute on function public.list_active_coach_accounts(uuid) to authenticated;
 
 comment on table public.coach_training_sessions is
-  'Coach-owned training locations and schedules. Direct access is owner-only; the public view exposes only explicitly public entries for active coaches.';
+  'Coach-owned training locations and schedules. Direct access is owner-only; the public view exposes only explicitly public entries for active coaches with an active coach membership.';
 
 commit;
