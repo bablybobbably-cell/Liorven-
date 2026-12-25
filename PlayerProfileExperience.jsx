@@ -79,6 +79,11 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
   const [documentBusy,setDocumentBusy]=useState(false);
   const [ownedHistory,setOwnedHistory]=useState(null);
   const [historyLoading,setHistoryLoading]=useState(false);
+  const [playerEntries,setPlayerEntries]=useState([]);
+  const [entriesLoading,setEntriesLoading]=useState(false);
+  const [entrySaving,setEntrySaving]=useState(false);
+  const [entryNotice,setEntryNotice]=useState("");
+  const [entryDraft,setEntryDraft]=useState({entry_type:"skill",title:"",level:"",year:"",organization:""});
   const displayName=profile?.display_name || user?.user_metadata?.display_name || "لاعب LIORVEN";
   const position=profile?.primary_position || profile?.position || POSITION_LABELS[registrationRecord?.playing_position] || "غير محدد";
   const nationality=profile?.nationality || "غير محددة";
@@ -106,6 +111,23 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
     minutes:totals.minutes+Number(match.minutes_played||0)
   }),{appearances:0,goals:0,assists:0,minutes:0});
   const perAppearance = value => seasonTotals.appearances ? (value/seasonTotals.appearances).toFixed(1) : "—";
+
+  useEffect(()=>{
+    let alive=true;
+    async function loadPlayerEntries(){
+      if(!selfProfile||!supabaseClient||!user?.id){setPlayerEntries([]);setEntriesLoading(false);return;}
+      setEntriesLoading(true);
+      const {data,error}=await supabaseClient.from("player_profile_entries")
+        .select("id,entry_type,title,level,year,organization,created_at")
+        .eq("user_id",user.id).order("created_at",{ascending:false}).limit(100);
+      if(!alive)return;
+      if(error)setEntryNotice("تعذر تحميل المهارات والإنجازات: "+error.message);
+      else setPlayerEntries(data||[]);
+      setEntriesLoading(false);
+    }
+    loadPlayerEntries();
+    return ()=>{alive=false;};
+  },[selfProfile,supabaseClient,user?.id]);
 
   useEffect(()=>{
     try { localStorage.setItem(nutritionKey, JSON.stringify(meals)); }
@@ -270,6 +292,31 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
     if(result.error){setRegistrationNotice("تعذر حفظ بيانات التسجيل: "+result.error.message);return;}
     setRegistrationRecord(result.data);
     setRegistrationNotice(submit?"تم إرسال بيانات التسجيل للمراجعة. لن يظهر الملف كمعتمد قبل مراجعة LIORVEN.":"تم حفظ مسودة بياناتك. يمكنك إرسالها للمراجعة عند اكتمالها.");
+  }
+  async function savePlayerEntry(event){
+    event?.preventDefault?.();
+    if(!selfProfile||!supabaseClient||!user?.id||entrySaving)return;
+    const title=entryDraft.title.trim();
+    if(title.length<2||title.length>120){setEntryNotice("اكتب اسمًا من حرفين إلى 120 حرفًا.");return;}
+    const year=entryDraft.year===""?null:Number(entryDraft.year);
+    if(year!==null&&(!Number.isInteger(year)||year<1900||year>new Date().getFullYear())){setEntryNotice("اكتب سنة صحيحة بين 1900 والسنة الحالية.");return;}
+    setEntrySaving(true);setEntryNotice("");
+    const payload={user_id:user.id,entry_type:entryDraft.entry_type,title,level:entryDraft.entry_type==="skill"?(entryDraft.level.trim()||null):null,year:entryDraft.entry_type==="achievement"?year:null,organization:entryDraft.entry_type==="achievement"?(entryDraft.organization.trim()||null):null};
+    const {data,error}=await supabaseClient.from("player_profile_entries").insert(payload)
+      .select("id,entry_type,title,level,year,organization,created_at").single();
+    setEntrySaving(false);
+    if(error){setEntryNotice("تعذر حفظ السجل: "+error.message);return;}
+    setPlayerEntries(rows=>[data,...rows]);
+    setEntryDraft({entry_type:entryDraft.entry_type,title:"",level:"",year:"",organization:""});
+    setEntryNotice("تم حفظ السجل في ملفك الخاص.");
+  }
+  async function deletePlayerEntry(entry){
+    if(!selfProfile||!supabaseClient||!user?.id||!entry?.id)return;
+    setEntryNotice("");
+    const {error}=await supabaseClient.from("player_profile_entries").delete().eq("id",entry.id).eq("user_id",user.id);
+    if(error){setEntryNotice("تعذر حذف السجل: "+error.message);return;}
+    setPlayerEntries(rows=>rows.filter(row=>row.id!==entry.id));
+    setEntryNotice("تم حذف السجل.");
   }
   async function saveClubClaim(){
     if(!supabaseClient||!user?.id||clubClaimSaving)return;
@@ -472,11 +519,19 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
 
     {tab==="skills"&&<section className="player-feature-section">
       <div className="player-section-heading"><div><span className="player-eyebrow">PLAYER SKILLS & HONORS</span><h3>المهارات والإنجازات</h3><p>يعرض هذا القسم المعلومات المسجلة في ملف اللاعب فقط، دون إضافة تقييمات أو إنجازات افتراضية.</p></div><Trophy/></div>
+      <h4 className="player-subheading">إضافة مهارة أو إنجاز</h4>
+      {selfProfile&&<form className="player-registration-form" onSubmit={savePlayerEntry}>
+        <label>نوع السجل<select value={entryDraft.entry_type} onChange={e=>setEntryDraft(v=>({...v,entry_type:e.target.value}))}><option value="skill">مهارة كروية</option><option value="achievement">إنجاز أو بطولة</option></select></label>
+        <label>الاسم<input value={entryDraft.title} onChange={e=>setEntryDraft(v=>({...v,title:e.target.value}))} maxLength={120} required placeholder={entryDraft.entry_type==="skill"?"مثال: التحكم بالكرة":"مثال: بطولة منطقة"}/></label>
+        {entryDraft.entry_type==="skill"?<label>المستوى (اختياري)<input value={entryDraft.level} onChange={e=>setEntryDraft(v=>({...v,level:e.target.value}))} maxLength={60} placeholder="مثال: متقدم"/></label>:<><label>السنة (اختياري)<input type="number" min="1900" max={new Date().getFullYear()} value={entryDraft.year} onChange={e=>setEntryDraft(v=>({...v,year:e.target.value}))}/></label><label>الجهة أو النادي (اختياري)<input value={entryDraft.organization} onChange={e=>setEntryDraft(v=>({...v,organization:e.target.value}))} maxLength={120}/></label></>}
+        <button className="player-action-button" type="submit" disabled={entrySaving}>{entrySaving?"جارٍ الحفظ...":"حفظ السجل"}</button>
+      </form>}
+      {entryNotice&&<p className="player-inline-note" role="status">{entryNotice}</p>}
       <h4 className="player-subheading">المهارات الكروية</h4>
-      {playerSkills.length ? <div className="player-career-stats">{playerSkills.map((skill,index)=><div key={typeof skill==="object"&&skill?(skill.id||skill.name||index):index}><b>{typeof skill==="string"?skill:(skill&& (skill.name||skill.title))||"مهارة مسجلة"}</b>{typeof skill==="object"&&skill?.level&&<small>{skill.level}</small>}</div>)}</div> : <div className="player-inline-note">لا توجد مهارات مسجلة بعد. ستظهر هنا عند إضافتها إلى بيانات اللاعب.</div>}
+      {selfProfile?entriesLoading?<div className="player-inline-note">جارٍ تحميل المهارات...</div>:<div className="player-career-stats">{playerEntries.filter(item=>item.entry_type==="skill").map(item=><div key={item.id}><b>{item.title}</b>{item.level&&<small>{item.level}</small>}<button type="button" className="player-action-button" onClick={()=>deletePlayerEntry(item)}>حذف</button></div>)}{!playerEntries.some(item=>item.entry_type==="skill")&&<div className="player-inline-note">لا توجد مهارات مسجلة بعد.</div>}</div>:playerSkills.length?<div className="player-career-stats">{playerSkills.map((skill,index)=><div key={typeof skill==="object"&&skill?(skill.id||skill.name||index):index}><b>{typeof skill==="string"?skill:(skill&& (skill.name||skill.title))||"مهارة مسجلة"}</b>{typeof skill==="object"&&skill?.level&&<small>{skill.level}</small>}</div>)}</div>:<div className="player-inline-note">لا توجد مهارات مسجلة بعد.</div>}
       <h4 className="player-subheading">الإنجازات والبطولات</h4>
-      {playerAchievements.length ? <div className="player-career-table"><table><thead><tr><th>الإنجاز</th><th>السنة</th><th>الجهة</th></tr></thead><tbody>{playerAchievements.map((item,index)=>{const entry=typeof item==="string"?{title:item}:(item||{});return <tr key={entry.id||index}><td>{entry.title||entry.name||"إنجاز مسجل"}</td><td>{entry.year||"—"}</td><td>{entry.organization||entry.club||"—"}</td></tr>;})}</tbody></table></div> : <div className="player-inline-note">لا توجد إنجازات أو بطولات مسجلة بعد.</div>}
-      <p className="player-feature-note">هذا القسم للعرض حاليًا؛ لم يتم ربط نموذج إضافة أو تعديل المهارات والإنجازات بقاعدة البيانات.</p>
+      {selfProfile?<div className="player-career-table"><table><thead><tr><th>الإنجاز</th><th>السنة</th><th>الجهة</th><th>إجراء</th></tr></thead><tbody>{playerEntries.filter(item=>item.entry_type==="achievement").map(item=><tr key={item.id}><td>{item.title}</td><td>{item.year||"—"}</td><td>{item.organization||"—"}</td><td><button type="button" className="player-action-button" onClick={()=>deletePlayerEntry(item)}>حذف</button></td></tr>)}</tbody></table>{!playerEntries.some(item=>item.entry_type==="achievement")&&<div className="player-inline-note">لا توجد إنجازات أو بطولات مسجلة بعد.</div>}</div>:playerAchievements.length?<div className="player-career-table"><table><thead><tr><th>الإنجاز</th><th>السنة</th><th>الجهة</th></tr></thead><tbody>{playerAchievements.map((item,index)=>{const entry=typeof item==="string"?{title:item}:(item||{});return <tr key={entry.id||index}><td>{entry.title||entry.name||"إنجاز مسجل"}</td><td>{entry.year||"—"}</td><td>{entry.organization||entry.club||"—"}</td></tr>;})}</tbody></table></div>:<div className="player-inline-note">لا توجد إنجازات أو بطولات مسجلة بعد.</div>}
+      <p className="player-feature-note">تُحفظ الإضافات في قاعدة البيانات بحساب اللاعب نفسه، ولا تُعرض للعامة قبل بناء صفحة عامة وموافقة الظهور المناسبة.</p>
     </section>}
     {tab==="registration"&&<section className="player-feature-section">
       <div className="player-section-heading"><div><span className="player-eyebrow">PLAYER REGISTRATION</span><h3>بيانات التسجيل والانتماء الرياضي</h3><p>بيانات حساب اللاعب نفسه كما هي محفوظة في LIORVEN.</p></div><ShieldCheck/></div>
