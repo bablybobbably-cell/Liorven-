@@ -33,36 +33,27 @@ create table if not exists public.coach_training_sessions (
   updated_at timestamptz not null default now()
 );
 
-create or replace function public.is_active_liorven_coach(p_user_id uuid)
+create or replace function public.is_current_user_active_liorven_coach()
 returns boolean
 language sql
 stable
 security definer
 set search_path = ''
-as $
-  select p_user_id is not null and exists (
+as $$
+  select auth.uid() is not null and exists (
     select 1 from public.coaches c
-    where c.user_id = p_user_id and c.status = 'active'
+    where c.user_id = auth.uid() and c.status = 'active'
   );
-$;
+$$;
 
-revoke all on function public.is_active_liorven_coach(uuid) from public;
-grant execute on function public.is_active_liorven_coach(uuid) to anon, authenticated;
+revoke all on function public.is_current_user_active_liorven_coach() from public, anon;
+grant execute on function public.is_current_user_active_liorven_coach() to authenticated;
 
 create index if not exists coach_training_sessions_public_schedule_idx
   on public.coach_training_sessions (coach_user_id, day_of_week, start_time)
   where is_public = true;
 
 alter table public.coach_training_sessions enable row level security;
-
-drop policy if exists coach_training_sessions_public_read on public.coach_training_sessions;
-create policy coach_training_sessions_public_read
-  on public.coach_training_sessions
-  for select to anon, authenticated
-  using (
-    is_public = true
-    and public.is_active_liorven_coach(coach_training_sessions.coach_user_id)
-  );
 
 drop policy if exists coach_training_sessions_owner_read on public.coach_training_sessions;
 create policy coach_training_sessions_owner_read
@@ -76,7 +67,7 @@ create policy coach_training_sessions_owner_insert
   for insert to authenticated
   with check (
     coach_user_id = (select auth.uid())
-    and public.is_active_liorven_coach((select auth.uid()))
+    and public.is_current_user_active_liorven_coach()
   );
 
 drop policy if exists coach_training_sessions_owner_update on public.coach_training_sessions;
@@ -99,10 +90,23 @@ create policy coach_training_sessions_owner_delete
   for delete to authenticated
   using (coach_user_id = (select auth.uid()));
 
-grant select on table public.coach_training_sessions to anon, authenticated;
+grant select on table public.coach_training_sessions to authenticated;
 grant insert, update, delete on table public.coach_training_sessions to authenticated;
 
+create or replace view public.public_coach_training_sessions
+with (security_barrier = true)
+as
+select
+  s.id, s.coach_user_id, s.title, s.day_of_week, s.start_time,
+  s.duration_minutes, s.location_name, s.city
+from public.coach_training_sessions s
+join public.coaches c on c.user_id = s.coach_user_id
+where s.is_public = true and c.status = 'active';
+
+revoke all on public.public_coach_training_sessions from public;
+grant select on public.public_coach_training_sessions to anon, authenticated;
+
 comment on table public.coach_training_sessions is
-  'Public coach-page training location and schedule entries. Owners manage only their own entries; public reads require an active coach role and is_public=true.';
+  'Coach-owned training locations and schedules. Direct access is owner-only; the public view exposes only explicitly public entries for active coaches.';
 
 commit;
