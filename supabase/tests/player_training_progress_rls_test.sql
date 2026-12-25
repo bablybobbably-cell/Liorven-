@@ -126,11 +126,19 @@ select is_empty(
 -- Confirm the denied operations left A's row intact, then confirm A can delete it.
 set local request.jwt.claim.sub = '11111111-1111-4111-8111-111111111111';
 select results_eq(
-  $$select lesson_code
+  $select lesson_code
     from public.player_training_progress
-    where player_user_id = '11111111-1111-4111-8111-111111111111'$$,
+    where player_user_id = '11111111-1111-4111-8111-111111111111'$,
   array['ball-control'::text],
   'player A completion remains intact after player B denial attempts'
+);
+select results_eq(
+  $delete from public.player_training_progress
+    where player_user_id = '11111111-1111-4111-8111-111111111111'
+      and lesson_code = 'ball-control'
+    returning lesson_code$,
+  array['ball-control'::text],
+  'player A can delete their own completion'
 );
 
 select * from finish();
