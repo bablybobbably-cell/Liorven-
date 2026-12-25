@@ -4223,6 +4223,9 @@ function PhysiotherapistPortal({user,profile}) {
 
 function StandaloneSocialPortal({ user }) {
   const [section,setSection]=useState("social");
+  const [socialConversationToOpen,setSocialConversationToOpen]=useState(null);
+  const [socialStartTab,setSocialStartTab]=useState("inbox");
+  const openCommunication=(conversationId=null,tab="inbox")=>{setSocialConversationToOpen(conversationId);setSocialStartTab(tab);setSection("social");};
   return <main className="app-shell" dir="rtl">
     <header className="topbar"><div className="brand"><div className="brand-mark">L</div><div><b>LIORVEN</b><small>الحساب الاجتماعي المستقل</small></div></div>
       <div className="top-actions"><button className={`btn ${section==="social"?"primary":"secondary"} small`} onClick={()=>setSection("social")}>التواصل</button><button className={`btn ${section==="profile"?"primary":"secondary"} small`} onClick={()=>setSection("profile")}>ملفي الشخصي</button><button className="btn secondary small" onClick={()=>supabase.auth.signOut()}>تسجيل الخروج</button></div>
@@ -4231,9 +4234,20 @@ function StandaloneSocialPortal({ user }) {
       <div className="panel-head"><div><h1>مرحبًا بك في LIORVEN</h1><p>حسابك الاجتماعي يعمل دون الحاجة إلى إنشاء أكاديمية أو نادٍ.</p></div></div>
       <div className="social-security-note">تظهر الحسابات المؤهلة فقط وفق إعدادات الخصوصية وموافقات ولي الأمر عند الحاجة. لا تمنح مشاهدة الصفحة إذنًا تلقائيًا لعرض المحتوى الخاص أو بدء محادثة.</div>
     </section>
-    {section==="profile"?<MySocialProfileSettings user={user}/>:<SocialCommunicationCenter user={user} isPlatformOwner={false}/>}
+    {section==="profile"?<MySocialProfileSettings user={user} onOpenCommunication={openCommunication}/>:<CoreMessagingCenter user={user} initialConversationId={socialConversationToOpen} initialTab={socialStartTab} onConversationOpened={()=>setSocialConversationToOpen(null)}/>}
     </div>
   </main>;
+}
+
+function ProfileCommunicationShortcuts({onOpenCommunication}) {
+  return <section className="panel profile-communication-shortcuts">
+    <div className="panel-head"><div><h2>التواصل مع حسابك</h2><p>صندوق الرسائل والمكالمات والبريد الصوتي في أعلى ملفك.</p></div></div>
+    <div className="social-actions">
+      <button type="button" className="btn primary" onClick={()=>onOpenCommunication?.(null,"inbox")}><Inbox size={16}/> الرسائل الواردة</button>
+      <button type="button" className="btn secondary" onClick={()=>onOpenCommunication?.(null,"calls")}><Phone size={16}/> سجل المكالمات</button>
+      <button type="button" className="btn secondary" onClick={()=>onOpenCommunication?.(null,"voicemail")}><Mic size={16}/> البريد الصوتي</button>
+    </div>
+  </section>;
 }
 
 function MySocialProfileSettings({ user, onOpenCommunication }) {
@@ -4329,7 +4343,7 @@ function MySocialProfileSettings({ user, onOpenCommunication }) {
     setBusy(false);
   }
   const roleLabels={player:"صفحة اللاعب",coach:"صفحة المدرب",photographer:"صفحة المصور"};
-  return <><section className="panel">
+  return <>{profile&&profile.account_type!=="player"&&<ProfileCommunicationShortcuts onOpenCommunication={onOpenCommunication}/>}<section className="panel">
     <div className="panel-head"><div><h2>ملفي الشخصي</h2><p>حساب دخول واحد، مع ملف مستقل لكل صفة رياضية مرتبطة به.</p></div></div>
     {loading?<p>جارٍ تحميل بيانات الملف...</p>:profile? <>
       {profiles.length>1&&<div className="social-tabs profile-role-tabs">{profiles.map(row=><button key={row.account_type} className={selectedType===row.account_type?"active":""} onClick={()=>chooseProfile(row.account_type)}>{roleLabels[row.account_type]||row.account_type}</button>)}</div>}
