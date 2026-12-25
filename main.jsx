@@ -364,7 +364,7 @@ function DashboardApp({ workspace = null }) {
         supabase.from("academies").select("id,name,city,status").eq("organization_id", organizationId).order("created_at", { ascending: false }),
         supabase.from("teams").select("id,name,branch_id,age_group,sports(name)").eq("organization_id", organizationId).order("created_at", { ascending: false }),
         supabase.from("players").select("id,full_name,branch_id,status,birth_date,primary_position,secondary_position,jersey_number,nationality,height_cm,weight_kg,dominant_foot,profile_summary,sports(name),team_memberships!team_memberships_player_id_fkey(team_id,joined_on,left_on,teams!team_memberships_team_id_fkey(name))").eq("organization_id", organizationId).order("created_at", { ascending: false }),
-        supabase.from("coaches").select("id,user_id,full_name,specialty,status").eq("organization_id", organizationId).order("created_at", { ascending: false }),
+        supabase.from("coaches").select("id,full_name,specialty").eq("organization_id", organizationId).order("created_at", { ascending: false }),
         supabase.from("branches").select("id,name,academy_id").eq("organization_id", organizationId).order("name")
       ]);
       const failed = [academiesRes, teamsRes, playersRes, coachesRes, branchesRes].find(x => x.error);
@@ -380,11 +380,22 @@ function DashboardApp({ workspace = null }) {
           (player.team_memberships || []).filter(m => !m.left_on).forEach(m => { if (m.team_id) acc[m.team_id] = (acc[m.team_id] || 0) + 1; });
           return acc;
         }, {});
+        // Optional account-link columns are added by the coach-profile migration.
+        // Keep core organization data available before that migration is applied.
+        const coachLinksRes = await supabase.from("coaches")
+          .select("id,user_id,status")
+          .eq("organization_id", organizationId);
+        if (!alive) return;
+        const coachLinks = coachLinksRes.error ? [] : (coachLinksRes.data || []);
+        const coachLinkById = new Map(coachLinks.map(row => [row.id, row]));
         setData({
           academies: (academiesRes.data || []).map(x => ({ id:x.id, name:x.name, city:x.city || "غير محدد", branches:branchCounts[x.id] || 0, status:x.status === "active" ? "نشطة" : x.status })),
           teams: (teamsRes.data || []).map(x => ({ id:x.id, name:x.name, branch_id:x.branch_id || "", branch:(branchesRes.data || []).find(b=>b.id===x.branch_id)?.name || "بدون فرع", sport:x.sports?.name || "غير محدد", age:x.age_group || "غير محدد", players:activeTeamCounts[x.id] || 0 })),
           players: (playersRes.data || []).map(x => ({ id:x.id, name:x.full_name, branch_id:x.branch_id || "", branch:(branchesRes.data || []).find(b=>b.id===x.branch_id)?.name || "بدون فرع", team:(x.team_memberships||[]).filter(m=>!m.left_on).map(m=>m.teams?.name).filter(Boolean).join("، ") || "بدون فريق", sport:x.sports?.name || "غير محدد", status:x.status === "active" ? "نشط" : x.status, birth_date:x.birth_date || "", primary_position:x.primary_position || "", secondary_position:x.secondary_position || "", jersey_number:x.jersey_number || "", nationality:x.nationality || "", height_cm:x.height_cm ?? "", weight_kg:x.weight_kg ?? "", dominant_foot:x.dominant_foot || "", profile_summary:x.profile_summary || "" })),
-          coaches: (coachesRes.data || []).map(x => ({ id:x.id, user_id:x.user_id || null, status:x.status || "active", name:x.full_name, specialty:x.specialty || "غير محدد", teams:0 })),
+          coaches: (coachesRes.data || []).map(x => {
+            const link = coachLinkById.get(x.id);
+            return { id:x.id, user_id:link?.user_id || null, status:link?.status || "active", name:x.full_name, specialty:x.specialty || "غير محدد", teams:0 };
+          }),
           matches:[], attendance:[], finance:[]
         });
         if (["platform_owner","org_admin"].includes(workspace?.role)) {
