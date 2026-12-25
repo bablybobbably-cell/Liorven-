@@ -143,7 +143,7 @@ language sql
 stable
 security definer
 set search_path = ''
-as $
+as $coach_accounts$
   select m.user_id, coalesce(nullif(btrim(p.display_name), ''), 'مدرب')::text
   from public.organization_members m
   left join public.profiles p on p.id = m.user_id
@@ -153,7 +153,7 @@ as $
     and m.status = 'active'
     and m.role = 'coach'
   order by m.created_at asc, m.user_id asc;
-$;
+$coach_accounts$;
 
 revoke all on function public.list_active_coach_accounts(uuid) from public, anon;
 grant execute on function public.list_active_coach_accounts(uuid) to authenticated;
