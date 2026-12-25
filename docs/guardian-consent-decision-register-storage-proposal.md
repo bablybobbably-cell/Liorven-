@@ -81,3 +81,20 @@ This confirms that a consent-register migration must be additive and must preser
 
 ### Current implementation boundary
 The repository branch contains the design and test plans, but the live migration history is not itself a substitute for version-controlled migration SQL. Before authoring an executable migration, capture the exact definitions and grants for the affected functions/tables and establish a reproducible migration baseline in an isolated project. Until then, keep the next SQL artifact explicitly marked as a non-executable design/test specification.
+
+
+## Live privilege and policy verification — 2026-12-26
+
+A second read-only catalog inspection clarified the current request path:
+- `public.guardian_links` has RLS enabled. Its authenticated INSERT policy accepts only a row whose `guardian_user_id = auth.uid()`, `status = 'pending'`, all permission flags are false, and review fields are null. Its SELECT policy exposes only rows where the authenticated user is one of the two participants.
+- However, the current table grants show `authenticated` has SELECT only on `guardian_links`; INSERT is granted to `service_role` and `postgres`, not to `authenticated`. Therefore the INSERT policy is not, by itself, proof that a guardian can currently submit a request through the client Data API. Do not add an INSERT grant merely to make the policy usable; first design and test the intended trusted request RPC.
+- `public.player_records` likewise shows SELECT only for `authenticated` in the inspected table grants. Its RLS policies include a narrowly constrained self-INSERT policy for an `incomplete` record and a self-UPDATE policy, but the table grant output does not show authenticated INSERT or UPDATE. This is a material mismatch to reconcile with the frontend's direct insert/update path before changing registration.
+- Both tables have RLS enabled (not FORCE RLS). `guardian_links` retains the `audit_guardian_link_change` trigger for INSERT/UPDATE/DELETE. `player_records` retains registration audit, birth-date and status guards, guardian update limiting, status notification, role assignment, and updated-at triggers.
+- `private.guardian_has_player_permission` currently treats under-18 players as minors for the three guardian permissions and permits adult delegation from 18 when the delegation timestamps and permission flag allow it. This remains a production fact, not a legal recommendation.
+- The live permission function is SECURITY DEFINER with an empty search_path; the owner check is SECURITY DEFINER and checks active owner membership in an active organization. Any new RPC must preserve explicit actor checks and must not broaden either function's reach.
+
+### Newly identified blockers
+1. Reconcile frontend direct-write calls with actual authenticated table grants and RLS before designing the registration RPC. A policy alone does not grant SQL privileges.
+2. Verify the exact internal guardian request/response function definitions and their EXECUTE grants before choosing the server-side call path.
+3. Do not create a Supabase development branch yet: the project currently has no development branches. Branch creation can incur hourly compute charges and requires the user's cost approval; no branch or paid resource has been created.
+4. No production database change, client-code change, merge, or deployment was performed in this verification.
