@@ -269,3 +269,11 @@ Exit gate: each service has a separately approved cost/security/privacy review a
 
 ### Release definition
 The first release is complete only when a player can privately upload an authorized image, select a template, correct the displayed facts, preview the design, approve it and download a correctly sized output; all source assets remain private and unchanged; publication remains unavailable unless its separate permission workflow is implemented and verified.
+
+## 11. Integration point in the existing application
+
+Repository inspection on the development branch shows that `PhotographersNetwork` currently has two views: the platform-owner management view and the linked-photographer portal. The non-owner view is specifically for an approved photographer's assignments and private video delivery; it is not a player workspace. The application routes the `photographers` navigation item directly to this component.
+
+Therefore, do not place the player design editor inside the photographer-only portal or expose photographer assignment controls to players. Integrate the Studio as a distinct player-facing workspace entry (for example, a player dashboard section named `استوديو LIORVEN`) while retaining a photographer-side source handoff for authorized delivered footage and still-photo assignments. The owner may retain administrative oversight through existing owner controls, not unrestricted publication or consent bypass.
+
+Before code changes, inspect the actual player dashboard/navigation and its authenticated player context. The Studio must receive the canonical player record from the server-verified session, not from a user-editable player ID. Keep photographer uploads, player design jobs, and publication permissions as separate workflows.
