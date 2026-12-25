@@ -332,3 +332,11 @@
 .passport-print{border:1px solid rgba(226,195,125,.55);border-radius:8px;background:rgba(4,17,31,.5);color:#f1d58f;padding:7px 10px;font-size:11px;cursor:pointer}
 @media(max-width:900px){.training-form{grid-template-columns:repeat(2,minmax(0,1fr))}.training-week-grid{grid-template-columns:repeat(7,minmax(160px,1fr))}}
 @media(max-width:520px){.training-form{grid-template-columns:1fr}.training-form>.btn{width:100%}.training-filters>div{flex:1;min-width:140px}}
+
+.language-switcher{display:flex;align-items:center;gap:5px;padding:5px 8px;border:1px solid var(--border,#34445b);border-radius:9px;background:rgba(12,23,38,.8);color:inherit}
+.language-switcher span{font-size:13px}
+.language-switcher select{max-width:112px;border:0;outline:0;background:transparent;color:inherit;font:inherit;font-size:12px}
+.language-switcher option{background:#101d2c;color:#fff}
+.profile-visibility-settings small{display:block;color:var(--muted,#9aa7b8);line-height:1.6}
+.search-global-result{border-color:rgba(199,164,91,.45)}
+@media(max-width:640px){.language-switcher select{max-width:88px}.top-actions{gap:6px}}
