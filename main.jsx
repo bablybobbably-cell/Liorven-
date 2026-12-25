@@ -355,6 +355,7 @@ function DashboardApp({ workspace = null }) {
 
   useEffect(() => {
     setBranchOptions([]);
+    setCoachAccounts([]);
     if (!organizationId || !supabase) return;
     let alive = true;
     async function loadCloudData() {
@@ -401,7 +402,7 @@ function DashboardApp({ workspace = null }) {
           } else {
             setCoachAccounts((membersRes.data || []).map(member => ({
               user_id: member.user_id,
-              display_name: member.profiles?.display_name || "مدرب — " + member.user_id.slice(0,8)
+              display_name: (member.profiles?.display_name || "مدرب") + " · " + member.user_id.slice(0,6)
             })));
             setCloudNotice("متصل بقاعدة بيانات المؤسسة — السجلات الأساسية تُحفظ سحابيًا.");
           }
