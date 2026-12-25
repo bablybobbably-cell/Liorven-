@@ -18,13 +18,15 @@ begin
     raise exception 'Platform owner access required';
   end if;
 
-  if not exists (
-    select 1
-    from public.organizations o
-    where o.id = p_organization_id
-      and o.organization_type = 'club'
-      and o.status = 'active'
-  ) then
+  -- Lock the active club row so it cannot be deactivated while this link is created.
+  perform 1
+  from public.organizations o
+  where o.id = p_organization_id
+    and o.organization_type = 'club'
+    and o.status = 'active'
+  for share;
+
+  if not found then
     raise exception 'Active club not found';
   end if;
 
