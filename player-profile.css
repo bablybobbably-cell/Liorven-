@@ -131,3 +131,14 @@
  .player-overview-section-title{align-items:flex-start;flex-direction:column;gap:2px}
  .player-experience-grid{grid-template-columns:1fr}
 }
+
+.player-call-center{display:grid;gap:13px;margin:12px 0}
+.player-call-center .player-call-status{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:0}
+.player-call-conversation{display:flex;flex-direction:column;gap:7px;color:#e7d5aa;font-size:12px}
+.player-call-conversation select{width:100%;padding:11px;border:1px solid #34445b;border-radius:10px;background:#0c1726;color:#f1f4f8;font:inherit}
+.player-call-incoming,.player-call-live{display:grid;gap:10px;padding:14px;border:1px solid rgba(199,164,91,.38);border-radius:13px;background:linear-gradient(135deg,rgba(199,164,91,.11),rgba(13,25,41,.85));color:#f3e4c0}
+.player-call-actions{display:flex;gap:9px;flex-wrap:wrap}
+.player-call-media{display:grid;grid-template-columns:2fr 1fr;gap:9px}
+.player-call-media video{display:block;width:100%;min-width:0;aspect-ratio:16/9;object-fit:cover;background:#050c16;border:1px solid #34445b;border-radius:11px}
+.player-call-live>span{font-size:12px;color:#d8b66c}
+@media(max-width:600px){.player-call-center .player-call-status{grid-template-columns:1fr}.player-call-media{grid-template-columns:1fr}.player-call-media video:last-child{max-width:45%}}
