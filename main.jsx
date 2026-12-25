@@ -660,21 +660,21 @@ function LIORVENOnlineAcademy({ locale = "ar" }) {
         <div className="panel-head"><div><h2>{t("academy.library")}</h2><p>{t("academy.choose")}</p></div></div>
         <div className="eacademy-track-list">
           {tracks.map(item => <button key={item.id} className={trackId===item.id?"eacademy-track selected":"eacademy-track"} onClick={()=>{setTrackId(item.id);setLessonIndex(0);}}>
-            <span><b>{item.title}</b><small>{item.description}</small></span>
+            <span><b>{t("academy.track."+item.id+".title")}</b><small>{item.description}</small></span>
             <em>{item.lessons.filter((_,i)=>visibleCompleted.includes(lessonKey(item.id,i))).length}/{item.lessons.length}</em>
           </button>)}
         </div>
       </section>
       <section className="panel eacademy-lessons">
-        <div className="panel-head"><div><h2>{track.title}</h2><p>{track.level} · {track.lessons.length} {t("academy.lessons")}</p></div></div>
+        <div className="panel-head"><div><h2>{t("academy.track."+track.id+".title")}</h2><p>{track.level} · {track.lessons.length} {t("academy.lessons")}</p></div></div>
         <div className="eacademy-lesson-list">
           {track.lessons.map((item,index)=><button key={item.title} className={lessonIndex===index?"eacademy-lesson active":"eacademy-lesson"} onClick={()=>setLessonIndex(index)}>
-            <span className="eacademy-lesson-number">{index+1}</span><span>{item.title}</span><span className="eacademy-lesson-state">{visibleCompleted.includes(lessonKey(track.id,index))?"✓":"›"}</span>
+            <span className="eacademy-lesson-number">{index+1}</span><span>{t("academy.lesson."+item.id+".title")}</span><span className="eacademy-lesson-state">{visibleCompleted.includes(lessonKey(track.id,index))?"✓":"›"}</span>
           </button>)}
         </div>
         <div className="eacademy-current">
           <span className="eacademy-kicker">{t("academy.selected")} · {lesson.duration}</span>
-          <h3>{lesson.title}</h3>
+          <h3>{t("academy.lesson."+lesson.id+".title")}</h3>
           <p><b>{t("academy.goal")}:</b> {lesson.goal}</p>
           <p><b>{t("academy.explain")}:</b> {lesson.explain}</p>
           <p><b>{t("academy.practice")}:</b> {lesson.practice}</p>
@@ -686,7 +686,7 @@ function LIORVENOnlineAcademy({ locale = "ar" }) {
     <section className="panel eacademy-lessons">
       <div className="panel-head"><div><h2>{t("academy.week")}</h2><p>{t("academy.weekIntro")}</p></div></div>
       <div className="table-wrap"><table><thead><tr><th>{t("academy.day")}</th><th>{t("academy.focus")}</th><th>{t("academy.training")}</th><th>{t("academy.duration")}</th></tr></thead><tbody>
-        {weeklyPlan.map(item=><tr key={item.day}><td>{item.day}</td><td>{item.focus}</td><td>{item.work}</td><td>{item.time}</td></tr>)}
+        {weeklyPlan.map((item,index)=><tr key={item.day}><td>{t("academy.week."+index+".day")}</td><td>{t("academy.week."+index+".focus")}</td><td>{t("academy.week."+index+".work")}</td><td>{t("academy.week."+index+".time")}</td></tr>)}
       </tbody></table></div>
     </section>
     <div className="eacademy-note"><b>{t("academy.save")}:</b> {syncStatus==="cloud"?"متصل بحساب LIORVEN — "+syncNotice:syncStatus==="syncing"?t("academy.saving"):syncStatus==="loading"?t("academy.checking"):syncNotice||t("academy.local")} لا تُعد هذه الدروس اختبارات معتمدة ولا تصدر عنها شهادات. يجب مراعاة العمر والحالة البدنية وجدول النادي، والتوقف عند الألم أو الدوار أو التعب غير المعتاد.</div>
