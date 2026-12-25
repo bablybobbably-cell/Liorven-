@@ -4244,6 +4244,7 @@ function MySocialProfileSettings({ user, onOpenCommunication }) {
   const [avatarUrl,setAvatarUrl]=useState("");
   const [avatarBusy,setAvatarBusy]=useState(false);
   const [avatarVersion,setAvatarVersion]=useState(0);
+  const [profileVisibility,setProfileVisibility]=useState("private");
   const profile=profiles.find(p=>p.account_type===selectedType)||profiles[0]||null;
   async function loadAvatar(){
     if(!supabase||!user?.id){setAvatarUrl("");return;}
@@ -4293,6 +4294,7 @@ function MySocialProfileSettings({ user, onOpenCommunication }) {
     setLoading(false);
   }
   useEffect(()=>{loadProfile("player");},[user?.id]);
+  useEffect(()=>{let alive=true;(async()=>{const {data,error}=await supabase.from("profiles").select("profile_visibility").eq("id",user.id).maybeSingle();if(alive&&!error)setProfileVisibility(data?.profile_visibility||"private");})();return ()=>{alive=false;};},[user?.id]);
   function chooseProfile(type){const row=profiles.find(p=>p.account_type===type);if(!row)return;setSelectedType(type);setSummaryDraft(row.account_type==="coach"?"":row.profile_summary||"");}
   async function save(){
     if(displayName.trim().length<2||displayName.trim().length>120){setNotice("الاسم يجب أن يكون بين حرفين و120 حرفًا.");return;}
@@ -4301,6 +4303,17 @@ function MySocialProfileSettings({ user, onOpenCommunication }) {
     if(error)setNotice("تعذر حفظ الاسم: "+error.message);
     else {setNotice("تم حفظ اسم العرض للصفحتين المرتبطتين.");await loadProfile(selectedType);}
     setBusy(false);
+  }
+  async function saveProfileVisibility(){
+    if(!supabase||!user?.id)return;
+    setBusy(true);setNotice("");
+    const {data:existing,error:readError}=await supabase.from("profiles").select("id").eq("id",user.id).maybeSingle();
+    if(readError){setBusy(false);setNotice("تعذر قراءة إعدادات الخصوصية: "+readError.message);return;}
+    const result=existing
+      ? await supabase.from("profiles").update({profile_visibility:profileVisibility}).eq("id",user.id)
+      : await supabase.from("profiles").insert({id:user.id,profile_visibility:profileVisibility});
+    setBusy(false);
+    setNotice(result.error?"تعذر حفظ الخصوصية: "+result.error.message:profileVisibility==="public"?"أصبحت صفحتك قابلة للظهور في البحث العام وفق اعتماد LIORVEN وموافقة ولي الأمر عند الحاجة.":"أصبحت صفحتك خاصة ولا تظهر في البحث العام.");
   }
   async function saveSummary(){
     const limit=profile?.account_type==="photographer"?1500:1200;
@@ -4320,6 +4333,7 @@ function MySocialProfileSettings({ user, onOpenCommunication }) {
       <div className="social-profile-detail-head"><div className="social-avatar large profile-avatar-preview">{avatarUrl?<img src={`${avatarUrl}${avatarUrl.includes("?")?"&":"?"}v=${avatarVersion}`} alt="صورة الحساب"/>:(displayName||"؟").trim().slice(0,1)}</div><div><h3>{displayName||profile.display_name}</h3><p>{roleLabels[profile.account_type]||profile.account_type}{profile.sport_name?` · ${profile.sport_name}`:""}</p></div></div>
       <div className="auth-form profile-avatar-upload"><label>صورة الحساب (JPG أو PNG أو WebP، بحد أقصى 5 ميجابايت)<input type="file" accept="image/jpeg,image/png,image/webp" onChange={uploadAvatar} disabled={avatarBusy||busy}/></label><small>الصورة محفوظة في مساحة خاصة، وتُعرض وفق صلاحيات الخصوصية.</small>{avatarBusy&&<small>جارٍ رفع الصورة...</small>}</div>
       <div className="auth-form"><label>اسم العرض المشترك بين الصفحات<input value={displayName} onChange={e=>setDisplayName(e.target.value)} maxLength={120} /></label><button className="btn primary" onClick={save} disabled={busy||displayName.trim().length<2}>{busy?"جارٍ الحفظ...":"حفظ الاسم"}</button></div>
+      <div className="auth-form profile-visibility-settings"><label>ظهور الصفحة في البحث العام<select value={profileVisibility} onChange={e=>setProfileVisibility(e.target.value)}><option value="private">خاص — لا يظهر في البحث العام</option><option value="public">عام — يظهر بعد اعتماد LIORVEN وموافقة ولي الأمر عند الحاجة</option></select></label><button type="button" className="btn secondary" onClick={saveProfileVisibility} disabled={busy}>حفظ إعداد الخصوصية</button><small>بيانات الاتصال والمستندات الخاصة لا تظهر حتى عند اختيار الصفحة العامة. حسابات اللاعبين القُصّر لا تظهر في البحث العام دون موافقة ولي الأمر.</small></div>
       {profile.account_type==="player"||profile.account_type==="photographer"?<div className="auth-form profile-summary-editor"><label>النبذة المهنية<textarea value={summaryDraft} onChange={e=>setSummaryDraft(e.target.value)} maxLength={profile.account_type==="photographer"?1500:1200} rows={5} placeholder="اكتب نبذة مختصرة عن خبرتك أو ملفك الرياضي..." /></label><small>{summaryDraft.length}/{profile.account_type==="photographer"?1500:1200} حرف</small><button className="btn primary" onClick={saveSummary} disabled={busy}>{busy?"جارٍ الحفظ...":"حفظ النبذة"}</button></div>:<div className="social-security-note">التخصص المهني للمدرب: {profile.profile_summary||"غير مسجل"}. تعديل التخصص والمؤهلات يتم من خلال المؤسسة أو مراجعة LIORVEN.</div>}
       <div className="social-security-note">بيانات العضوية والرياضة والتخصصات المعتمدة وحالة الحساب تظل تحت إدارة المؤسسة أو مراجعة LIORVEN. صلاحيات اللاعب والمدرب منفصلة، ووجود صفحة مدرب لا يمنح وصولًا تلقائيًا لملفات اللاعبين.</div>
     </>:<p>لا توجد بيانات ملف لعرضها.</p>}
@@ -4340,7 +4354,7 @@ function GuardianCallConsentCenter({ user }) {
     async function load(){
       if(!supabase||!user?.id){setLoading(false);return;}
       const {data,error}=await supabase.from("guardian_links")
-        .select("id,player_user_id,relationship_label,can_make_calls")
+        .select("id,player_user_id,relationship_label,can_make_calls,can_public_profile")
         .eq("guardian_user_id",user.id).eq("status","active");
       if(!alive)return;
       if(error)setNotice("تعذر تحميل موافقات ولي الأمر: "+error.message);
@@ -4363,10 +4377,16 @@ function GuardianCallConsentCenter({ user }) {
   return <section className="panel guardian-call-consent">
     <div className="panel-head"><div><h2>موافقات ولي الأمر للمكالمات</h2><p>تظهر هنا روابط الولاية النشطة فقط. عند بلوغ اللاعب سن الرشد تنتهي سلطة الموافقة تلقائيًا.</p></div></div>
     {links.map(link=><div className="social-request" key={link.id}>
-      <div><b>حساب اللاعب المرتبط</b><small>{link.relationship_label==="parent"?"ولي أمر":link.relationship_label==="legal_guardian"?"وصي قانوني":"وصي معتمد"}</small><small>{link.can_make_calls?"المكالمات مسموحة":"المكالمات غير مسموحة"}</small></div>
+      <div><b>حساب اللاعب المرتبط</b><small>{link.relationship_label==="parent"?"ولي أمر":link.relationship_label==="legal_guardian"?"وصي قانوني":"وصي معتمد"}</small><small>{link.can_make_calls?"المكالمات مسموحة":"المكالمات غير مسموحة"}</small><small>{link.can_public_profile?"الظهور العام مسموح":"الظهور العام غير مسموح"}</small></div>
       <button className={link.can_make_calls?"btn secondary small":"btn primary small"} disabled={busyId===link.id} onClick={()=>toggle(link)}>
         {busyId===link.id?"جارٍ الحفظ...":link.can_make_calls?"إيقاف المكالمات":"السماح بالمكالمات"}
       </button>
+      <button className={link.can_public_profile?"btn secondary small":"btn primary small"} disabled={busyId===link.id} onClick={async()=>{
+        setBusyId(link.id);const {error}=await supabase.rpc("set_player_public_profile_consent",{p_player_user_id:link.player_user_id,p_allow:!link.can_public_profile});setBusyId("");
+        if(error){setNotice(error.message.includes("Adult players")?"بلغ اللاعب سن الرشد؛ صلاحية الخصوصية أصبحت له وحده.":"تعذر تحديث إذن الظهور العام: "+error.message);return;}
+        setLinks(rows=>rows.map(row=>row.id===link.id?{...row,can_public_profile:!row.can_public_profile}:row));
+        setNotice(!link.can_public_profile?"تم السماح بظهور ملف اللاعب العام، إذا اختار اللاعب ذلك أيضًا.":"تم إيقاف إذن الظهور العام للاعب.");
+      }}>{link.can_public_profile?"إيقاف الظهور العام":"السماح بالظهور العام"}</button>
     </div>)}
     {notice&&<p className="auth-notice" role="status">{notice}</p>}
   </section>;
