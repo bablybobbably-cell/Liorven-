@@ -4390,9 +4390,10 @@ function PlayerSelfRegistrationStart({user}) {
     if(!user.phone_confirmed_at) {setNotice("أكد رقم هاتفك أولًا.");return;}
     if(!documents.some(d=>["pending","approved"].includes(d.review_status))) {setNotice("ارفع مستند إثبات واحدًا على الأقل.");return;}
     setBusy(true);setNotice("");
-    const {error}=await supabase.from("player_records").update({registration_status:"submitted"}).eq("user_id",user.id).eq("registration_status","incomplete");
+    const {data:updatedRecord,error}=await supabase.from("player_records").update({registration_status:"submitted"}).eq("user_id",user.id).in("registration_status",["incomplete","rejected"]).select("user_id").maybeSingle();
     setBusy(false);
     if(error) setNotice("تعذر إرسال التسجيل للمراجعة: "+error.message);
+    else if(!updatedRecord) setNotice("لم يتم إرسال التسجيل؛ حالة الملف تغيرت أو أنه قيد المراجعة بالفعل. حدّث الصفحة وحاول مرة أخرى.");
     else setNotice("تم إرسال ملف اللاعب لمراجعة LIORVEN. لا توجد موافقة مطلوبة من النادي أو الأكاديمية.");
     await refresh();
   }
