@@ -112,6 +112,15 @@ export default function SearchCenter({ data, organizationId, supabaseClient=null
     return ()=>{alive=false;};
   },[selectedCoach?.user_id,supabaseClient]);
 
+  useEffect(()=>{
+    if(!selectedCoach)return;
+    function handleCoachDialogKeyDown(event){
+      if(event.key==="Escape")setSelectedCoach(null);
+    }
+    window.addEventListener("keydown",handleCoachDialogKeyDown);
+    return ()=>window.removeEventListener("keydown",handleCoachDialogKeyDown);
+  },[selectedCoach]);
+
   async function sendCoachContactRequest(){
     if(!selectedCoach?.user_id||!supabaseClient||coachContactBusy)return;
     setCoachContactBusy(true);setCoachContactNotice("");
