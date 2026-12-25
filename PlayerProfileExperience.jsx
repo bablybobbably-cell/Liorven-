@@ -265,12 +265,7 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
           <div><b>{perAppearance(seasonTotals.minutes)}</b><small>دقيقة لكل مشاركة</small></div>
           <div><b>{playerHistory.matches?.length || 0}</b><small>مباريات في السجل</small></div>
         </div>
-        {playerHistory.matches?.length>0 ? <div className="player-career-stats">
-          <div><b>{playerHistory.matches.filter(x=>x.participation_status==="played").length}</b><small>مشاركات فعلية</small></div>
-          <div><b>{playerHistory.matches.reduce((n,x)=>n+(x.participation_status==="played"?Number(x.goals||0):0),0)}</b><small>أهداف</small></div>
-          <div><b>{playerHistory.matches.reduce((n,x)=>n+(x.participation_status==="played"?Number(x.assists||0):0),0)}</b><small>صناعة أهداف</small></div>
-          <div><b>{playerHistory.matches.reduce((n,x)=>n+(x.participation_status==="played"?Number(x.minutes_played||0):0),0)}</b><small>دقائق لعب</small></div>
-        </div> : <div className="player-inline-note">لا توجد مشاركات مباريات مسجلة لهذا اللاعب حتى الآن. لن نعرض أرقامًا تقديرية.</div>}
+
         <h4 className="player-subheading">الفرق والانتماءات داخل المؤسسة</h4>
         {playerHistory.memberships?.length ? <div className="player-career-table"><table><thead><tr><th>الفريق</th><th>من</th><th>حتى</th><th>الحالة</th></tr></thead><tbody>{playerHistory.memberships.map(m=><tr key={m.id}><td>{m.teams?.name||"فريق غير محدد"}</td><td>{m.joined_on||"—"}</td><td>{m.left_on||"—"}</td><td>{m.left_on?"سابق":"حالي"}</td></tr>)}</tbody></table></div> : <p className="player-inline-note">لا توجد عضويات فرق مسجلة.</p>}
         <h4 className="player-subheading">سجل المباريات</h4>
@@ -282,9 +277,9 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
     {tab==="skills"&&<section className="player-feature-section">
       <div className="player-section-heading"><div><span className="player-eyebrow">PLAYER SKILLS & HONORS</span><h3>المهارات والإنجازات</h3><p>يعرض هذا القسم المعلومات المسجلة في ملف اللاعب فقط، دون إضافة تقييمات أو إنجازات افتراضية.</p></div><Trophy/></div>
       <h4 className="player-subheading">المهارات الكروية</h4>
-      {playerSkills.length ? <div className="player-career-stats">{playerSkills.map((skill,index)=><div key={skill.id||skill.name||index}><b>{typeof skill==="string"?skill:skill.name||skill.title||"مهارة مسجلة"}</b>{typeof skill==="object"&&skill.level&&<small>{skill.level}</small>}</div>)}</div> : <div className="player-inline-note">لا توجد مهارات مسجلة بعد. ستظهر هنا عند إضافتها إلى بيانات اللاعب.</div>}
+      {playerSkills.length ? <div className="player-career-stats">{playerSkills.map((skill,index)=><div key={typeof skill==="object"&&skill?(skill.id||skill.name||index):index}><b>{typeof skill==="string"?skill:(skill&& (skill.name||skill.title))||"مهارة مسجلة"}</b>{typeof skill==="object"&&skill?.level&&<small>{skill.level}</small>}</div>)}</div> : <div className="player-inline-note">لا توجد مهارات مسجلة بعد. ستظهر هنا عند إضافتها إلى بيانات اللاعب.</div>}
       <h4 className="player-subheading">الإنجازات والبطولات</h4>
-      {playerAchievements.length ? <div className="player-career-table"><table><thead><tr><th>الإنجاز</th><th>السنة</th><th>الجهة</th></tr></thead><tbody>{playerAchievements.map((item,index)=>{const entry=typeof item==="string"?{title:item}:item;return <tr key={entry.id||index}><td>{entry.title||entry.name||"إنجاز مسجل"}</td><td>{entry.year||"—"}</td><td>{entry.organization||entry.club||"—"}</td></tr>;})}</tbody></table></div> : <div className="player-inline-note">لا توجد إنجازات أو بطولات مسجلة بعد.</div>}
+      {playerAchievements.length ? <div className="player-career-table"><table><thead><tr><th>الإنجاز</th><th>السنة</th><th>الجهة</th></tr></thead><tbody>{playerAchievements.map((item,index)=>{const entry=typeof item==="string"?{title:item}:(item||{});return <tr key={entry.id||index}><td>{entry.title||entry.name||"إنجاز مسجل"}</td><td>{entry.year||"—"}</td><td>{entry.organization||entry.club||"—"}</td></tr>;})}</tbody></table></div> : <div className="player-inline-note">لا توجد إنجازات أو بطولات مسجلة بعد.</div>}
       <p className="player-feature-note">هذا القسم للعرض حاليًا؛ لم يتم ربط نموذج إضافة أو تعديل المهارات والإنجازات بقاعدة البيانات.</p>
     </section>}
     {tab==="registration"&&<section className="player-feature-section">
