@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Activity, Apple, BookOpen, Download, ExternalLink, FileText, Gamepad2, Home, Images, LockKeyhole, MessageCircle, Phone, Printer, QrCode, ShieldCheck, Trophy, Upload, Video } from "lucide-react";
 import "./player-profile.css";
 
@@ -358,22 +358,217 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
     </section>}
 
     {tab==="calls"&&<section className="player-feature-section">
-      <div className="player-section-heading"><div><span className="player-eyebrow">PLAYER COMMUNICATION</span><h3>المكالمات الصوتية والمرئية</h3><p>التواصل داخل LIORVEN عبر الإنترنت مع الحسابات المسموح بها، دون إظهار رقم الهاتف.</p></div><Phone/></div>
+      <div className="player-section-heading"><div><span className="player-eyebrow">PLAYER COMMUNICATION</span><h3>المكالمات الصوتية والمرئية</h3><p>اتصال مباشر عبر الإنترنت داخل محادثة خاصة مقبولة، دون إظهار رقم الهاتف.</p></div><Phone/></div>
+      {selfProfile&&supabaseClient&&user?.id
+        ? <PlayerCallCenter user={user} supabaseClient={supabaseClient}/>
+        : <p className="player-inline-note">إدارة المكالمات متاحة من الحساب الشخصي لصاحب الملف فقط.</p>}
       <div className="player-call-status">
-        <div><Phone/><b>المكالمات الصوتية</b><small>تُحسب بالدقائق من رصيد المكالمات الصوتية.</small><button type="button" className="player-action-button" disabled title="تفعيل الاتصال بعد ربط خدمة المكالمات الآمنة">بدء مكالمة صوتية</button></div>
-        <div><Video/><b>مكالمات الفيديو</b><small>تُحسب بالدقائق من رصيد مكالمات الفيديو.</small><button type="button" className="player-action-button" disabled title="تفعيل الاتصال بعد ربط خدمة المكالمات الآمنة">بدء مكالمة فيديو</button></div>
         <div><MessageCircle/><b>الرسائل والبريد الصوتي</b><small>لا تستهلك دقائق المكالمات.</small><button type="button" className="player-action-button" onClick={onOpenCommunication} disabled={!onOpenCommunication}>فتح مركز التواصل</button></div>
       </div>
-      <div className="player-package-usage">
-        <div className="player-section-heading"><div><h4>استهلاك باقة المكالمات</h4><p>الباقة الإضافية المعتمدة مبدئيًا: 20 جنيهًا، قابلة للتجديد خلال الشهر.</p></div></div>
-        <div className="player-career-stats">
-          <div><b>20 دقيقة</b><small>رصيد المكالمات الصوتية عند تفعيل الباقة</small></div>
-          <div><b>5 دقائق</b><small>رصيد مكالمات الفيديو عند تفعيل الباقة</small></div>
-        </div>
-        <p className="player-inline-note">عداد الدقائق المستهلكة والمتبقية سيظهر هنا بعد ربط سجل الباقة والمكالمات. الأرقام أعلاه هي المخصص في الباقة وليست رصيدًا مباشرًا أو تأكيدًا للدفع.</p>
-      </div>
-      <p className="player-feature-note">أزرار الاتصال ظاهرة لكن غير مفعّلة حاليًا؛ يلزم ربط خدمة اتصال آمنة وتسجيل مدة المكالمة وخصم الدقائق فعليًا، مع تطبيق أذونات الميكروفون والكاميرا وموافقات ولي الأمر للقاصر.</p>
+      <p className="player-feature-note">تُحتسب الدقائق من رصيد المتصل بعد إنهاء المكالمة. جودة الاتصال تعتمد على الشبكة وإتاحة الميكروفون والكاميرا؛ وقد تتطلب بعض الشبكات خادم TURN إضافيًا.</p>
     </section>}
     <div className="player-experience-footer">LIORVEN · هوية رياضية موحدة للاعب</div>
+  </div>;
+}
+
+
+function PlayerCallCenter({ user, supabaseClient }) {
+  const [wallet,setWallet]=useState(null);
+  const [conversations,setConversations]=useState([]);
+  const [conversationId,setConversationId]=useState("");
+  const [incomingCalls,setIncomingCalls]=useState([]);
+  const [activeCall,setActiveCall]=useState(null);
+  const [callNotice,setCallNotice]=useState("");
+  const [callBusy,setCallBusy]=useState(false);
+  const [remainingSeconds,setRemainingSeconds]=useState(0);
+  const pcRef=useRef(null), channelRef=useRef(null), localStreamRef=useRef(null);
+  const localVideoRef=useRef(null), remoteVideoRef=useRef(null), pendingIceRef=useRef([]);
+  const callRef=useRef(null), callerRef=useRef(false), offerStartedRef=useRef(false), finishingRef=useRef(false);
+
+  async function loadWallet(){
+    const {data,error}=await supabaseClient.from("call_wallets")
+      .select("voice_minutes_remaining,video_minutes_remaining,package_price_egp,package_status,package_expires_at")
+      .eq("user_id",user.id).maybeSingle();
+    if(!error)setWallet(data||null);
+  }
+  async function loadConversations(){
+    const {data:members,error}=await supabaseClient.from("conversation_participants")
+      .select("conversation_id,user_id").eq("user_id",user.id).is("left_at",null);
+    if(error){setCallNotice("تعذر تحميل المحادثات المتاحة للمكالمات: "+error.message);return;}
+    const ids=[...new Set((members||[]).map(x=>x.conversation_id))];
+    if(!ids.length){setConversations([]);return;}
+    const [convs,parts]=await Promise.all([
+      supabaseClient.from("conversations").select("id,title,conversation_type").in("id",ids),
+      supabaseClient.from("conversation_participants").select("conversation_id,user_id").in("conversation_id",ids).is("left_at",null)
+    ]);
+    if(convs.error||parts.error){setCallNotice("تعذر قراءة المحادثات الخاصة بالمكالمات.");return;}
+    const peerIds=[...new Set((parts.data||[]).filter(x=>x.user_id!==user.id).map(x=>x.user_id))];
+    const profiles=peerIds.length?await supabaseClient.from("profiles").select("id,display_name").in("id",peerIds):{data:[]};
+    const names=new Map((profiles.data||[]).map(p=>[p.id,p.display_name]));
+    const next=(convs.data||[]).map(row=>{
+      const peer=(parts.data||[]).find(x=>x.conversation_id===row.id&&x.user_id!==user.id);
+      return {...row,peer_id:peer?.user_id,label:names.get(peer?.user_id)||row.title||"محادثة خاصة"};
+    }).filter(x=>x.peer_id);
+    setConversations(next);
+    if(!conversationId&&next.length)setConversationId(next[0].id);
+  }
+  async function refreshIncoming(){
+    const {data,error}=await supabaseClient.from("call_sessions")
+      .select("id,conversation_id,caller_user_id,callee_user_id,media_type,status,channel_topic,accepted_at,max_duration_seconds,created_at")
+      .or("caller_user_id.eq."+user.id+",callee_user_id.eq."+user.id)
+      .in("status",["ringing","accepted"]).order("created_at",{ascending:false}).limit(10);
+    if(error)return;
+    const calls=data||[];
+    setIncomingCalls(calls.filter(x=>x.callee_user_id===user.id&&x.status==="ringing"));
+    const current=callRef.current;if(!current)return;
+    const row=calls.find(x=>x.id===current.id);
+    if(row){
+      setActiveCall(row);
+      if(callerRef.current&&row.status==="accepted"&&!offerStartedRef.current)await sendOffer();
+      return;
+    }
+    const {data:closed}=await supabaseClient.from("call_sessions")
+      .select("id,status,duration_seconds,billed_minutes,billing_status").eq("id",current.id).maybeSingle();
+    if(closed&&["ended","cancelled","rejected","missed"].includes(closed.status)){
+      setCallNotice((closed.status==="rejected"?"تم رفض المكالمة.":closed.status==="missed"?"لم يتم الرد على المكالمة.":"انتهت المكالمة.")+
+        " المدة "+(closed.duration_seconds||0)+" ثانية، والمخصوم "+(closed.billed_minutes||0)+" دقيقة.");
+      await cleanupCall();await loadWallet();
+    }
+  }
+  useEffect(()=>{
+    loadWallet();loadConversations();refreshIncoming();
+    const timer=window.setInterval(()=>{refreshIncoming();loadWallet();},4000);
+    return ()=>{window.clearInterval(timer);cleanupCall();};
+  },[user?.id]);
+
+  async function sendSignal(signalType,payload){
+    if(channelRef.current)await channelRef.current.send({type:"broadcast",event:"signal",payload:{sender:user.id,signalType,payload}});
+  }
+  async function handleSignal(message){
+    const signal=message?.payload;if(!signal||signal.sender===user.id||!pcRef.current)return;
+    const pc=pcRef.current;
+    try{
+      if(signal.signalType==="offer"){
+        await pc.setRemoteDescription(new RTCSessionDescription(signal.payload));
+        for(const item of pendingIceRef.current.splice(0))await pc.addIceCandidate(new RTCIceCandidate(item));
+        const answer=await pc.createAnswer();await pc.setLocalDescription(answer);
+        await sendSignal("answer",pc.localDescription);
+      }else if(signal.signalType==="answer"&&callerRef.current){
+        await pc.setRemoteDescription(new RTCSessionDescription(signal.payload));
+        for(const item of pendingIceRef.current.splice(0))await pc.addIceCandidate(new RTCIceCandidate(item));
+      }else if(signal.signalType==="ice"){
+        const candidate=new RTCIceCandidate(signal.payload);
+        if(pc.remoteDescription)await pc.addIceCandidate(candidate);else pendingIceRef.current.push(signal.payload);
+      }else if(signal.signalType==="hangup"){await finishCall(false);}
+    }catch(error){setCallNotice("تعذر إكمال إشارة الاتصال: "+(error?.message||"خطأ غير معروف"));}
+  }
+  async function joinCall(call,isCaller){
+    callRef.current=call;callerRef.current=isCaller;setActiveCall(call);
+    setCallBusy(true);setCallNotice("جارٍ تجهيز الاتصال...");
+    try{
+      const stream=await navigator.mediaDevices.getUserMedia({audio:true,video:call.media_type==="video"});
+      localStreamRef.current=stream;if(localVideoRef.current)localVideoRef.current.srcObject=stream;
+      const pc=new RTCPeerConnection({iceServers:[{urls:"stun:stun.l.google.com:19302"}]});pcRef.current=pc;
+      stream.getTracks().forEach(track=>pc.addTrack(track,stream));
+      pc.ontrack=event=>{if(remoteVideoRef.current)remoteVideoRef.current.srcObject=event.streams[0];};
+      pc.onicecandidate=event=>{if(event.candidate)sendSignal("ice",event.candidate.toJSON());};
+      const channel=supabaseClient.channel(call.channel_topic,{config:{private:true}});
+      channel.on("broadcast",{event:"signal"},handleSignal);channelRef.current=channel;
+      await new Promise((resolve,reject)=>{
+        const timeout=window.setTimeout(()=>reject(new Error("انتهت مهلة قناة المكالمة")),12000);
+        channel.subscribe(status=>{
+          if(status==="SUBSCRIBED"){window.clearTimeout(timeout);resolve();}
+          if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"){window.clearTimeout(timeout);reject(new Error("تعذر فتح قناة المكالمة الآمنة"));}
+        });
+      });
+      if(!isCaller){
+        const {error}=await supabaseClient.rpc("respond_call",{p_call_id:call.id,p_accept:true});
+        if(error)throw error;setCallNotice("تم قبول المكالمة. جارٍ الاتصال بالطرف الآخر...");
+      }else setCallNotice("جارٍ انتظار رد الطرف الآخر...");
+      setCallBusy(false);
+    }catch(error){
+      setCallBusy(false);setCallNotice("تعذر بدء الاتصال: "+(error?.message||"راجع أذونات الميكروفون والكاميرا"));
+      if(call.id)await supabaseClient.rpc("finish_call",{p_call_id:call.id});
+      await cleanupCall();
+    }
+  }
+  async function sendOffer(){
+    if(!pcRef.current||offerStartedRef.current)return;offerStartedRef.current=true;
+    try{
+      const offer=await pcRef.current.createOffer();await pcRef.current.setLocalDescription(offer);
+      await sendSignal("offer",pcRef.current.localDescription);setCallNotice("تم إرسال طلب الاتصال. جارٍ توصيل الصوت والصورة...");
+    }catch(error){setCallNotice("تعذر إنشاء الاتصال: "+(error?.message||"خطأ"));}
+  }
+  async function startCall(mediaType){
+    if(!conversationId||callBusy||callRef.current)return;
+    setCallBusy(true);setCallNotice("");
+    const {data:callId,error}=await supabaseClient.rpc("create_call_session",{p_conversation_id:conversationId,p_media_type:mediaType});
+    if(error){setCallBusy(false);setCallNotice(error.message.includes("No active call minutes")?"لا يوجد رصيد كافٍ في الباقة لهذا النوع من المكالمات.":"تعذر إنشاء المكالمة: "+error.message);return;}
+    const {data:call,error:readError}=await supabaseClient.from("call_sessions")
+      .select("id,conversation_id,caller_user_id,callee_user_id,media_type,status,channel_topic,accepted_at,max_duration_seconds,created_at")
+      .eq("id",callId).single();
+    if(readError){setCallBusy(false);setCallNotice("تم إنشاء سجل المكالمة لكن تعذر تحميل بيانات الاتصال.");return;}
+    await joinCall(call,true);
+  }
+  async function acceptCall(call){if(callBusy||callRef.current)return;await joinCall(call,false);}
+  async function declineCall(call){
+    const {error}=await supabaseClient.rpc("respond_call",{p_call_id:call.id,p_accept:false});
+    if(error)setCallNotice("تعذر رفض المكالمة: "+error.message);
+    else{setIncomingCalls(items=>items.filter(x=>x.id!==call.id));setCallNotice("تم رفض المكالمة.");}
+  }
+  async function cleanupCall(){
+    const channel=channelRef.current;channelRef.current=null;if(channel)await supabaseClient.removeChannel(channel);
+    if(pcRef.current){pcRef.current.ontrack=null;pcRef.current.onicecandidate=null;pcRef.current.close();pcRef.current=null;}
+    if(localStreamRef.current){localStreamRef.current.getTracks().forEach(track=>track.stop());localStreamRef.current=null;}
+    if(localVideoRef.current)localVideoRef.current.srcObject=null;if(remoteVideoRef.current)remoteVideoRef.current.srcObject=null;
+    callRef.current=null;callerRef.current=false;offerStartedRef.current=false;pendingIceRef.current=[];
+    setActiveCall(null);setRemainingSeconds(0);
+  }
+  async function finishCall(sendHangup=true){
+    if(!callRef.current||finishingRef.current)return;finishingRef.current=true;
+    const id=callRef.current.id;if(sendHangup)await sendSignal("hangup",{});
+    const {data,error}=await supabaseClient.rpc("finish_call",{p_call_id:id});finishingRef.current=false;
+    if(error)setCallNotice("تعذر إنهاء المكالمة وحساب الاستهلاك: "+error.message);
+    else setCallNotice("انتهت المكالمة. المدة "+(data?.duration_seconds||0)+" ثانية، والمخصوم "+(data?.billed_minutes||0)+" دقيقة.");
+    await cleanupCall();await loadWallet();
+  }
+  useEffect(()=>{
+    if(!activeCall||activeCall.status!=="accepted"||!activeCall.accepted_at)return;
+    const tick=()=>{
+      const elapsed=Math.max(0,Math.floor((Date.now()-new Date(activeCall.accepted_at).getTime())/1000));
+      const left=Math.max(0,(activeCall.max_duration_seconds||0)-elapsed);setRemainingSeconds(left);
+      if(left===0)finishCall();
+    };
+    tick();const timer=window.setInterval(tick,1000);return ()=>window.clearInterval(timer);
+  },[activeCall?.id,activeCall?.status,activeCall?.accepted_at,activeCall?.max_duration_seconds]);
+
+  const formatTime=seconds=>Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0");
+  const walletActive=wallet?.package_status==="active"&&(!wallet.package_expires_at||new Date(wallet.package_expires_at)>new Date());
+  return <div className="player-call-center">
+    <div className="player-call-status">
+      <div><Phone/><b>المكالمات الصوتية</b><small>المتاح: {walletActive?wallet.voice_minutes_remaining:0} دقيقة</small><button type="button" className="player-action-button" disabled={!walletActive||wallet.voice_minutes_remaining<=0||!conversationId||callBusy||!!activeCall} onClick={()=>startCall("audio")}>بدء مكالمة صوتية</button></div>
+      <div><Video/><b>مكالمات الفيديو</b><small>المتاح: {walletActive?wallet.video_minutes_remaining:0} دقيقة</small><button type="button" className="player-action-button" disabled={!walletActive||wallet.video_minutes_remaining<=0||!conversationId||callBusy||!!activeCall} onClick={()=>startCall("video")}>بدء مكالمة فيديو</button></div>
+    </div>
+    <div className="player-package-usage">
+      <div className="player-section-heading"><div><h4>باقة المكالمات</h4><p>20 جنيهًا: 20 دقيقة صوت و5 دقائق فيديو عند تفعيل الباقة.</p></div></div>
+      <p className="player-inline-note">{walletActive?"رصيد الباقة الفعلي ظاهر أعلاه.":"لا توجد باقة مكالمات مفعّلة لهذا الحساب حاليًا."}{wallet?.package_expires_at?" تنتهي في "+new Date(wallet.package_expires_at).toLocaleDateString("ar-EG")+".":""}</p>
+    </div>
+    <label className="player-call-conversation">المحادثة
+      <select value={conversationId} onChange={e=>setConversationId(e.target.value)} disabled={!!activeCall||callBusy}>
+        <option value="">اختر محادثة خاصة مقبولة</option>
+        {conversations.map(item=><option key={item.id} value={item.id}>{item.label}</option>)}
+      </select>
+    </label>
+    {incomingCalls.map(call=><div className="player-call-incoming" key={call.id}>
+      <b>مكالمة واردة · {call.media_type==="video"?"فيديو":"صوت"}</b>
+      <div className="player-call-actions"><button type="button" className="player-action-button" disabled={callBusy||!!activeCall} onClick={()=>acceptCall(call)}>قبول</button><button type="button" className="player-action-button" disabled={callBusy} onClick={()=>declineCall(call)}>رفض</button></div>
+    </div>)}
+    {activeCall&&<div className="player-call-live">
+      <b>{activeCall.media_type==="video"?"مكالمة فيديو جارية":"مكالمة صوتية جارية"}</b>
+      <span>الوقت المتبقي: {formatTime(remainingSeconds)}</span>
+      <div className="player-call-media"><video ref={remoteVideoRef} autoPlay playsInline/><video ref={localVideoRef} autoPlay playsInline muted/></div>
+      <button type="button" className="player-action-button" onClick={()=>finishCall()}>إنهاء المكالمة</button>
+    </div>}
+    {callNotice&&<p className="player-inline-note" role="status">{callNotice}</p>}
   </div>;
 }
