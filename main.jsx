@@ -3710,11 +3710,12 @@ function CoreMessagingCenter({ user, initialConversationId=null, initialTab="inb
   function stopRecording(){if(recordTimerRef.current)window.clearTimeout(recordTimerRef.current);if(recorderRef.current&&recorderRef.current.state!=="inactive")recorderRef.current.stop();}
   async function sendVoicemail(){
     if(!recordedBlob||!recordingCall||busy)return;setBusy(true);
-    const ext=recordedBlob.type.includes("mp4")?"m4a":recordedBlob.type.includes("ogg")?"ogg":"webm";
+    const mimeType=(recordedBlob.type||"audio/webm").split(";")[0].toLowerCase();
+    const ext=mimeType==="audio/mp4"?"m4a":mimeType==="audio/ogg"?"ogg":mimeType==="audio/mpeg"?"mp3":"webm";
     const path=user.id+"/"+recordingCall.id+"/"+crypto.randomUUID()+"."+ext;
-    const upload=await supabase.storage.from("liorven-call-voicemail").upload(path,recordedBlob,{contentType:recordedBlob.type,upsert:false});
+    const upload=await supabase.storage.from("liorven-call-voicemail").upload(path,recordedBlob,{contentType:mimeType,upsert:false});
     if(upload.error){setBusy(false);setNotice("تعذر رفع البريد الصوتي: "+upload.error.message);return;}
-    const {error}=await supabase.rpc("create_call_voicemail",{p_call_id:recordingCall.id,p_voice_path:path,p_mime_type:recordedBlob.type,p_duration_seconds:null});
+    const {error}=await supabase.rpc("create_call_voicemail",{p_call_id:recordingCall.id,p_voice_path:path,p_mime_type:mimeType,p_duration_seconds:null});
     if(error){await supabase.storage.from("liorven-call-voicemail").remove([path]);setBusy(false);setNotice("تعذر حفظ البريد الصوتي: "+error.message);return;}
     setBusy(false);setRecordedBlob(null);setRecordingCall(null);setNotice("تم إرسال البريد الصوتي إلى الطرف الآخر.");await refresh();
   }
