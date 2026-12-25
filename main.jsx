@@ -508,6 +508,8 @@ function LIORVENOnlineAcademy({ locale = "ar" }) {
   const t = key => translate(key, locale);
   const auth = useContext(AuthContext);
   const playerKey = auth?.user?.id || null;
+  const activePlayerKeyRef = useRef(playerKey);
+  activePlayerKeyRef.current = playerKey;
   const academySupabase = auth?.supabase || null;
   const tracks = [
     {
@@ -634,6 +636,8 @@ function LIORVENOnlineAcademy({ locale = "ar" }) {
       const result = wasCompleted
         ? await academySupabase.from("player_training_progress").delete().eq("player_user_id",playerKey).eq("lesson_code",key)
         : await academySupabase.from("player_training_progress").upsert({player_user_id:playerKey,lesson_code:key,completed_at:new Date().toISOString()},{onConflict:"player_user_id,lesson_code"});
+      // A request started under a previous account must not update the new account's UI.
+      if(activePlayerKeyRef.current !== playerKey) return;
       if(result.error){
         setSyncStatus("local");
         setSyncNotice("academy.sync.failed");
