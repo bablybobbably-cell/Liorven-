@@ -388,13 +388,9 @@ function DashboardApp({ workspace = null }) {
           matches:[], attendance:[], finance:[]
         });
         if (["platform_owner","org_admin"].includes(workspace?.role)) {
-          const membersRes = await supabase.from("organization_members")
-            .select("user_id,role,status,profiles(display_name)")
-            .eq("organization_id", organizationId)
-            .eq("status", "active")
-            .eq("role", "coach")
-            .order("created_at", { ascending: true })
-            .limit(300);
+          const membersRes = await supabase.rpc("list_active_coach_accounts", {
+            p_organization_id: organizationId
+          });
           if (!alive) return;
           if (membersRes.error) {
             setCoachAccounts([]);
@@ -402,7 +398,7 @@ function DashboardApp({ workspace = null }) {
           } else {
             setCoachAccounts((membersRes.data || []).map(member => ({
               user_id: member.user_id,
-              display_name: (member.profiles?.display_name || "مدرب") + " · " + member.user_id.slice(0,6)
+              display_name: (member.display_name || "مدرب") + " · " + member.user_id.slice(0,6)
             })));
             setCloudNotice("متصل بقاعدة بيانات المؤسسة — السجلات الأساسية تُحفظ سحابيًا.");
           }
