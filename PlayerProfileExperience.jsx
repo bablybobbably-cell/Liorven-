@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Activity, Apple, BookOpen, Download, ExternalLink, FileText, Gamepad2, Home, Images, LockKeyhole, MessageCircle, MessageSquare, Phone, Printer, QrCode, ShieldCheck, Trophy, Upload, Video } from "lucide-react";
+import QRCode from "qrcode";
 import "./player-profile.css";
 
 const POSITION_LABELS = {
@@ -67,6 +68,8 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
   const [avatarUrl,setAvatarUrl]=useState("");
   const [avatarBusy,setAvatarBusy]=useState(false);
   const [avatarNotice,setAvatarNotice]=useState("");
+  const [passportQrUrl,setPassportQrUrl]=useState("");
+  const [passportQrLoading,setPassportQrLoading]=useState(false);
   const [registrationRecord,setRegistrationRecord]=useState(null);
   const [registrationAffiliations,setRegistrationAffiliations]=useState([]);
   const [registrationDocuments,setRegistrationDocuments]=useState([]);
@@ -135,6 +138,27 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
     try { localStorage.setItem(nutritionKey, JSON.stringify(meals)); }
     catch { /* local storage may be unavailable; retain current session values */ }
   },[nutritionKey,meals]);
+  useEffect(()=>{
+    let alive=true;
+    async function buildPublicPassportQr(){
+      setPassportQrUrl("");
+      if(!selfProfile||!supabaseClient||!user?.id||profile?.profile_visibility!=="public"||registrationRecord?.registration_status!=="approved"){
+        setPassportQrLoading(false);return;
+      }
+      setPassportQrLoading(true);
+      const {data,error}=await supabaseClient.rpc("get_public_player_passport",{p_player_user_id:user.id});
+      if(!alive)return;
+      if(!error&&data){
+        const publicUrl=window.location.origin+"/player/"+user.id;
+        try{const image=await QRCode.toDataURL(publicUrl,{errorCorrectionLevel:"M",margin:2,width:240});if(alive)setPassportQrUrl(image);}
+        catch{if(alive)setPassportQrUrl("");}
+      }
+      if(alive)setPassportQrLoading(false);
+    }
+    buildPublicPassportQr();
+    return ()=>{alive=false;};
+  },[selfProfile,supabaseClient,user?.id,profile?.profile_visibility,registrationRecord?.registration_status]);
+
   useEffect(()=>{
     let alive=true;
     async function loadAvatar(){
@@ -644,7 +668,7 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
           <button type="button" className="player-print-button" onClick={()=>printPassport("private")}><Printer size={16}/> طباعة الجواز الخاص</button>
         </article>
       </div>
-      <div className="player-qr-notice"><QrCode size={24}/><div><b>رابط الجواز الكروي العام</b><p>أُنشئ مسار عام آمن لا يعرض إلا البيانات المعتمدة والمسموح بنشرها. لا يظهر الملف إذا لم يكن الظهور العام مفعّلًا أو لم تكتمل الموافقات المطلوبة.</p>{selfProfile&&profile?.profile_visibility==="public"&&registrationRecord?.registration_status==="approved"?<button type="button" className="player-print-button" onClick={async()=>{const url=window.location.origin+"/player/"+user.id;try{await navigator.clipboard.writeText(url);setEntryNotice("تم نسخ رابط الجواز العام.");}catch{setEntryNotice("تعذر النسخ التلقائي. الرابط: "+url);}}}>نسخ رابط الجواز العام</button>:<small>الرابط غير متاح حاليًا: يلزم تفعيل الظهور العام واعتماد التسجيل وموافقة ولي الأمر عند انطباقها.</small>}</div></div>
+      <div className="player-qr-notice"><QrCode size={24}/><div><b>رابط الجواز الكروي العام</b><p>لا يتم إنشاء الرمز إلا بعد التحقق من إتاحة الجواز للعامة وموافقة ولي الأمر عند انطباقها.</p>{passportQrLoading?<small>جارٍ التحقق من صلاحية الرابط...</small>:passportQrUrl?<><img className="player-passport-qr" src={passportQrUrl} alt="رمز QR للجواز الكروي العام"/><button type="button" className="player-print-button" onClick={async()=>{const url=window.location.origin+"/player/"+user.id;try{await navigator.clipboard.writeText(url);setEntryNotice("تم نسخ رابط الجواز العام.");}catch{setEntryNotice("تعذر النسخ التلقائي. الرابط: "+url);}}}>نسخ رابط الجواز العام</button><a className="player-print-button" href={passportQrUrl} download={"LIORVEN-player-"+user.id+"-QR.png"}>تنزيل رمز QR</a></>:<small>الرابط والرمز غير متاحين حاليًا: يلزم تفعيل الظهور العام واعتماد التسجيل والموافقات المطلوبة.</small>}</div></div>
       {entryNotice&&tab==="passports"&&<p className="player-inline-note" role="status">{entryNotice}</p>}
       <p className="player-feature-note">هذه معاينة تشغيلية للواجهة. بيانات الاعتماد والرقم الرسمي للجواز لا تُنشأ إلا بعد ربطها بمصدر اعتماد فعلي.</p>
     </section>}
