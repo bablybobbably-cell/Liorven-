@@ -3625,8 +3625,8 @@ function CoreMessagingCenter({ user, initialConversationId=null, initialTab="inb
   const [voicemailAvatars,setVoicemailAvatars]=useState({});
   const [directory,setDirectory]=useState([]),[directorySearch,setDirectorySearch]=useState(""),[activeTab,setActiveTab]=useState("inbox");
   const [loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[notice,setNotice]=useState("");
-  const [recording,setRecording]=useState(false),[recordedBlob,setRecordedBlob]=useState(null),[recordingCall,setRecordingCall]=useState(null);
-  const recorderRef=useRef(null),recordTimerRef=useRef(null);
+  const [recording,setRecording]=useState(false),[recordedBlob,setRecordedBlob]=useState(null),[recordingCall,setRecordingCall]=useState(null),[recordingDuration,setRecordingDuration]=useState(null);
+  const recorderRef=useRef(null),recordTimerRef=useRef(null),recordStartedAtRef=useRef(0);
 
   async function refresh(){
     if(!supabase||!user?.id){setLoading(false);setNotice("يلزم تسجيل الدخول لتشغيل الرسائل.");return;}
@@ -3714,8 +3714,8 @@ function CoreMessagingCenter({ user, initialConversationId=null, initialTab="inb
       const recorder=mime?new MediaRecorder(stream,{mimeType:mime}):new MediaRecorder(stream);
       recorderRef.current=recorder;const chunks=[];
       recorder.ondataavailable=event=>{if(event.data?.size)chunks.push(event.data);};
-      recorder.onstop=()=>{setRecordedBlob(new Blob(chunks,{type:recorder.mimeType||"audio/webm"}));stream.getTracks().forEach(track=>track.stop());setRecording(false);};
-      setRecordingCall(call);setRecordedBlob(null);recorder.start();setRecording(true);
+      recorder.onstop=()=>{setRecordedBlob(new Blob(chunks,{type:recorder.mimeType||"audio/webm"}));setRecordingDuration(Math.max(1,Math.ceil((Date.now()-recordStartedAtRef.current)/1000)));stream.getTracks().forEach(track=>track.stop());setRecording(false);};
+      setRecordingCall(call);setRecordedBlob(null);setRecordingDuration(null);recordStartedAtRef.current=Date.now();recorder.start();setRecording(true);
       recordTimerRef.current=window.setTimeout(()=>{if(recorder.state!=="inactive")recorder.stop();},180000);
       setNotice("التسجيل بحد أقصى 3 دقائق. اضغط إيقاف عند الانتهاء.");
     }catch{setNotice("تعذر تشغيل الميكروفون. راجع الإذن واتصال HTTPS.");}
@@ -3728,9 +3728,9 @@ function CoreMessagingCenter({ user, initialConversationId=null, initialTab="inb
     const path=user.id+"/"+recordingCall.id+"/"+crypto.randomUUID()+"."+ext;
     const upload=await supabase.storage.from("liorven-call-voicemail").upload(path,recordedBlob,{contentType:mimeType,upsert:false});
     if(upload.error){setBusy(false);setNotice("تعذر رفع البريد الصوتي: "+upload.error.message);return;}
-    const {error}=await supabase.rpc("create_call_voicemail",{p_call_id:recordingCall.id,p_voice_path:path,p_mime_type:mimeType,p_duration_seconds:null});
+    const {error}=await supabase.rpc("create_call_voicemail",{p_call_id:recordingCall.id,p_voice_path:path,p_mime_type:mimeType,p_duration_seconds:recordingDuration});
     if(error){await supabase.storage.from("liorven-call-voicemail").remove([path]);setBusy(false);setNotice("تعذر حفظ البريد الصوتي: "+error.message);return;}
-    setBusy(false);setRecordedBlob(null);setRecordingCall(null);setNotice("تم إرسال البريد الصوتي إلى الطرف الآخر.");await refresh();
+    setBusy(false);setRecordedBlob(null);setRecordingCall(null);setRecordingDuration(null);setNotice("تم إرسال البريد الصوتي إلى الطرف الآخر.");await refresh();
   }
   async function playVoicemail(row){
     const {data,error}=await supabase.storage.from("liorven-call-voicemail").createSignedUrl(row.voice_path,60);
