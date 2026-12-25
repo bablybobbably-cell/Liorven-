@@ -580,10 +580,15 @@ function LIORVENOnlineAcademy() {
         return;
       }
       const cloudKeys=(data||[]).map(row=>row.lesson_code).filter(code=>typeof code==="string");
-      const merged=Array.from(new Set([...cloudKeys,...local]));
+      let latestLocal=local;
+      try{
+        const latest=JSON.parse(localStorage.getItem(key)||"[]");
+        if(Array.isArray(latest))latestLocal=latest.filter(code=>typeof code==="string");
+      }catch{}
+      const merged=Array.from(new Set([...cloudKeys,...latestLocal]));
       setCompleted(merged);
       try{localStorage.setItem(key,JSON.stringify(merged));}catch{}
-      const missing=local.filter(code=>!cloudKeys.includes(code));
+      const missing=merged.filter(code=>!cloudKeys.includes(code));
       if(missing.length){
         const {error:saveError}=await academySupabase.from("player_training_progress").upsert(
           missing.map(lesson_code=>({player_user_id:playerKey,lesson_code,completed_at:new Date().toISOString()})),
