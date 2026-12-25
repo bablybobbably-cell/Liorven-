@@ -4107,7 +4107,7 @@ function MySocialProfileSettings({ user, onOpenCommunication }) {
     </>:<p>لا توجد بيانات ملف لعرضها.</p>}
     {notice&&<p className="auth-notice" role="status">{notice}</p>}
   </section>
-  {profile?.account_type==="player" && <PlayerProfileExperience user={user} profile={{...profile,display_name:displayName}} onOpenCommunication={onOpenCommunication} selfProfile={true}/>}
+  {profile?.account_type==="player" && <PlayerProfileExperience user={user} profile={{...profile,display_name:displayName}} onOpenCommunication={onOpenCommunication} supabaseClient={supabase} selfProfile={true}/>}
   </>;
 }
 
