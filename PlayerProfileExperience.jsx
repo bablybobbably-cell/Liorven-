@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Activity, Apple, BookOpen, Download, ExternalLink, FileText, Gamepad2, Images, LockKeyhole, MessageCircle, Phone, Printer, QrCode, ShieldCheck, Trophy, Upload, Video } from "lucide-react";
+import { Activity, Apple, BookOpen, Download, ExternalLink, FileText, Gamepad2, Home, Images, LockKeyhole, MessageCircle, Phone, Printer, QrCode, ShieldCheck, Trophy, Upload, Video } from "lucide-react";
 import "./player-profile.css";
 
 const EFA_CLUBS = "https://www.efa.com.eg/ar/%D8%A3%D9%86%D8%AF%D9%8A%D8%A9/";
@@ -194,6 +194,7 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
     <nav className="player-experience-tabs" aria-label="أقسام صفحة اللاعب">
       {tabs.map(([id,label,Icon])=><button key={id} type="button" aria-current={tab===id?"page":undefined} title={label} className={tab===id?"active":""} onClick={()=>setTab(id)}><Icon size={16}/>{label}</button>)}
     </nav>
+    {tab!=="overview"&&<div className="player-section-return"><button type="button" className="player-action-button" onClick={()=>setTab("overview")}><Home size={16}/> العودة إلى لوحة اللاعب</button></div>}
 
     {tab==="overview"&&<>
       <section className="player-overview-intro">
@@ -218,15 +219,15 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
       </section>
       <div className="player-overview-section-title"><div><span className="player-eyebrow">PLAYER SERVICES</span><h3>أقسام وخدمات اللاعب</h3></div><small>اختر القسم لفتحه</small></div>
       <div className="player-experience-grid">
-        <article className="player-feature-card player-feature-primary"><div className="player-feature-icon"><Trophy/></div><h3>جواز السفر الكروي</h3><p>ملف رياضي منظم يعرّف اللاعب ويعرض بياناته العامة دون كشف معلوماته الخاصة.</p><button onClick={()=>setTab("passports")}>فتح الجواز</button></article>
-        <article className="player-feature-card"><div className="player-feature-icon"><Activity/></div><h3>المسيرة والإحصائيات</h3><p>المشاركات والأهداف وصناعة الأهداف والدقائق المسجلة فعليًا.</p><button onClick={()=>setTab("career")}>عرض المسيرة</button></article>
-        <article className="player-feature-card"><div className="player-feature-icon"><Images/></div><h3>الصور والفيديوهات</h3><p>مكتبة اللاعب لعرض ملفاته وتنزيلها وفق الصلاحيات المتاحة.</p><button onClick={()=>setTab("media")}>فتح المكتبة</button></article>
-        <article className="player-feature-card"><div className="player-feature-icon"><ShieldCheck/></div><h3>التسجيل والانتماء</h3><p>متابعة بيانات التسجيل وحالة الانتماء الرياضي والمستندات.</p><button onClick={()=>setTab("registration")}>فتح التسجيل</button></article>
-        <article className="player-feature-card"><div className="player-feature-icon"><Apple/></div><h3>البرنامج الغذائي</h3><p>تنظيم الوجبات ومتابعة الإرشادات العامة، مع مراجعة مختص قبل أي خطة فردية.</p><button onClick={()=>setTab("nutrition")}>فتح البرنامج</button></article>
-        <article className="player-feature-card"><div className="player-feature-icon"><Gamepad2/></div><h3>الألعاب والتحديات</h3><p>تحديات معرفية كروية قصيرة لتنشيط فهم قوانين اللعبة واتخاذ القرار.</p><button onClick={()=>setTab("games")}>ابدأ التحدي</button></article>
-        <article className="player-feature-card"><div className="player-feature-icon"><Video/></div><h3>تحليلات المباريات</h3><p>روابط فيديو وتقارير التحليل التي يضيفها اللاعب أو المدرب.</p><button onClick={()=>setTab("analysis")}>عرض التحليلات</button></article>
-        <article className="player-feature-card"><div className="player-feature-icon"><BookOpen/></div><h3>دليل الأندية</h3><p>الوصول إلى صفحات الأندية التسعة المحددة داخل المنصة.</p><button onClick={()=>setTab("clubs")}>عرض الأندية</button></article>
-        <article className="player-feature-card"><div className="player-feature-icon"><Phone/></div><h3>التواصل</h3><p>الوصول إلى مركز الرسائل والبريد الصوتي وفق الصلاحيات.</p><button onClick={()=>setTab("calls")}>فتح التواصل</button></article>
+        <article className="player-feature-card player-feature-primary"><div className="player-feature-icon"><Trophy/></div><h3>جواز السفر الكروي</h3><p>ملف رياضي منظم يعرّف اللاعب ويعرض بياناته العامة دون كشف معلوماته الخاصة.</p><button type="button" onClick={()=>setTab("passports")}>فتح الجواز</button></article>
+        <article className="player-feature-card"><div className="player-feature-icon"><Activity/></div><h3>المسيرة والإحصائيات</h3><p>المشاركات والأهداف وصناعة الأهداف والدقائق المسجلة فعليًا.</p><button type="button" onClick={()=>setTab("career")}>عرض المسيرة</button></article>
+        <article className="player-feature-card"><div className="player-feature-icon"><Images/></div><h3>الصور والفيديوهات</h3><p>مكتبة اللاعب لعرض ملفاته وتنزيلها وفق الصلاحيات المتاحة.</p><button type="button" onClick={()=>setTab("media")}>فتح المكتبة</button></article>
+        <article className="player-feature-card"><div className="player-feature-icon"><ShieldCheck/></div><h3>التسجيل والانتماء</h3><p>متابعة بيانات التسجيل وحالة الانتماء الرياضي والمستندات.</p><button type="button" onClick={()=>setTab("registration")}>فتح التسجيل</button></article>
+        <article className="player-feature-card"><div className="player-feature-icon"><Apple/></div><h3>البرنامج الغذائي</h3><p>تنظيم الوجبات ومتابعة الإرشادات العامة، مع مراجعة مختص قبل أي خطة فردية.</p><button type="button" onClick={()=>setTab("nutrition")}>فتح البرنامج</button></article>
+        <article className="player-feature-card"><div className="player-feature-icon"><Gamepad2/></div><h3>الألعاب والتحديات</h3><p>تحديات معرفية كروية قصيرة لتنشيط فهم قوانين اللعبة واتخاذ القرار.</p><button type="button" onClick={()=>setTab("games")}>ابدأ التحدي</button></article>
+        <article className="player-feature-card"><div className="player-feature-icon"><Video/></div><h3>تحليلات المباريات</h3><p>روابط فيديو وتقارير التحليل التي يضيفها اللاعب أو المدرب.</p><button type="button" onClick={()=>setTab("analysis")}>عرض التحليلات</button></article>
+        <article className="player-feature-card"><div className="player-feature-icon"><BookOpen/></div><h3>دليل الأندية</h3><p>الوصول إلى صفحات الأندية التسعة المحددة داخل المنصة.</p><button type="button" onClick={()=>setTab("clubs")}>عرض الأندية</button></article>
+        <article className="player-feature-card"><div className="player-feature-icon"><Phone/></div><h3>التواصل</h3><p>الوصول إلى مركز الرسائل والبريد الصوتي وفق الصلاحيات.</p><button type="button" onClick={()=>setTab("calls")}>فتح التواصل</button></article>
       </div>
     </>}
 
@@ -281,14 +282,14 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
           <div className="player-passport-title"><Trophy/><div><small>جواز سفر كروي عام</small><h4>{displayName}</h4></div></div>
           <div className="player-passport-fields">{passportFields.map(([label,value])=><div key={label}><small>{label}</small><b>{value}</b></div>)}</div>
           <div className="player-passport-bottom"><span>نسخة عامة</span><span>لا تعرض بيانات الاتصال أو المستندات</span></div>
-          <button className="player-print-button" onClick={()=>printPassport("public")}><Printer size={16}/> طباعة الجواز العام</button>
+          <button type="button" className="player-print-button" onClick={()=>printPassport("public")}><Printer size={16}/> طباعة الجواز العام</button>
         </article>
         <article className={"player-passport player-passport-private "+(printMode==="private"?"player-passport-print-target":"")}>
           <div className="player-passport-top"><b>LIORVEN</b><span>PRIVATE PLAYER RECORD</span></div>
           <div className="player-passport-title"><LockKeyhole/><div><small>جواز سفر كروي خاص</small><h4>{displayName}</h4></div></div>
           <div className="player-passport-fields">{[...passportFields,["البريد الإلكتروني",user?.email||"غير متاح"],["معرّف الحساب",user?.id ? "محفوظ داخل النظام" : "غير متاح"]].map(([label,value])=><div key={label}><small>{label}</small><b>{value}</b></div>)}</div>
           <div className="player-private-warning"><LockKeyhole size={15}/> خاص باللاعب والجهات المخوّلة فقط. لا يُنشر كرابط عام.</div>
-          <button className="player-print-button" onClick={()=>printPassport("private")}><Printer size={16}/> طباعة الجواز الخاص</button>
+          <button type="button" className="player-print-button" onClick={()=>printPassport("private")}><Printer size={16}/> طباعة الجواز الخاص</button>
         </article>
       </div>
       <div className="player-qr-notice"><QrCode size={24}/><div><b>رمز QR الشخصي</b><p>لم يتم توليد رمز قابل للمسح بعد؛ يجب أولًا تفعيل رابط عام آمن للملف، ثم ربط الرمز به دون تضمين أي بيانات خاصة.</p></div></div>
@@ -306,13 +307,13 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
       <div className="player-section-heading"><div><span className="player-eyebrow">FOOTBALL IQ</span><h3>الألعاب والتحديات الكروية</h3><p>تحدي معلومات سريع للاعبين.</p></div><Gamepad2/></div>
       <div className="player-quiz-card">
         <div className="player-quiz-meta"><span>تحدي معلومات كرة القدم</span><span>{quizDone?QUIZ.length:quizIndex+1} / {QUIZ.length}</span></div>
-        {!quizDone?<><h4>{QUIZ[quizIndex].q}</h4><div className="player-quiz-options">{QUIZ[quizIndex].a.map((answer,index)=><button key={answer} className={quizAnswer===index?"selected":""} onClick={()=>setQuizAnswer(index)}>{answer}</button>)}</div><button className="player-action-button" disabled={quizAnswer===null} onClick={nextQuestion}>{quizIndex===QUIZ.length-1?"إنهاء التحدي":"السؤال التالي"}</button></>:<div className="player-quiz-result"><Trophy size={30}/><h4>نتيجتك: {quizScore} من {QUIZ.length}</h4><button className="player-action-button" onClick={()=>{setQuizIndex(0);setQuizAnswer(null);setQuizScore(0);setQuizDone(false);}}>إعادة اللعب</button></div>}
+        {!quizDone?<><h4>{QUIZ[quizIndex].q}</h4><div className="player-quiz-options">{QUIZ[quizIndex].a.map((answer,index)=><button type="button" key={answer} className={quizAnswer===index?"selected":""} onClick={()=>setQuizAnswer(index)}>{answer}</button>)}</div><button type="button" className="player-action-button" disabled={quizAnswer===null} onClick={nextQuestion}>{quizIndex===QUIZ.length-1?"إنهاء التحدي":"السؤال التالي"}</button></>:<div className="player-quiz-result"><Trophy size={30}/><h4>نتيجتك: {quizScore} من {QUIZ.length}</h4><button type="button" className="player-action-button" onClick={()=>{setQuizIndex(0);setQuizAnswer(null);setQuizScore(0);setQuizDone(false);}}>إعادة اللعب</button></div>}
       </div>
     </section>}
 
     {tab==="analysis"&&<section className="player-feature-section">
       <div className="player-section-heading"><div><span className="player-eyebrow">MATCH ANALYSIS</span><h3>تحليلات المباريات الخارجية</h3><p>إضافة رابط لمباراة أو تقرير أو فيديو تحليل من مصدر خارجي.</p></div><Video/></div>
-      <div className="player-external-analysis"><label>رابط التحليل أو المباراة<input type="url" value={analysisUrl} onChange={e=>setAnalysisUrl(e.target.value)} placeholder="https://..."/></label><button className="player-action-button" onClick={openAnalysis} disabled={!analysisUrl.trim()}><ExternalLink size={16}/> فتح المصدر الخارجي</button></div>
+      <div className="player-external-analysis"><label>رابط التحليل أو المباراة<input type="url" value={analysisUrl} onChange={e=>setAnalysisUrl(e.target.value)} placeholder="https://..."/></label><button type="button" className="player-action-button" onClick={openAnalysis} disabled={!analysisUrl.trim()}><ExternalLink size={16}/> فتح المصدر الخارجي</button></div>
       <div className="player-inline-note">الربط الآلي بمزودي التحليل واستخراج الإحصائيات أو تحليل الفيديو لم يُفعّل بعد؛ هذه الأداة تفتح المصدر الذي تحدده فقط.</div>
     </section>}
 
@@ -324,7 +325,7 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
     {tab==="calls"&&<section className="player-feature-section">
       <div className="player-section-heading"><div><span className="player-eyebrow">PLAYER COMMUNICATION</span><h3>المكالمات الصوتية والمرئية</h3><p>التواصل مع الحسابات المسموح بها وفق الخصوصية.</p></div><Phone/></div>
       <div className="player-call-status"><div><Phone/><b>المكالمات الصوتية الحية</b><small>غير مفعّلة بعد — يلزم ربط خدمة اتصال آمنة.</small></div><div><Video/><b>مكالمات الفيديو</b><small>غير مفعّلة بعد — يلزم ربط خدمة اتصال آمنة.</small></div><div><MessageCircle/><b>الرسائل والبريد الصوتي</b><small>متاحة من مركز التواصل الحالي وفق الصلاحيات.</small></div></div>
-      <button className="player-action-button" onClick={onOpenCommunication} disabled={!onOpenCommunication}><MessageCircle size={16}/> فتح مركز التواصل</button>
+      <button type="button" className="player-action-button" onClick={onOpenCommunication} disabled={!onOpenCommunication}><MessageCircle size={16}/> فتح مركز التواصل</button>
       <p className="player-feature-note">لن يظهر زر اتصال فعلي قبل اختبار الاتصال المباشر، أذونات الميكروفون والكاميرا، موافقات ولي الأمر للقاصر، ومنع استقبال المكالمات غير المرغوبة.</p>
     </section>}
     <div className="player-experience-footer">LIORVEN · هوية رياضية موحدة للاعب</div>
