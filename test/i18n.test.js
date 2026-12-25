@@ -46,6 +46,20 @@ test("provides messaging and voicemail labels in every supported locale", () => 
   }
 });
 
+test("provides academy track, lesson-title and weekly-plan translations in every locale", () => {
+  const trackIds = ["technical","tactical","physical","positions"];
+  const lessonIds = ["ball-control","passing-receiving","dribbling-direction","shooting-basics","scan-before-receive","move-after-pass","space-positioning","warm-up","agility-basics","cool-down","goalkeeper-basics","defender-basics","midfielder-basics","forward-basics"];
+  const keys = [
+    ...trackIds.map(id => "academy.track." + id + ".title"),
+    ...lessonIds.map(id => "academy.lesson." + id + ".title"),
+    ...Array.from({length:6}, (_,i) => ["day","focus","work","time"].map(part => "academy.week." + i + "." + part)).flat()
+  ];
+  for (const locale of SUPPORTED_LOCALES) {
+    const localeCode = typeof locale === "string" ? locale : locale.code;
+    for (const key of keys) assert.notEqual(translate(key, localeCode), key, localeCode + ":" + key);
+  }
+});
+
 test("falls back to Arabic for missing keys", () => {
   assert.equal(translate("nav.e_academy", "en"), "Digital Academy");
   assert.equal(translate("missing.key", "en"), "missing.key");
