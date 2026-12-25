@@ -497,40 +497,41 @@ function DashboardApp({ workspace = null }) {
 
 function LIORVENOnlineAcademy() {
   const auth = useContext(AuthContext);
-  const playerKey = auth?.user?.id || "demo";
+  const playerKey = auth?.user?.id || null;
+  const academySupabase = auth?.supabase || null;
   const tracks = [
     {
       id:"technical", title:"المهارات الفنية", level:"أساسي", description:"التحكم بالكرة والتمرير والاستلام والمراوغة والتسديد.",
       lessons:[
-        {title:"التحكم بالكرة",goal:"الحفاظ على الكرة قريبة من القدم أثناء الحركة.",explain:"استخدم لمسات قصيرة ومتبادلة بباطن القدم وخارجها. ارفع رأسك بين اللمسات لملاحظة المساحة.",practice:"تحرك بالكرة في مساحة آمنة لمدة 3 جولات، كل جولة دقيقة، مع راحة قصيرة بينها.",duration:"5 دقائق",safety:"ابدأ ببطء واترك مساحة كافية حولك."},
-        {title:"التمرير والاستلام",goal:"تمرير الكرة بدقة واستلامها في اتجاه الحركة.",explain:"ثبت قدم الارتكاز بجانب الكرة ووجّهها نحو الهدف. عند الاستلام، خفف سرعة الكرة بلمسة أولى نحو المساحة المناسبة.",practice:"نفذ 3 مجموعات من 10 تمريرات مع حائط أو زميل، وبدّل القدم المستخدمة.",duration:"8 دقائق",safety:"استخدم سطحًا مستويًا وآمنًا."},
-        {title:"المراوغة وتغيير الاتجاه",goal:"تغيير اتجاه الحركة مع الاحتفاظ بالسيطرة على الكرة.",explain:"استخدم لمسات قصيرة قبل تغيير الاتجاه، وغيّر سرعة الحركة بعد تجاوز العلامة.",practice:"ضع 4 علامات متباعدة وراوغ بينها 4 مرات، ثم كرر بالقدم الأخرى.",duration:"8 دقائق",safety:"لا ترفع السرعة قبل إتقان التحكم."},
-        {title:"أساسيات التسديد",goal:"تحسين توجيه التسديدة والتوازن.",explain:"انظر إلى الهدف، وضع قدم الارتكاز بجانب الكرة، وحافظ على توازن الجسم بعد التسديد.",practice:"سدد 10 كرات من مسافة مناسبة نحو هدف واسع، وسجل عدد المحاولات الدقيقة.",duration:"8 دقائق",safety:"لا تسدد باتجاه أشخاص أو أماكن غير آمنة."}
+        {id:"ball-control",title:"التحكم بالكرة",goal:"الحفاظ على الكرة قريبة من القدم أثناء الحركة.",explain:"استخدم لمسات قصيرة ومتبادلة بباطن القدم وخارجها. ارفع رأسك بين اللمسات لملاحظة المساحة.",practice:"تحرك بالكرة في مساحة آمنة لمدة 3 جولات، كل جولة دقيقة، مع راحة قصيرة بينها.",duration:"5 دقائق",safety:"ابدأ ببطء واترك مساحة كافية حولك."},
+        {id:"passing-receiving",title:"التمرير والاستلام",goal:"تمرير الكرة بدقة واستلامها في اتجاه الحركة.",explain:"ثبت قدم الارتكاز بجانب الكرة ووجّهها نحو الهدف. عند الاستلام، خفف سرعة الكرة بلمسة أولى نحو المساحة المناسبة.",practice:"نفذ 3 مجموعات من 10 تمريرات مع حائط أو زميل، وبدّل القدم المستخدمة.",duration:"8 دقائق",safety:"استخدم سطحًا مستويًا وآمنًا."},
+        {id:"dribbling-direction",title:"المراوغة وتغيير الاتجاه",goal:"تغيير اتجاه الحركة مع الاحتفاظ بالسيطرة على الكرة.",explain:"استخدم لمسات قصيرة قبل تغيير الاتجاه، وغيّر سرعة الحركة بعد تجاوز العلامة.",practice:"ضع 4 علامات متباعدة وراوغ بينها 4 مرات، ثم كرر بالقدم الأخرى.",duration:"8 دقائق",safety:"لا ترفع السرعة قبل إتقان التحكم."},
+        {id:"shooting-basics",title:"أساسيات التسديد",goal:"تحسين توجيه التسديدة والتوازن.",explain:"انظر إلى الهدف، وضع قدم الارتكاز بجانب الكرة، وحافظ على توازن الجسم بعد التسديد.",practice:"سدد 10 كرات من مسافة مناسبة نحو هدف واسع، وسجل عدد المحاولات الدقيقة.",duration:"8 دقائق",safety:"لا تسدد باتجاه أشخاص أو أماكن غير آمنة."}
       ]
     },
     {
       id:"tactical", title:"الفهم التكتيكي", level:"أساسي", description:"الملاحظة والتمركز والتحرك واتخاذ القرار.",
       lessons:[
-        {title:"النظر حولك قبل استلام الكرة",goal:"معرفة الخيارات قبل وصول الكرة.",explain:"ارفع رأسك وانظر حولك أكثر من مرة قبل الاستلام لتحديد الزميل والمساحة والضغط.",practice:"مع زميل، اطلب منه الإشارة إلى لون أو جهة قبل التمرير إليك، ثم استلم ومرر.",duration:"6 دقائق",safety:"نفذ التدريب في مساحة خالية من العوائق."},
-        {title:"التحرك بعد التمرير",goal:"عدم التوقف بعد تمرير الكرة.",explain:"بعد التمرير تحرك إلى مساحة جديدة لتوفر خيارًا آخر لزميلك.",practice:"نفذ تمرين تمرير وتحرك مع زميل لمدة 3 جولات قصيرة.",duration:"6 دقائق",safety:"حافظ على مسافة آمنة أثناء الحركة."},
-        {title:"المساحة والتمركز",goal:"اختيار مكان يساعد الفريق.",explain:"ابتعد عن ازدحام الزملاء، وافتح زاوية تمرير، وراقب موقع الكرة والمرمى.",practice:"تحرك دون كرة بين 3 مناطق محددة، واطلب تمرير الكرة عندما تصبح زاوية الاستلام واضحة.",duration:"6 دقائق",safety:"تجنب الاحتكاك غير الضروري."}
+        {id:"scan-before-receive",title:"النظر حولك قبل استلام الكرة",goal:"معرفة الخيارات قبل وصول الكرة.",explain:"ارفع رأسك وانظر حولك أكثر من مرة قبل الاستلام لتحديد الزميل والمساحة والضغط.",practice:"مع زميل، اطلب منه الإشارة إلى لون أو جهة قبل التمرير إليك، ثم استلم ومرر.",duration:"6 دقائق",safety:"نفذ التدريب في مساحة خالية من العوائق."},
+        {id:"move-after-pass",title:"التحرك بعد التمرير",goal:"عدم التوقف بعد تمرير الكرة.",explain:"بعد التمرير تحرك إلى مساحة جديدة لتوفر خيارًا آخر لزميلك.",practice:"نفذ تمرين تمرير وتحرك مع زميل لمدة 3 جولات قصيرة.",duration:"6 دقائق",safety:"حافظ على مسافة آمنة أثناء الحركة."},
+        {id:"space-positioning",title:"المساحة والتمركز",goal:"اختيار مكان يساعد الفريق.",explain:"ابتعد عن ازدحام الزملاء، وافتح زاوية تمرير، وراقب موقع الكرة والمرمى.",practice:"تحرك دون كرة بين 3 مناطق محددة، واطلب تمرير الكرة عندما تصبح زاوية الاستلام واضحة.",duration:"6 دقائق",safety:"تجنب الاحتكاك غير الضروري."}
       ]
     },
     {
       id:"physical", title:"الإعداد البدني الأساسي", level:"أساسي", description:"الإحماء والحركة والرشاقة والتحمل بصورة آمنة.",
       lessons:[
-        {title:"الإحماء قبل التدريب",goal:"تهيئة الجسم تدريجيًا قبل المجهود.",explain:"ابدأ بالمشي والحركة الخفيفة، ثم حركات ديناميكية مريحة للمفاصل والعضلات.",practice:"نفذ إحماءً خفيفًا لمدة 5 إلى 8 دقائق قبل أي حصة.",duration:"5–8 دقائق",safety:"توقف عند الألم أو الدوار أو ضيق النفس غير المعتاد."},
-        {title:"الرشاقة وتغيير الاتجاه",goal:"التحكم في خطوات الجسم عند تغيير الاتجاه.",explain:"استخدم خطوات قصيرة ومتزنة، واثنِ الركبتين قليلًا عند التباطؤ وتغيير الاتجاه.",practice:"تحرك بين 3 علامات بسرعة مريحة، وكرر 4 مرات مع راحة كافية.",duration:"6 دقائق",safety:"لا تنفذ الاختبار على أرض زلقة."},
-        {title:"العودة للهدوء بعد التدريب",goal:"إنهاء الحصة تدريجيًا.",explain:"خفف سرعة الحركة تدريجيًا ثم امشِ بهدوء واشرب الماء حسب احتياجك.",practice:"امشِ بهدوء لدقائق قليلة بعد انتهاء التمرين.",duration:"3–5 دقائق",safety:"هذه إرشادات عامة وليست خطة علاج أو تأهيل للإصابات."}
+        {id:"warm-up",title:"الإحماء قبل التدريب",goal:"تهيئة الجسم تدريجيًا قبل المجهود.",explain:"ابدأ بالمشي والحركة الخفيفة، ثم حركات ديناميكية مريحة للمفاصل والعضلات.",practice:"نفذ إحماءً خفيفًا لمدة 5 إلى 8 دقائق قبل أي حصة.",duration:"5–8 دقائق",safety:"توقف عند الألم أو الدوار أو ضيق النفس غير المعتاد."},
+        {id:"agility-basics",title:"الرشاقة وتغيير الاتجاه",goal:"التحكم في خطوات الجسم عند تغيير الاتجاه.",explain:"استخدم خطوات قصيرة ومتزنة، واثنِ الركبتين قليلًا عند التباطؤ وتغيير الاتجاه.",practice:"تحرك بين 3 علامات بسرعة مريحة، وكرر 4 مرات مع راحة كافية.",duration:"6 دقائق",safety:"لا تنفذ الاختبار على أرض زلقة."},
+        {id:"cool-down",title:"العودة للهدوء بعد التدريب",goal:"إنهاء الحصة تدريجيًا.",explain:"خفف سرعة الحركة تدريجيًا ثم امشِ بهدوء واشرب الماء حسب احتياجك.",practice:"امشِ بهدوء لدقائق قليلة بعد انتهاء التمرين.",duration:"3–5 دقائق",safety:"هذه إرشادات عامة وليست خطة علاج أو تأهيل للإصابات."}
       ]
     },
     {
       id:"positions", title:"أساسيات مراكز اللعب", level:"أساسي", description:"مبادئ أولية لحارس المرمى والمدافع والوسط والمهاجم.",
       lessons:[
-        {title:"حارس المرمى",goal:"فهم وضع الاستعداد ومتابعة الكرة.",explain:"حافظ على وضع متوازن، وراقب الكرة واللاعبين، وتحرك بما يتناسب مع اتجاه اللعب.",practice:"تدرب على وضع الاستعداد والتحرك الجانبي الخفيف دون قفزات عالية.",duration:"6 دقائق",safety:"تدريبات التصدي والسقوط تحتاج إشراف مدرب ومساحة مجهزة."},
-        {title:"المدافع",goal:"التعلم على التمركز ومواجهة المهاجم دون اندفاع.",explain:"راقب الكرة والمساحة خلفك، وحافظ على توازن جسمك ولا تندفع قبل اختيار اللحظة المناسبة.",practice:"تدرب مع زميل على التحرك الجانبي والمحافظة على المسافة دون تدخل بدني.",duration:"6 دقائق",safety:"تجنب الالتحامات في التدريب الفردي."},
-        {title:"لاعب الوسط",goal:"استلام الكرة والبحث عن خيار تمرير واضح.",explain:"افتح جسمك نحو الملعب، وانظر قبل الاستلام، وحاول اختيار تمريرة بسيطة ودقيقة.",practice:"نفذ تمريرًا من لمستين مع زميل مع تغيير زاوية الاستلام.",duration:"6 دقائق",safety:"ابدأ بسرعة مناسبة لمستواك."},
-        {title:"المهاجم",goal:"فهم التحرك إلى المساحة واستقبال التمريرة.",explain:"راقب المدافع والكرة، وتحرك إلى مساحة متاحة بدل الوقوف خلف المدافع مباشرة.",practice:"تدرب على تحرك قصير لاستقبال تمريرة ثم السيطرة على الكرة دون تسديد قوي.",duration:"6 دقائق",safety:"التدريب على إنهاء الهجمات يكون في اتجاه مرمى آمن."}
+        {id:"goalkeeper-basics",title:"حارس المرمى",goal:"فهم وضع الاستعداد ومتابعة الكرة.",explain:"حافظ على وضع متوازن، وراقب الكرة واللاعبين، وتحرك بما يتناسب مع اتجاه اللعب.",practice:"تدرب على وضع الاستعداد والتحرك الجانبي الخفيف دون قفزات عالية.",duration:"6 دقائق",safety:"تدريبات التصدي والسقوط تحتاج إشراف مدرب ومساحة مجهزة."},
+        {id:"defender-basics",title:"المدافع",goal:"التعلم على التمركز ومواجهة المهاجم دون اندفاع.",explain:"راقب الكرة والمساحة خلفك، وحافظ على توازن جسمك ولا تندفع قبل اختيار اللحظة المناسبة.",practice:"تدرب مع زميل على التحرك الجانبي والمحافظة على المسافة دون تدخل بدني.",duration:"6 دقائق",safety:"تجنب الالتحامات في التدريب الفردي."},
+        {id:"midfielder-basics",title:"لاعب الوسط",goal:"استلام الكرة والبحث عن خيار تمرير واضح.",explain:"افتح جسمك نحو الملعب، وانظر قبل الاستلام، وحاول اختيار تمريرة بسيطة ودقيقة.",practice:"نفذ تمريرًا من لمستين مع زميل مع تغيير زاوية الاستلام.",duration:"6 دقائق",safety:"ابدأ بسرعة مناسبة لمستواك."},
+        {id:"forward-basics",title:"المهاجم",goal:"فهم التحرك إلى المساحة واستقبال التمريرة.",explain:"راقب المدافع والكرة، وتحرك إلى مساحة متاحة بدل الوقوف خلف المدافع مباشرة.",practice:"تدرب على تحرك قصير لاستقبال تمريرة ثم السيطرة على الكرة دون تسديد قوي.",duration:"6 دقائق",safety:"التدريب على إنهاء الهجمات يكون في اتجاه مرمى آمن."}
       ]
     }
   ];
@@ -542,7 +543,7 @@ function LIORVENOnlineAcademy() {
     {day:"اليوم الخامس",focus:"إعداد بدني أساسي",work:"إحماء، رشاقة خفيفة، تهدئة",time:"15 دقيقة"},
     {day:"اليومان السادس والسابع",focus:"اختياري وراحة",work:"مراجعة المهارات أو الراحة حسب جدول اللاعب",time:"حسب القدرة"}
   ];
-  const storageKey = "liorven-eacademy-progress:" + playerKey;
+  const storageKey = "liorven-eacademy-progress:" + (playerKey || "demo");
   const [trackId,setTrackId] = useState("technical");
   const [lessonIndex,setLessonIndex] = useState(0);
   const [completed,setCompleted] = useState(() => {
@@ -551,17 +552,74 @@ function LIORVENOnlineAcademy() {
       return Array.isArray(value) ? value.filter(x => typeof x === "string") : [];
     } catch { return []; }
   });
+  const [cloudReady,setCloudReady] = useState(false);
+  const [syncStatus,setSyncStatus] = useState("local");
+  const [syncNotice,setSyncNotice] = useState("");
   const track = tracks.find(x => x.id === trackId) || tracks[0];
   const lesson = track.lessons[Math.min(lessonIndex, track.lessons.length - 1)];
-  const lessonKey = (id,index) => id + ":" + index;
+  const lessonKey = (id,index) => tracks.find(x=>x.id===id)?.lessons[index]?.id || "";
   const totalLessons = tracks.reduce((sum,item) => sum + item.lessons.length,0);
   const doneCount = completed.length;
   const progress = Math.round((doneCount / totalLessons) * 100);
-  function toggleLesson() {
+  useEffect(()=>{
+    let alive=true;
+    const key="liorven-eacademy-progress:"+(playerKey||"demo");
+    let local=[];
+    try{const value=JSON.parse(localStorage.getItem(key)||"[]");local=Array.isArray(value)?value.filter(x=>typeof x==="string"):[];}catch{}
+    setCompleted(local);
+    setCloudReady(false);
+    setSyncNotice("");
+    if(!academySupabase||!playerKey){setSyncStatus("local");return ()=>{alive=false;};}
+    setSyncStatus("loading");
+    (async()=>{
+      const {data,error}=await academySupabase.from("player_training_progress").select("lesson_code").eq("player_user_id",playerKey);
+      if(!alive)return;
+      if(error){
+        setSyncStatus("local");
+        setSyncNotice("الحفظ السحابي غير جاهز حاليًا؛ تقدمك محفوظ على هذا الجهاز فقط.");
+        return;
+      }
+      const cloudKeys=(data||[]).map(row=>row.lesson_code).filter(code=>typeof code==="string");
+      const merged=Array.from(new Set([...cloudKeys,...local]));
+      setCompleted(merged);
+      try{localStorage.setItem(key,JSON.stringify(merged));}catch{}
+      const missing=local.filter(code=>!cloudKeys.includes(code));
+      if(missing.length){
+        const {error:saveError}=await academySupabase.from("player_training_progress").upsert(
+          missing.map(lesson_code=>({player_user_id:playerKey,lesson_code,completed_at:new Date().toISOString()})),
+          {onConflict:"player_user_id,lesson_code"}
+        );
+        if(!alive)return;
+        if(saveError){
+          setSyncStatus("local");
+          setSyncNotice("تم تحميل ما هو محفوظ سحابيًا، لكن تعذر رفع بعض الإنجازات القديمة.");
+          return;
+        }
+      }
+      if(alive){setCloudReady(true);setSyncStatus("cloud");setSyncNotice("تقدمك مرتبط بحساب LIORVEN.");}
+    })();
+    return ()=>{alive=false;};
+  },[playerKey,academySupabase]);
+  async function toggleLesson() {
     const key = lessonKey(track.id,lessonIndex);
-    const next = completed.includes(key) ? completed.filter(x => x !== key) : [...completed,key];
+    if(!key)return;
+    const wasCompleted = completed.includes(key);
+    const next = wasCompleted ? completed.filter(x => x !== key) : [...completed,key];
     setCompleted(next);
     try { localStorage.setItem(storageKey,JSON.stringify(next)); } catch {}
+    if(cloudReady && academySupabase && playerKey){
+      setSyncStatus("syncing");
+      const result = wasCompleted
+        ? await academySupabase.from("player_training_progress").delete().eq("player_user_id",playerKey).eq("lesson_code",key)
+        : await academySupabase.from("player_training_progress").upsert({player_user_id:playerKey,lesson_code:key,completed_at:new Date().toISOString()},{onConflict:"player_user_id,lesson_code"});
+      if(result.error){
+        setSyncStatus("local");
+        setSyncNotice("تعذر مزامنة آخر تغيير. تم الاحتفاظ به على هذا الجهاز.");
+      }else{
+        setSyncStatus("cloud");
+        setSyncNotice("تم حفظ تقدمك في حساب LIORVEN.");
+      }
+    }
   }
   return <div className="eacademy-page" dir="rtl">
     <section className="eacademy-hero">
@@ -609,7 +667,7 @@ function LIORVENOnlineAcademy() {
         {weeklyPlan.map(item=><tr key={item.day}><td>{item.day}</td><td>{item.focus}</td><td>{item.work}</td><td>{item.time}</td></tr>)}
       </tbody></table></div>
     </section>
-    <div className="eacademy-note"><b>حالة الحفظ:</b> تقدم الدروس محفوظ محليًا على هذا الجهاز ومرتبط بمفتاح حساب LIORVEN عند توفره. لم يتم ربطه بعد بقاعدة البيانات أو جواز اللاعب، لذلك لا يظهر على الأجهزة الأخرى ولا يُعد إنجازًا موثقًا. لا تصدر هذه النسخة شهادات معتمدة. يجب مراعاة العمر والحالة البدنية وجدول النادي، والتوقف عند الألم أو الدوار أو التعب غير المعتاد.</div>
+    <div className="eacademy-note"><b>حالة الحفظ:</b> {syncStatus==="cloud"?"متصل بحساب LIORVEN — "+syncNotice:syncStatus==="syncing"?"جارٍ حفظ التغيير...":syncStatus==="loading"?"جارٍ التحقق من الحفظ السحابي...":syncNotice||"الحفظ المحلي على هذا الجهاز فقط."} لا تُعد هذه الدروس اختبارات معتمدة ولا تصدر عنها شهادات. يجب مراعاة العمر والحالة البدنية وجدول النادي، والتوقف عند الألم أو الدوار أو التعب غير المعتاد.</div>
   </div>;
 }
 
