@@ -12,7 +12,7 @@ const COPY = {
     error: "تعذر تحميل المواعيد: ", saveError: "تعذر حفظ الموعد: ",
     saved: "تمت إضافة موعد التدريب.", deleteError: "تعذر حذف الموعد: ",
     deleted: "تم حذف الموعد.", remove: "حذف", days: ["السبت","الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة"],
-    minutes: "دقيقة", publicTag: "متاح للعامة", privateTag: "خاص", show: "إظهار للعامة", hide: "إخفاء من العامة", visibilityError: "تعذر تغيير الخصوصية: ", visibilityUpdated: "تم تحديث خصوصية الموعد."
+    minutes: "دقيقة", publicTag: "متاح للعامة", privateTag: "خاص", show: "إظهار للعامة", hide: "إخفاء من العامة", visibilityError: "تعذر تغيير الخصوصية: ", visibilityUpdated: "تم تحديث خصوصية الموعد.", invalid: "اكتب اسم الحصة ومكان التدريب بحرفين على الأقل، وتأكد من مدة التدريب."
   },
   en: {
     title: "Training locations & times", desc: "Show players and guardians when and where you train.",
@@ -24,7 +24,7 @@ const COPY = {
     error: "Could not load sessions: ", saveError: "Could not save session: ",
     saved: "Training time added.", deleteError: "Could not delete session: ",
     deleted: "Session deleted.", remove: "Delete", days: ["Saturday","Sunday","Monday","Tuesday","Wednesday","Thursday","Friday"],
-    minutes: "min", publicTag: "Public", privateTag: "Private", show: "Make public", hide: "Hide from public", visibilityError: "Could not update visibility: ", visibilityUpdated: "Session visibility updated."
+    minutes: "min", publicTag: "Public", privateTag: "Private", show: "Make public", hide: "Hide from public", visibilityError: "Could not update visibility: ", visibilityUpdated: "Session visibility updated.", invalid: "Enter a session name and location with at least two characters, and check the duration."
   }
 };
 
@@ -65,7 +65,11 @@ export default function CoachProfileExperience({ user, language = "ar", supabase
 
   async function addSession(event) {
     event.preventDefault();
-    if (!form.title.trim() || !form.location_name.trim() || !user?.id || !supabaseClient) return;
+    if (!user?.id || !supabaseClient) return;
+    if (form.title.trim().length < 2 || form.location_name.trim().length < 2 || !Number.isInteger(Number(form.duration_minutes)) || Number(form.duration_minutes) < 15 || Number(form.duration_minutes) > 300) {
+      setNotice(t.invalid);
+      return;
+    }
     setBusy(true); setNotice("");
     try {
       const payload = {
@@ -132,11 +136,11 @@ export default function CoachProfileExperience({ user, language = "ar", supabase
     <section className="panel training-add-panel">
       <div className="panel-head"><div><h2>{t.title}</h2><p>{t.desc}</p></div><CalendarDays color="#c7a45b" /></div>
       <form className="training-form" onSubmit={addSession}>
-        <div><label>{t.name}</label><input required maxLength={100} value={form.title} placeholder={t.nameHint} onChange={e => setForm(v => ({...v, title:e.target.value}))} /></div>
+        <div><label>{t.name}</label><input required minLength={2} maxLength={100} value={form.title} placeholder={t.nameHint} onChange={e => setForm(v => ({...v, title:e.target.value}))} /></div>
         <div><label>{t.day}</label><select value={form.day_of_week} onChange={e => setForm(v => ({...v, day_of_week:e.target.value}))}>{t.days.map((day,index)=><option key={index} value={index}>{day}</option>)}</select></div>
         <div><label>{t.time}</label><input type="time" required value={form.start_time} onChange={e => setForm(v => ({...v, start_time:e.target.value}))} /></div>
-        <div><label>{t.duration}</label><input type="number" min="15" max="300" step="15" value={form.duration_minutes} onChange={e => setForm(v => ({...v, duration_minutes:e.target.value}))} /></div>
-        <div><label>{t.place}</label><input required maxLength={120} value={form.location_name} placeholder={t.placeHint} onChange={e => setForm(v => ({...v, location_name:e.target.value}))} /></div>
+        <div><label>{t.duration}</label><input type="number" required min="15" max="300" step="15" value={form.duration_minutes} onChange={e => setForm(v => ({...v, duration_minutes:e.target.value}))} /></div>
+        <div><label>{t.place}</label><input required minLength={2} maxLength={120} value={form.location_name} placeholder={t.placeHint} onChange={e => setForm(v => ({...v, location_name:e.target.value}))} /></div>
         <div><label>{t.city}</label><input maxLength={80} value={form.city} placeholder={t.cityHint} onChange={e => setForm(v => ({...v, city:e.target.value}))} /></div>
         <label className="coach-session-visibility"><input type="checkbox" checked={form.is_public} onChange={e => setForm(v => ({...v, is_public:e.target.checked}))} /> {form.is_public ? t.public : t.private}</label>
         <button className="btn primary" type="submit" disabled={busy}><Plus size={16}/>{t.save}</button>
