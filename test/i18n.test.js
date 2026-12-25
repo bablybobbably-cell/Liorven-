@@ -72,6 +72,13 @@ test("provides detailed academy lesson content in every supported locale", () =>
   }
 });
 
+test("translates academy track descriptions and sync guidance in every locale", () => {
+  const keys = ["academy.basic","academy.track.technical.description","academy.track.tactical.description","academy.track.physical.description","academy.track.positions.description","academy.sync.unavailable","academy.sync.partial","academy.sync.connected","academy.sync.failed","academy.sync.saved","academy.disclaimer"];
+  for (const locale of SUPPORTED_LOCALES) {
+    for (const key of keys) assert.notEqual(translate(key, locale.code), key, locale.code + ": " + key);
+  }
+});
+
 test("falls back to Arabic for missing keys", () => {
   assert.equal(translate("nav.e_academy", "en"), "Digital Academy");
   assert.equal(translate("missing.key", "en"), "missing.key");
