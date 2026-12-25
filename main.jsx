@@ -4386,8 +4386,11 @@ function PlayerSelfRegistrationStart({user}) {
     await refresh();
   }
   async function submitPlayerReview() {
-    if(!user.email_confirmed_at) {setNotice("أكد بريدك الإلكتروني أولًا.");return;}
-    if(!user.phone_confirmed_at) {setNotice("أكد رقم هاتفك أولًا.");return;}
+    const {data:authData,error:authError}=await supabase.auth.getUser();
+    const currentUser=authData?.user;
+    if(authError||!currentUser||currentUser.id!==user.id) {setNotice("تعذر التحقق من جلسة الحساب. سجّل الدخول مجددًا ثم حاول.");return;}
+    if(!currentUser.email_confirmed_at) {setNotice("أكد بريدك الإلكتروني أولًا.");return;}
+    if(!currentUser.phone_confirmed_at) {setNotice("أكد رقم هاتفك أولًا.");return;}
     if(!documents.some(d=>["pending","approved"].includes(d.review_status))) {setNotice("ارفع مستند إثبات واحدًا على الأقل.");return;}
     setBusy(true);setNotice("");
     const {data:updatedRecord,error}=await supabase.from("player_records").update({registration_status:"submitted"}).eq("user_id",user.id).in("registration_status",["incomplete","rejected"]).select("user_id").maybeSingle();
