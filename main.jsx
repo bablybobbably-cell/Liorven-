@@ -1,14 +1,16 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { normalizeAcademyProgress } from "./academy-progress.js";
+import { SUPPORTED_LOCALES, getLocaleDirection, normalizeLocale, translate } from "./i18n.js";
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@supabase/supabase-js";
 import { createRoot } from "react-dom/client";
 import {
-  Activity, Bell, Building2, CalendarDays, LockKeyhole, ChevronLeft, CircleHelp, Camera, MapPin, Star, CalendarCheck, Banknote, Stethoscope, Store, Brain, HeartHandshake, Newspaper,
+  Activity, Bell, Building2, CalendarDays, LockKeyhole, ChevronLeft, CircleHelp, Camera, MapPin, Star, CalendarCheck, Banknote, Stethoscope, Store, Brain, HeartHandshake, Newspaper, BookOpen,
   ClipboardList, LayoutDashboard, Menu, Search, Settings, ShieldCheck,
   Trophy, UserRound, Users, Wallet, X, Plus, Download, Trash2, Gift, Megaphone, CheckCircle2, Facebook, MessageCircle, Share2, Copy, Check, RefreshCw, ShieldCheck as ShieldIcon, Clock3, AlertCircle, Images, Upload, FileText, Video, Mail, MessageSquare, Send, Mic, Square, Play, Inbox, UsersRound, Receipt
 } from "lucide-react";
 import "./style.css";
 
-const APP_VERSION = "1.10.6";
+const APP_VERSION = "1.11.0";
 
 const AuthContext = createContext(null);
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || "";
@@ -21,6 +23,7 @@ const hiddenNonCoreNavIds = new Set(["finance", "payroll", "staff_attendance", "
 
 const navItems = [
   { id: "dashboard", label: "لوحة التحكم", icon: LayoutDashboard },
+  { id: "e_academy", label: "الأكاديمية الإلكترونية", icon: BookOpen },
   { id: "platform_admin", label: "إدارة LIORVEN المركزية", icon: ShieldCheck, ownerOnly: true },
   { id: "pages_network", label: "صفحات الأندية والأخبار", icon: Newspaper },
   { id: "ads", label: "الإعلانات والرعاية", icon: Megaphone, ownerOnly: true },
@@ -198,6 +201,13 @@ function DashboardApp({ workspace = null }) {
   const [profileSaving, setProfileSaving] = useState(false);
   const [playerHistory, setPlayerHistory] = useState({ memberships:[], matches:[] });
   const [playerHistoryLoading, setPlayerHistoryLoading] = useState(false);
+  const [locale, setLocale] = useState(() => { try { return normalizeLocale(localStorage.getItem("liorven-locale")); } catch { return "ar"; } });
+  const t = key => translate(key, locale);
+  useEffect(() => {
+    try { localStorage.setItem("liorven-locale", locale); } catch { /* Keep the selected language for this session. */ }
+    document.documentElement.lang = locale;
+    document.documentElement.dir = getLocaleDirection(locale);
+  }, [locale]);
 
   const save = (next) => {
     setData(next);
@@ -384,7 +394,7 @@ function DashboardApp({ workspace = null }) {
   const searchable = ["academies", "teams", "players", "coaches"].includes(active);
   const rows = searchable ? data[active].filter(r => JSON.stringify(r).includes(search)) : [];
 
-  return <div className="app-shell">
+  return <div className="app-shell" lang={locale} dir={getLocaleDirection(locale)}>
     <PWAController />
     <aside className={`sidebar ${sidebarOpen ? "open" : ""}`}>
       <div className="brand">
@@ -392,17 +402,17 @@ function DashboardApp({ workspace = null }) {
         <div><div className="brand-name">LIORVEN</div><div className="brand-sub">SPORTS MANAGEMENT</div></div>
         <button className="icon-btn close-menu" onClick={() => setSidebarOpen(false)}><X size={19}/></button>
       </div>
-      <div className="workspace"><span className="workspace-dot"/> مساحة العمل</div>
-      <div className="nav-caption">القائمة الرئيسية</div>
+      <div className="workspace"><span className="workspace-dot"/> {t("workspace")}</div>
+      <div className="nav-caption">{t("mainMenu")}</div>
       <nav>{visibleNavItems.map(item => {
         const Icon = item.icon;
         return <button key={item.id} className={`nav-link ${active === item.id ? "selected" : ""}`}
           onClick={() => { setActive(item.id); setSidebarOpen(false); setSearch(""); }}>
-          <Icon size={18}/><span>{item.label}</span>{active === item.id && <ChevronLeft size={16} className="nav-arrow"/>}
+          <Icon size={18}/><span>{t("nav."+item.id)}</span>{active === item.id && <ChevronLeft size={16} className="nav-arrow"/>}
         </button>;
       })}</nav>
       <div className="sidebar-bottom">
-        <div className="secure"><ShieldCheck size={17}/><span>نسخة أولية للتجربة</span></div>
+        <div className="secure"><ShieldCheck size={17}/><span>{t("beta")}</span></div>
         <div className="version">LIORVEN Core · v{APP_VERSION}</div>
       </div>
     </aside>
@@ -412,11 +422,11 @@ function DashboardApp({ workspace = null }) {
       <header className="topbar">
         <div className="top-left">
           <button className="icon-btn mobile-menu" onClick={() => setSidebarOpen(true)}><Menu/></button>
-          <div className="breadcrumb">LIORVEN <span>/</span> {activeItem.label}</div>
+          <div className="breadcrumb">LIORVEN <span>/</span> {t("nav."+activeItem.id)}</div>
         </div>
         <div className="top-actions">
-          <SocialInboxBadge user={auth?.user} onClick={() => setActive("social")}/><button className="icon-btn" title="مركز الإشعارات" onClick={() => setActive("notifications")}><Bell size={18}/></button>
-          <div className="admin-chip"><div className="avatar">م</div><div><b>{auth?.user?.email || "مستخدم LIORVEN"}</b><small>حساب موثق</small></div><button className="btn secondary small" onClick={() => auth?.signOut?.()}>خروج</button></div>
+          <SocialInboxBadge user={auth?.user} onClick={() => setActive("social")}/><button className="icon-btn" title={t("notifications")} aria-label={t("notifications")} onClick={() => setActive("notifications")}><Bell size={18}/></button><select className="language-select" value={locale} onChange={event => setLocale(normalizeLocale(event.target.value))} aria-label={t("language")} title={t("translationScope")}>{SUPPORTED_LOCALES.map(item=><option key={item.code} value={item.code}>{item.label}</option>)}</select>
+          <div className="admin-chip"><div className="avatar">م</div><div><b>{auth?.user?.email || "مستخدم LIORVEN"}</b><small>{t("verified")}</small></div><button className="btn secondary small" onClick={() => auth?.signOut?.()}>{t("logout")}</button></div>
         </div>
       </header>
 
@@ -424,7 +434,7 @@ function DashboardApp({ workspace = null }) {
         <UniversalMediaUpload user={auth?.user} />
         <PlatformAdBanner surface="main" />
         {cloudNotice && <div className={`notice ${cloudNotice.startsWith("تعذر") ? "cloud-error" : "cloud-ok"}`} role="status"><div className="notice-icon"><ShieldCheck size={18}/></div><div><b>{organizationId ? "حالة قاعدة البيانات" : "وضع التخزين المحلي"}</b><p>{cloudNotice}</p></div></div>}
-        {cloudLoading ? <div className="panel coming-soon"><h2>جارٍ تحميل بيانات المؤسسة...</h2><p>لن نعرض بيانات تجريبية بدلًا من بيانات حسابك أثناء المزامنة.</p></div> : active === "platform_admin" && workspace?.role === "platform_owner" ? <PlatformAdminDashboard /> : active === "pages_network" ? <ClubNewsPagesCenter user={auth?.user} isOwner={workspace?.role === "platform_owner"}/> : active === "ads" && workspace?.role === "platform_owner" ? <AdvertisingCenter /> : active === "commercial_network" ? <CommercialNetwork isOwner={workspace?.role === "platform_owner"} /> : active === "doctors" ? <DoctorsNetwork isOwner={workspace?.role === "platform_owner"} /> : active === "physiotherapy" ? (workspace?.role === "platform_owner" ? <PhysiotherapyNetwork /> : <PhysiotherapyPublicNetwork />) : active === "behavioral_support" ? <SupportPublicNetwork networkType="behavioral" user={auth?.user} /> : active === "mental_health" ? <SupportPublicNetwork networkType="mental_health" user={auth?.user} /> : active === "support_network_admin" && workspace?.role === "platform_owner" ? <SupportNetworkAdmin /> : active === "support_promotion" ? <SupportPromotionCenter user={auth?.user} isOwner={workspace?.role === "platform_owner"}/> : active === "security" ? <AccountSecurityCenter user={auth?.user}/> : active === "social" ? <SocialCommunicationCenter user={auth?.user} isPlatformOwner={workspace?.role === "platform_owner"}/> : active === "notifications" ? <NotificationsCenter organizationId={organizationId} user={auth?.user} /> : active === "finance" ? <FinanceCenter organizationId={organizationId} role={workspace?.role} players={data.players} /> : active === "payroll" ? <PayrollCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "staff_attendance" ? <StaffAttendanceCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "staff_reviews" ? <StaffPerformanceReviews organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "branch_reports" ? <BranchDepartmentReports organizationId={organizationId} role={workspace?.role} /> : active === "staff_contracts" ? <StaffContractsCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "staff_profiles" ? <StaffProfessionalProfiles organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "recruitment" ? <RecruitmentCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "org_structure" ? <OrganizationStructureCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "branch_scopes" ? <BranchManagerScopesCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "access_control" ? <AccessGovernanceCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "academy_members" ? <AcademyMembersCenter organizationId={organizationId} role={workspace?.role} /> : active === "dashboard" ? <Dashboard counts={counts} data={data} onNavigate={setActive} onBackup={exportBackup} cloudConnected={Boolean(organizationId)}/> :
+        {cloudLoading ? <div className="panel coming-soon"><h2>جارٍ تحميل بيانات المؤسسة...</h2><p>لن نعرض بيانات تجريبية بدلًا من بيانات حسابك أثناء المزامنة.</p></div> : active === "platform_admin" && workspace?.role === "platform_owner" ? <PlatformAdminDashboard /> : active === "pages_network" ? <ClubNewsPagesCenter user={auth?.user} isOwner={workspace?.role === "platform_owner"}/> : active === "ads" && workspace?.role === "platform_owner" ? <AdvertisingCenter /> : active === "commercial_network" ? <CommercialNetwork isOwner={workspace?.role === "platform_owner"} /> : active === "doctors" ? <DoctorsNetwork isOwner={workspace?.role === "platform_owner"} /> : active === "physiotherapy" ? (workspace?.role === "platform_owner" ? <PhysiotherapyNetwork /> : <PhysiotherapyPublicNetwork />) : active === "behavioral_support" ? <SupportPublicNetwork networkType="behavioral" user={auth?.user} /> : active === "mental_health" ? <SupportPublicNetwork networkType="mental_health" user={auth?.user} /> : active === "support_network_admin" && workspace?.role === "platform_owner" ? <SupportNetworkAdmin /> : active === "support_promotion" ? <SupportPromotionCenter user={auth?.user} isOwner={workspace?.role === "platform_owner"}/> : active === "security" ? <AccountSecurityCenter user={auth?.user}/> : active === "social" ? <SocialCommunicationCenter user={auth?.user} isPlatformOwner={workspace?.role === "platform_owner"} locale={locale}/> : active === "notifications" ? <NotificationsCenter organizationId={organizationId} user={auth?.user} locale={locale} /> : active === "finance" ? <FinanceCenter organizationId={organizationId} role={workspace?.role} players={data.players} /> : active === "payroll" ? <PayrollCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "staff_attendance" ? <StaffAttendanceCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "staff_reviews" ? <StaffPerformanceReviews organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "branch_reports" ? <BranchDepartmentReports organizationId={organizationId} role={workspace?.role} /> : active === "staff_contracts" ? <StaffContractsCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "staff_profiles" ? <StaffProfessionalProfiles organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "recruitment" ? <RecruitmentCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "org_structure" ? <OrganizationStructureCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "branch_scopes" ? <BranchManagerScopesCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "access_control" ? <AccessGovernanceCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "academy_members" ? <AcademyMembersCenter organizationId={organizationId} role={workspace?.role} /> : active === "e_academy" ? <LIORVENOnlineAcademy locale={locale} /> : active === "dashboard" ? <Dashboard counts={counts} data={data} onNavigate={setActive} onBackup={exportBackup} cloudConnected={Boolean(organizationId)}/> :
           active === "attendance" ? <PlayerAttendanceCenter organizationId={organizationId} /> :
           active === "matches" ? <MatchesTournamentsCenter organizationId={organizationId} /> :
           active === "player_media" ? <PlayerMediaLibrary players={data.players} organizationId={organizationId} /> :
@@ -492,6 +502,200 @@ function DashboardApp({ workspace = null }) {
   </div>;
 }
 
+
+
+function LIORVENOnlineAcademy({ locale = "ar" }) {
+  const t = key => translate(key, locale);
+  const auth = useContext(AuthContext);
+  const playerKey = auth?.user?.id || null;
+  const activePlayerKeyRef = useRef(playerKey);
+  activePlayerKeyRef.current = playerKey;
+  const academySupabase = auth?.supabase || null;
+  const tracks = [
+    {
+      id:"technical", title:"المهارات الفنية", level:"أساسي", description:"التحكم بالكرة والتمرير والاستلام والمراوغة والتسديد.",
+      lessons:[
+        {id:"ball-control",title:"التحكم بالكرة",goal:"الحفاظ على الكرة قريبة من القدم أثناء الحركة.",explain:"استخدم لمسات قصيرة ومتبادلة بباطن القدم وخارجها. ارفع رأسك بين اللمسات لملاحظة المساحة.",practice:"تحرك بالكرة في مساحة آمنة لمدة 3 جولات، كل جولة دقيقة، مع راحة قصيرة بينها.",duration:"5 دقائق",safety:"ابدأ ببطء واترك مساحة كافية حولك."},
+        {id:"passing-receiving",title:"التمرير والاستلام",goal:"تمرير الكرة بدقة واستلامها في اتجاه الحركة.",explain:"ثبت قدم الارتكاز بجانب الكرة ووجّهها نحو الهدف. عند الاستلام، خفف سرعة الكرة بلمسة أولى نحو المساحة المناسبة.",practice:"نفذ 3 مجموعات من 10 تمريرات مع حائط أو زميل، وبدّل القدم المستخدمة.",duration:"8 دقائق",safety:"استخدم سطحًا مستويًا وآمنًا."},
+        {id:"dribbling-direction",title:"المراوغة وتغيير الاتجاه",goal:"تغيير اتجاه الحركة مع الاحتفاظ بالسيطرة على الكرة.",explain:"استخدم لمسات قصيرة قبل تغيير الاتجاه، وغيّر سرعة الحركة بعد تجاوز العلامة.",practice:"ضع 4 علامات متباعدة وراوغ بينها 4 مرات، ثم كرر بالقدم الأخرى.",duration:"8 دقائق",safety:"لا ترفع السرعة قبل إتقان التحكم."},
+        {id:"shooting-basics",title:"أساسيات التسديد",goal:"تحسين توجيه التسديدة والتوازن.",explain:"انظر إلى الهدف، وضع قدم الارتكاز بجانب الكرة، وحافظ على توازن الجسم بعد التسديد.",practice:"سدد 10 كرات من مسافة مناسبة نحو هدف واسع، وسجل عدد المحاولات الدقيقة.",duration:"8 دقائق",safety:"لا تسدد باتجاه أشخاص أو أماكن غير آمنة."}
+      ]
+    },
+    {
+      id:"tactical", title:"الفهم التكتيكي", level:"أساسي", description:"الملاحظة والتمركز والتحرك واتخاذ القرار.",
+      lessons:[
+        {id:"scan-before-receive",title:"النظر حولك قبل استلام الكرة",goal:"معرفة الخيارات قبل وصول الكرة.",explain:"ارفع رأسك وانظر حولك أكثر من مرة قبل الاستلام لتحديد الزميل والمساحة والضغط.",practice:"مع زميل، اطلب منه الإشارة إلى لون أو جهة قبل التمرير إليك، ثم استلم ومرر.",duration:"6 دقائق",safety:"نفذ التدريب في مساحة خالية من العوائق."},
+        {id:"move-after-pass",title:"التحرك بعد التمرير",goal:"عدم التوقف بعد تمرير الكرة.",explain:"بعد التمرير تحرك إلى مساحة جديدة لتوفر خيارًا آخر لزميلك.",practice:"نفذ تمرين تمرير وتحرك مع زميل لمدة 3 جولات قصيرة.",duration:"6 دقائق",safety:"حافظ على مسافة آمنة أثناء الحركة."},
+        {id:"space-positioning",title:"المساحة والتمركز",goal:"اختيار مكان يساعد الفريق.",explain:"ابتعد عن ازدحام الزملاء، وافتح زاوية تمرير، وراقب موقع الكرة والمرمى.",practice:"تحرك دون كرة بين 3 مناطق محددة، واطلب تمرير الكرة عندما تصبح زاوية الاستلام واضحة.",duration:"6 دقائق",safety:"تجنب الاحتكاك غير الضروري."}
+      ]
+    },
+    {
+      id:"physical", title:"الإعداد البدني الأساسي", level:"أساسي", description:"الإحماء والحركة والرشاقة والتحمل بصورة آمنة.",
+      lessons:[
+        {id:"warm-up",title:"الإحماء قبل التدريب",goal:"تهيئة الجسم تدريجيًا قبل المجهود.",explain:"ابدأ بالمشي والحركة الخفيفة، ثم حركات ديناميكية مريحة للمفاصل والعضلات.",practice:"نفذ إحماءً خفيفًا لمدة 5 إلى 8 دقائق قبل أي حصة.",duration:"5–8 دقائق",safety:"توقف عند الألم أو الدوار أو ضيق النفس غير المعتاد."},
+        {id:"agility-basics",title:"الرشاقة وتغيير الاتجاه",goal:"التحكم في خطوات الجسم عند تغيير الاتجاه.",explain:"استخدم خطوات قصيرة ومتزنة، واثنِ الركبتين قليلًا عند التباطؤ وتغيير الاتجاه.",practice:"تحرك بين 3 علامات بسرعة مريحة، وكرر 4 مرات مع راحة كافية.",duration:"6 دقائق",safety:"لا تنفذ الاختبار على أرض زلقة."},
+        {id:"cool-down",title:"العودة للهدوء بعد التدريب",goal:"إنهاء الحصة تدريجيًا.",explain:"خفف سرعة الحركة تدريجيًا ثم امشِ بهدوء واشرب الماء حسب احتياجك.",practice:"امشِ بهدوء لدقائق قليلة بعد انتهاء التمرين.",duration:"3–5 دقائق",safety:"هذه إرشادات عامة وليست خطة علاج أو تأهيل للإصابات."}
+      ]
+    },
+    {
+      id:"positions", title:"أساسيات مراكز اللعب", level:"أساسي", description:"مبادئ أولية لحارس المرمى والمدافع والوسط والمهاجم.",
+      lessons:[
+        {id:"goalkeeper-basics",title:"حارس المرمى",goal:"فهم وضع الاستعداد ومتابعة الكرة.",explain:"حافظ على وضع متوازن، وراقب الكرة واللاعبين، وتحرك بما يتناسب مع اتجاه اللعب.",practice:"تدرب على وضع الاستعداد والتحرك الجانبي الخفيف دون قفزات عالية.",duration:"6 دقائق",safety:"تدريبات التصدي والسقوط تحتاج إشراف مدرب ومساحة مجهزة."},
+        {id:"defender-basics",title:"المدافع",goal:"التعلم على التمركز ومواجهة المهاجم دون اندفاع.",explain:"راقب الكرة والمساحة خلفك، وحافظ على توازن جسمك ولا تندفع قبل اختيار اللحظة المناسبة.",practice:"تدرب مع زميل على التحرك الجانبي والمحافظة على المسافة دون تدخل بدني.",duration:"6 دقائق",safety:"تجنب الالتحامات في التدريب الفردي."},
+        {id:"midfielder-basics",title:"لاعب الوسط",goal:"استلام الكرة والبحث عن خيار تمرير واضح.",explain:"افتح جسمك نحو الملعب، وانظر قبل الاستلام، وحاول اختيار تمريرة بسيطة ودقيقة.",practice:"نفذ تمريرًا من لمستين مع زميل مع تغيير زاوية الاستلام.",duration:"6 دقائق",safety:"ابدأ بسرعة مناسبة لمستواك."},
+        {id:"forward-basics",title:"المهاجم",goal:"فهم التحرك إلى المساحة واستقبال التمريرة.",explain:"راقب المدافع والكرة، وتحرك إلى مساحة متاحة بدل الوقوف خلف المدافع مباشرة.",practice:"تدرب على تحرك قصير لاستقبال تمريرة ثم السيطرة على الكرة دون تسديد قوي.",duration:"6 دقائق",safety:"التدريب على إنهاء الهجمات يكون في اتجاه مرمى آمن."}
+      ]
+    }
+  ];
+  const validLessonCodes = new Set(tracks.flatMap(item => item.lessons.map(lesson => lesson.id)));
+  const normalizeProgress = values => normalizeAcademyProgress(values, tracks);
+  const weeklyPlan = [
+    {day:"اليوم الأول",focus:"مهارات فنية",work:"تحكم بالكرة، تمرير واستلام، مراوغة خفيفة",time:"20 دقيقة"},
+    {day:"اليوم الثاني",focus:"راحة أو نشاط خفيف",work:"مشي مريح وحركة خفيفة حسب القدرة",time:"اختياري"},
+    {day:"اليوم الثالث",focus:"فهم تكتيكي",work:"النظر قبل الاستلام، التمرير والتحرك، التمركز",time:"15–20 دقيقة"},
+    {day:"اليوم الرابع",focus:"راحة",work:"راحة واستشفاء",time:"—"},
+    {day:"اليوم الخامس",focus:"إعداد بدني أساسي",work:"إحماء، رشاقة خفيفة، تهدئة",time:"15 دقيقة"},
+    {day:"اليومان السادس والسابع",focus:"اختياري وراحة",work:"مراجعة المهارات أو الراحة حسب جدول اللاعب",time:"حسب القدرة"}
+  ];
+  const storageKey = "liorven-eacademy-progress:" + (playerKey || "demo");
+  const [trackId,setTrackId] = useState("technical");
+  const [lessonIndex,setLessonIndex] = useState(0);
+  const [completed,setCompleted] = useState(() => {
+    try {
+      const value = JSON.parse(localStorage.getItem(storageKey) || "[]");
+      return normalizeProgress(value);
+    } catch { return []; }
+  });
+  const [completedOwner,setCompletedOwner] = useState(playerKey);
+  const [cloudReady,setCloudReady] = useState(false);
+  const [syncStatus,setSyncStatus] = useState("local");
+  const [syncNotice,setSyncNotice] = useState("");
+  const track = tracks.find(x => x.id === trackId) || tracks[0];
+  const lesson = track.lessons[Math.min(lessonIndex, track.lessons.length - 1)];
+  const lessonKey = (id,index) => tracks.find(x=>x.id===id)?.lessons[index]?.id || "";
+  const visibleCompleted = completedOwner === playerKey ? completed : [];
+  const totalLessons = tracks.reduce((sum,item) => sum + item.lessons.length,0);
+  const doneCount = visibleCompleted.length;
+  const progress = Math.round((doneCount / totalLessons) * 100);
+  useEffect(()=>{
+    let alive=true;
+    const key="liorven-eacademy-progress:"+(playerKey||"demo");
+    let local=[];
+    try{const value=JSON.parse(localStorage.getItem(key)||"[]");local=normalizeProgress(value);}catch{}
+    setCompletedOwner(null);
+    setCompleted(local);
+    setCompletedOwner(playerKey);
+    setCloudReady(false);
+    setSyncNotice("");
+    if(!academySupabase||!playerKey){setSyncStatus("local");return ()=>{alive=false;};}
+    setSyncStatus("loading");
+    (async()=>{
+      const {data,error}=await academySupabase.from("player_training_progress").select("lesson_code").eq("player_user_id",playerKey);
+      if(!alive)return;
+      if(error){
+        setSyncStatus("local");
+        setSyncNotice("academy.sync.unavailable");
+        return;
+      }
+      const cloudKeys=normalizeProgress((data||[]).map(row=>row.lesson_code));
+      let latestLocal=local;
+      try{
+        const latest=JSON.parse(localStorage.getItem(key)||"[]");
+        if(Array.isArray(latest))latestLocal=normalizeProgress(latest);
+      }catch{}
+      const merged=Array.from(new Set([...cloudKeys,...latestLocal]));
+      setCompleted(merged);
+      try{localStorage.setItem(key,JSON.stringify(merged));}catch{}
+      const missing=merged.filter(code=>!cloudKeys.includes(code));
+      if(missing.length){
+        const {error:saveError}=await academySupabase.from("player_training_progress").upsert(
+          missing.map(lesson_code=>({player_user_id:playerKey,lesson_code,completed_at:new Date().toISOString()})),
+          {onConflict:"player_user_id,lesson_code"}
+        );
+        if(!alive)return;
+        if(saveError){
+          setSyncStatus("local");
+          setSyncNotice("academy.sync.partial");
+          return;
+        }
+      }
+      if(alive){setCloudReady(true);setSyncStatus("cloud");setSyncNotice("academy.sync.connected");}
+    })();
+    return ()=>{alive=false;};
+  },[playerKey,academySupabase]);
+  async function toggleLesson() {
+    if(completedOwner !== playerKey || syncStatus === "loading" || syncStatus === "syncing") return;
+    const key = lessonKey(track.id,lessonIndex);
+    if(!key)return;
+    const wasCompleted = visibleCompleted.includes(key);
+    const next = wasCompleted ? completed.filter(x => x !== key) : [...completed,key];
+    setCompleted(next);
+    try { localStorage.setItem(storageKey,JSON.stringify(next)); } catch {}
+    if(cloudReady && academySupabase && playerKey){
+      setSyncStatus("syncing");
+      const result = wasCompleted
+        ? await academySupabase.from("player_training_progress").delete().eq("player_user_id",playerKey).eq("lesson_code",key)
+        : await academySupabase.from("player_training_progress").upsert({player_user_id:playerKey,lesson_code:key,completed_at:new Date().toISOString()},{onConflict:"player_user_id,lesson_code"});
+      // A request started under a previous account must not update the new account's UI.
+      if(activePlayerKeyRef.current !== playerKey) return;
+      if(result.error){
+        setSyncStatus("local");
+        setSyncNotice("academy.sync.failed");
+      }else{
+        setSyncStatus("cloud");
+        setSyncNotice("academy.sync.saved");
+      }
+    }
+  }
+  return <div className="eacademy-page" dir={getLocaleDirection(locale)}>
+    <section className="eacademy-hero">
+      <div className="eacademy-kicker">LIORVEN DIGITAL ACADEMY</div>
+      <h1>{t("academy.title")}</h1>
+      <p>{t("academy.intro")}</p>
+      <small>{t("academy.free")}</small>
+    </section>
+    <div className="eacademy-summary">
+      <div><b>{tracks.length}</b><span>{t("academy.tracks")}</span></div>
+      <div><b>{doneCount}/{totalLessons}</b><span>{t("academy.completed")}</span></div>
+      <div><b>{progress}%</b><span>{t("academy.progress")}</span></div>
+    </div>
+    <div className="eacademy-layout">
+      <section className="panel eacademy-tracks">
+        <div className="panel-head"><div><h2>{t("academy.library")}</h2><p>{t("academy.choose")}</p></div></div>
+        <div className="eacademy-track-list">
+          {tracks.map(item => <button key={item.id} className={trackId===item.id?"eacademy-track selected":"eacademy-track"} onClick={()=>{setTrackId(item.id);setLessonIndex(0);}}>
+            <span><b>{t("academy.track."+item.id+".title")}</b><small>{t("academy.track."+item.id+".description")}</small></span>
+            <em>{item.lessons.filter((_,i)=>visibleCompleted.includes(lessonKey(item.id,i))).length}/{item.lessons.length}</em>
+          </button>)}
+        </div>
+      </section>
+      <section className="panel eacademy-lessons">
+        <div className="panel-head"><div><h2>{t("academy.track."+track.id+".title")}</h2><p>{t("academy.basic")} · {track.lessons.length} {t("academy.lessons")}</p></div></div>
+        <div className="eacademy-lesson-list">
+          {track.lessons.map((item,index)=><button key={item.title} className={lessonIndex===index?"eacademy-lesson active":"eacademy-lesson"} onClick={()=>setLessonIndex(index)}>
+            <span className="eacademy-lesson-number">{index+1}</span><span>{t("academy.lesson."+item.id+".title")}</span><span className="eacademy-lesson-state">{visibleCompleted.includes(lessonKey(track.id,index))?"✓":"›"}</span>
+          </button>)}
+        </div>
+        <div className="eacademy-current">
+          <span className="eacademy-kicker">{t("academy.selected")} · {t("academy.lesson."+lesson.id+".duration")}</span>
+          <h3>{t("academy.lesson."+lesson.id+".title")}</h3>
+          <p><b>{t("academy.goal")}:</b> {t("academy.lesson."+lesson.id+".goal")}</p>
+          <p><b>{t("academy.explain")}:</b> {t("academy.lesson."+lesson.id+".explain")}</p>
+          <p><b>{t("academy.practice")}:</b> {t("academy.lesson."+lesson.id+".practice")}</p>
+          <p><b>{t("academy.safety")}:</b> {t("academy.lesson."+lesson.id+".safety")}</p>
+          <button className="btn primary" onClick={toggleLesson} disabled={syncStatus === "loading" || syncStatus === "syncing" || completedOwner !== playerKey}>{visibleCompleted.includes(lessonKey(track.id,lessonIndex))?t("academy.uncomplete"):t("academy.complete")}</button>
+        </div>
+      </section>
+    </div>
+    <section className="panel eacademy-lessons">
+      <div className="panel-head"><div><h2>{t("academy.week")}</h2><p>{t("academy.weekIntro")}</p></div></div>
+      <div className="table-wrap"><table><thead><tr><th>{t("academy.day")}</th><th>{t("academy.focus")}</th><th>{t("academy.training")}</th><th>{t("academy.duration")}</th></tr></thead><tbody>
+        {weeklyPlan.map((item,index)=><tr key={item.day}><td>{t("academy.week."+index+".day")}</td><td>{t("academy.week."+index+".focus")}</td><td>{t("academy.week."+index+".work")}</td><td>{t("academy.week."+index+".time")}</td></tr>)}
+      </tbody></table></div>
+    </section>
+    <div className="eacademy-note"><b>{t("academy.save")}:</b> {syncStatus==="syncing"?t("academy.saving"):syncStatus==="loading"?t("academy.checking"):t(syncNotice || "academy.local")} {t("academy.disclaimer")}</div>
+  </div>;
+}
 
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
@@ -3374,7 +3578,8 @@ function PushNotifications({ user }) {
   </div>;
 }
 
-function NotificationsCenter({ organizationId, user }) {
+function NotificationsCenter({ organizationId, user, locale = "ar" }) {
+  const t = key => translate(key, locale);
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState("");
@@ -3424,10 +3629,10 @@ function NotificationsCenter({ organizationId, user }) {
   }
   const unread = items.filter(n => !n.read_at).length;
   return <div className="notifications-page" dir="rtl">
-    <div className="page-heading"><div><div className="eyebrow">LIORVEN · NOTIFICATIONS</div><h1>مركز الإشعارات</h1><p>إشعارات خاصة بحسابك، تشمل تذكيرات التدريب والمباريات عند تفعيل المجدول الخادمي.</p></div><div className="heading-actions"><PushNotifications user={user} /><button className="btn secondary" onClick={load}>تحديث</button><button className="btn secondary" onClick={markAllRead} disabled={!unread}>تحديد الكل كمقروء</button></div></div>
-    <div className="stats-grid"><div className="stat-card"><div className="stat-top">إجمالي الإشعارات</div><div className="stat-value">{items.length}</div></div><div className="stat-card"><div className="stat-top">غير مقروءة</div><div className="stat-value">{unread}</div></div></div>
-    {notice && <div className="notice"><div className="notice-icon"><Bell size={18}/></div><div><b>حالة مركز الإشعارات</b><p>{notice}</p></div></div>}
-    {canSend && <form className="panel notification-compose" onSubmit={sendAnnouncement}><div className="panel-head"><div><h2>إرسال إعلان لأعضاء المؤسسة</h2><p>متاح فقط للأدوار الإدارية المصرح بها من قاعدة البيانات.</p></div></div><label>عنوان الإشعار<input value={title} onChange={e=>setTitle(e.target.value)} maxLength={120} required placeholder="مثال: تحديث موعد التدريب"/></label><label>نص الإشعار<textarea value={body} onChange={e=>setBody(e.target.value)} maxLength={2000} rows={3} required placeholder="اكتب تفاصيل الإعلان..."/></label><label>الفئة المستهدفة<select value={targetRole} onChange={e=>setTargetRole(e.target.value)}><option value="all">جميع أعضاء المؤسسة</option><option value="org_admin">مديرو المؤسسة</option><option value="branch_manager">مديرو الفروع</option><option value="team_manager">مديرو الفرق</option><option value="coach">المدربون</option><option value="finance">الموظفون الماليون</option><option value="player">اللاعبون</option><option value="guardian">أولياء الأمور</option><option value="staff">الموظفون</option></select></label><button className="btn primary" disabled={sending || title.trim().length<3 || body.trim().length<5}>{sending ? "جارٍ الإرسال..." : "إرسال إلى أعضاء المؤسسة"}</button></form>}
+    <div className="page-heading"><div><div className="eyebrow">LIORVEN · NOTIFICATIONS</div><h1>{t("notifications.title")}</h1><p>{t("notifications.intro")}</p></div><div className="heading-actions"><PushNotifications user={user} /><button className="btn secondary" onClick={load}>{t("notifications.refresh")}</button><button className="btn secondary" onClick={markAllRead} disabled={!unread}>{t("notifications.readAll")}</button></div></div>
+    <div className="stats-grid"><div className="stat-card"><div className="stat-top">{t("notifications.total")}</div><div className="stat-value">{items.length}</div></div><div className="stat-card"><div className="stat-top">{t("notifications.unread")}</div><div className="stat-value">{unread}</div></div></div>
+    {notice && <div className="notice"><div className="notice-icon"><Bell size={18}/></div><div><b>{t("notifications.status")}</b><p>{notice}</p></div></div>}
+    {canSend && <form className="panel notification-compose" onSubmit={sendAnnouncement}><div className="panel-head"><div><h2>{t("notifications.send")}</h2><p>{t("notifications.sendHint")}</p></div></div><label>{t("notifications.subject")}<input value={title} onChange={e=>setTitle(e.target.value)} maxLength={120} required placeholder="مثال: تحديث موعد التدريب"/></label><label>{t("notifications.message")}<textarea value={body} onChange={e=>setBody(e.target.value)} maxLength={2000} rows={3} required placeholder="اكتب تفاصيل الإعلان..."/></label><label>{t("notifications.audience")}<select value={targetRole} onChange={e=>setTargetRole(e.target.value)}><option value="all">{t("notifications.all")}</option><option value="org_admin">مديرو المؤسسة</option><option value="branch_manager">مديرو الفروع</option><option value="team_manager">مديرو الفرق</option><option value="coach">المدربون</option><option value="finance">الموظفون الماليون</option><option value="player">اللاعبون</option><option value="guardian">أولياء الأمور</option><option value="staff">الموظفون</option></select></label><button className="btn primary" disabled={sending || title.trim().length<3 || body.trim().length<5}>{sending ? "جارٍ الإرسال..." : "إرسال إلى أعضاء المؤسسة"}</button></form>}
     <div className="panel"><div className="panel-head"><div><h2>الإشعارات الواردة</h2><p>تظهر الإشعارات الموجهة إلى حسابك فقط.</p></div></div>{loading ? <div className="empty-state">جارٍ تحميل الإشعارات...</div> : items.length ? <div className="notification-list">{items.map(n=><article className={`notification-row ${n.read_at ? "read" : "unread"}`} key={n.id}><div className="notification-symbol"><Bell size={17}/></div><div className="notification-copy"><div className="notification-title">{n.title}</div><p>{n.body}</p><small>{new Date(n.created_at).toLocaleString("ar-EG")}</small></div><div className="notification-actions">{n.read_at ? <span className="connection-pill ready">مقروء</span> : <button className="btn secondary small" onClick={()=>markRead(n.id)}>تحديد كمقروء</button>}</div></article>)}</div> : <div className="empty-state">لا توجد إشعارات حتى الآن.</div>}</div>
     <div className="notification-privacy">لا يستطيع المستخدم قراءة إشعارات حساب آخر. إرسال الإعلانات والتحكم في المستلمين يتحقق منهما الخادم، وليس إخفاء الأزرار فقط.</div>
   </div>;
@@ -3451,7 +3656,8 @@ function SocialInboxBadge({ user, onClick }) {
   return <button className="social-inbox-shortcut" title="الرسائل الواردة والبريد الصوتي" onClick={onClick}><MessageSquare size={18}/><span>الرسائل</span>{count>0&&<b>{count>99?"99+":count}</b>}</button>;
 }
 
-function SocialCommunicationCenter({ user, isPlatformOwner = false }) {
+function SocialCommunicationCenter({ user, isPlatformOwner = false, locale = "ar" }) {
+  const t = key => translate(key, locale);
   const [requests, setRequests] = useState([]);
   const [conversations, setConversations] = useState([]);
   const [messages, setMessages] = useState([]);
@@ -3468,12 +3674,16 @@ function SocialCommunicationCenter({ user, isPlatformOwner = false }) {
   const [recording, setRecording] = useState(false);
   const [recorder, setRecorder] = useState(null);
   const [recordedBlob, setRecordedBlob] = useState(null);
+  const [recordingCallId, setRecordingCallId] = useState(null);
+  const [recordedCallId, setRecordedCallId] = useState(null);
   const [selectedProfile, setSelectedProfile] = useState(null);
   const [activeTab, setActiveTab] = useState("inbox");
   const [moderationReports, setModerationReports] = useState([]);
   const [permanentSuspensions, setPermanentSuspensions] = useState([]);
+  const refreshSequence = useRef(0);
 
   async function refresh() {
+    const requestSequence = ++refreshSequence.current;
     if (!supabase || !user?.id) { setLoading(false); setNotice("يلزم تسجيل الدخول وربط Supabase لتشغيل الرسائل الفعلية."); return; }
     setLoading(true); setNotice("");
     const [req, conv, calls, voice] = await Promise.all([
@@ -3482,6 +3692,7 @@ function SocialCommunicationCenter({ user, isPlatformOwner = false }) {
       supabase.from("social_voice_calls").select("id,conversation_id,caller_user_id,callee_user_id,status,started_at,ended_at").or(`caller_user_id.eq.${user.id},callee_user_id.eq.${user.id}`).order("started_at",{ascending:false}).limit(100),
       supabase.from("social_voicemails").select("id,call_id,conversation_id,caller_user_id,recipient_user_id,voice_path,duration_seconds,created_at,read_at").eq("recipient_user_id",user.id).order("created_at",{ascending:false}).limit(100)
     ]);
+    if (requestSequence !== refreshSequence.current) return;
     const err = [req,conv,calls,voice].find(x=>x.error);
     if (err) setNotice("تعذر تحميل مركز التواصل. تأكد من تطبيق migrations 048–050: " + err.error.message);
     setRequests(req.data||[]); setConversations(conv.data||[]); setMissedCalls((calls.data||[]).filter(c=>c.status==="missed")); setVoicemails(voice.data||[]);
@@ -3491,18 +3702,19 @@ function SocialCommunicationCenter({ user, isPlatformOwner = false }) {
         : supabase.rpc("get_public_social_profiles",{p_search:search.trim()||null}),
       supabase.rpc("get_my_social_favorites")
     ]);
+    if (requestSequence !== refreshSequence.current) return;
     if(profiles.error) setNotice("تعذر تحميل دليل الحسابات: "+profiles.error.message);
     if(favoriteProfiles.error) setNotice("تعذر تحميل المفضلين. تأكد من تطبيق Migration 053: "+favoriteProfiles.error.message);
     setDirectory(profiles.data||[]); setFavorites(favoriteProfiles.data||[]);
-    if (isPlatformOwner) { const moderation = await supabase.rpc("get_pending_social_comment_reports"); if (moderation.error) setNotice("تعذر تحميل مراجعة التعليقات: "+moderation.error.message); setModerationReports(moderation.data||[]); const suspended=await supabase.rpc("get_permanently_suspended_social_accounts"); if(suspended.error) setNotice("تعذر تحميل الحسابات الموقوفة نهائيًا: "+suspended.error.message); setPermanentSuspensions(suspended.data||[]); }
-    setLoading(false);
+    if (isPlatformOwner) { const moderation = await supabase.rpc("get_pending_social_comment_reports"); if (requestSequence !== refreshSequence.current) return; if (moderation.error) setNotice("تعذر تحميل مراجعة التعليقات: "+moderation.error.message); setModerationReports(moderation.data||[]); const suspended=await supabase.rpc("get_permanently_suspended_social_accounts"); if (requestSequence !== refreshSequence.current) return; if(suspended.error) setNotice("تعذر تحميل الحسابات الموقوفة نهائيًا: "+suspended.error.message); setPermanentSuspensions(suspended.data||[]); }
+    if (requestSequence === refreshSequence.current) setLoading(false);
   }
   useEffect(()=>{ refresh(); },[user?.id]);
   useEffect(()=>{ if(!selected){setMessages([]);return;} let alive=true; (async()=>{
     const {data,error}=await supabase.from("social_messages").select("id,conversation_id,sender_user_id,message_type,body,voice_path,created_at,read_at").eq("conversation_id",selected.id).order("created_at",{ascending:true}).limit(300);
-    if(!alive)return; if(error)setNotice("تعذر تحميل المحادثة: "+error.message); else setMessages(data||[]);
+    if(!alive)return; if(error){setNotice("تعذر تحميل المحادثة: "+error.message);return;} setMessages(data||[]);
     const unread=(data||[]).filter(m=>m.sender_user_id!==user.id&&!m.read_at).map(m=>m.id);
-    if(unread.length) await supabase.rpc("mark_social_messages_read",{p_message_ids:unread});
+    if(unread.length){const {error:readError}=await supabase.rpc("mark_social_messages_read",{p_message_ids:unread});if(!alive)return;if(readError)setNotice("تعذر تحديث حالة قراءة الرسائل: "+readError.message);else{const readAt=new Date().toISOString();const readIds=new Set(unread);setMessages(old=>old.map(m=>readIds.has(m.id)?{...m,read_at:readAt}:m));}}
   })(); return ()=>{alive=false;}; },[selected?.id,user?.id]);
 
   async function acceptRequest(row) { setBusy(true); const {error}=await supabase.rpc("accept_social_contact_request",{p_request_id:row.id}); setBusy(false); if(error)setNotice("تعذر قبول الطلب: "+error.message); else {setNotice("تم قبول طلب التواصل وفتح المحادثة."); await refresh();} }
@@ -3528,21 +3740,51 @@ function SocialCommunicationCenter({ user, isPlatformOwner = false }) {
     if(!existing) await sendRequest(person); else setNotice("طلب التواصل ما زال بانتظار موافقة الطرف الآخر.");
   }
   async function sendMessage(e) { e.preventDefault(); if(!selected||!draft.trim())return; setBusy(true); const {error}=await supabase.from("social_messages").insert({conversation_id:selected.id,sender_user_id:user.id,message_type:"text",body:draft.trim()}); setBusy(false); if(error){setNotice("تعذر إرسال الرسالة: "+error.message);return;} setDraft(""); const {data}=await supabase.from("social_messages").select("id,conversation_id,sender_user_id,message_type,body,voice_path,created_at,read_at").eq("conversation_id",selected.id).order("created_at",{ascending:true}).limit(300); setMessages(data||[]); }
-  async function startRecording() {
-    try { const stream=await navigator.mediaDevices.getUserMedia({audio:true}); const mr=new MediaRecorder(stream); const chunks=[]; mr.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)}; mr.onstop=()=>{setRecordedBlob(new Blob(chunks,{type:mr.mimeType||"audio/webm"}));stream.getTracks().forEach(t=>t.stop());}; mr.start(); setRecorder(mr); setRecording(true); setNotice("جارٍ تسجيل رسالة البريد الصوتي. اضغط إيقاف عند الانتهاء."); }
-    catch(e){setNotice("تعذر الوصول إلى الميكروفون. راجع إذن الميكروفون واتصال HTTPS.");}
+  async function startRecording(call) {
+    if (!call || call.caller_user_id !== user?.id || !call.callee_user_id || call.callee_user_id === user.id || call.status !== "missed") {
+      setNotice("لا يمكن تسجيل بريد صوتي لهذا الاتصال.");
+      return;
+    }
+    try {
+      const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+      const mr=new MediaRecorder(stream);
+      const chunks=[];
+      mr.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+      mr.onstop=()=>{
+        setRecordedBlob(new Blob(chunks,{type:mr.mimeType||"audio/webm"}));
+        setRecordedCallId(call.id);
+        stream.getTracks().forEach(t=>t.stop());
+      };
+      mr.start();
+      setRecorder(mr);
+      setRecordingCallId(call.id);
+      setRecording(true);
+      setNotice("جارٍ تسجيل رسالة البريد الصوتي لهذا الاتصال. اضغط إيقاف عند الانتهاء.");
+    }
+    catch(e){
+      setRecordingCallId(null);
+      setNotice("تعذر الوصول إلى الميكروفون. راجع إذن الميكروفون واتصال HTTPS.");
+    }
   }
-  function stopRecording(){if(recorder&&recorder.state!=="inactive")recorder.stop();setRecording(false);}
+  function stopRecording(){
+    if(recorder&&recorder.state!=="inactive")recorder.stop();
+    setRecording(false);
+    setRecordingCallId(null);
+  }
   async function sendVoicemail(call) {
-    if(!recordedBlob)return; setBusy(true);
+    if (!recordedBlob || recordedCallId !== call?.id || call?.caller_user_id !== user?.id || !call?.callee_user_id || call.callee_user_id === user.id || call.status !== "missed") {
+      setNotice("التسجيل غير مرتبط بهذا الاتصال أو أن صلاحية الإرسال غير متاحة. سجّل الرسالة من الاتصال الصحيح.");
+      return;
+    }
+    setBusy(true);
     const ext=recordedBlob.type.includes("mp4")?"m4a":"webm"; const id=crypto.randomUUID(); const path=`${user.id}/${call.conversation_id}/voicemail/${id}.${ext}`;
     const up=await supabase.storage.from("liorven-social-voice").upload(path,recordedBlob,{contentType:recordedBlob.type,upsert:false});
     if(up.error){setBusy(false);setNotice("تعذر رفع الرسالة الصوتية: "+up.error.message);return;}
     const ins=await supabase.from("social_voicemails").insert({id,call_id:call.id,conversation_id:call.conversation_id,caller_user_id:user.id,recipient_user_id:call.callee_user_id,voice_path:path,duration_seconds:null});
     setBusy(false); if(ins.error){await supabase.storage.from("liorven-social-voice").remove([path]);setNotice("تعذر حفظ البريد الصوتي: "+ins.error.message);return;}
-    setRecordedBlob(null);setNotice("تم إرسال البريد الصوتي إلى صاحب الاتصال.");await refresh();
+    setRecordedBlob(null);setRecordedCallId(null);setNotice("تم إرسال البريد الصوتي إلى صاحب الاتصال.");await refresh();
   }
-  async function playVoicemail(item){const {data,error}=await supabase.storage.from("liorven-social-voice").createSignedUrl(item.voice_path,60);if(error){setNotice(error.message);return;} const audio=new Audio(data.signedUrl); await audio.play(); if(!item.read_at){await supabase.from("social_voicemails").update({read_at:new Date().toISOString()}).eq("id",item.id).eq("recipient_user_id",user.id);await refresh();}}
+  async function playVoicemail(item){if(!item||item.recipient_user_id!==user?.id){setNotice("لا تملك صلاحية الاستماع إلى هذا البريد الصوتي.");return;}const {data,error}=await supabase.storage.from("liorven-social-voice").createSignedUrl(item.voice_path,60);if(error){setNotice("تعذر فتح البريد الصوتي: "+error.message);return;}try{const audio=new Audio(data.signedUrl);await audio.play();}catch(e){setNotice("تعذر تشغيل البريد الصوتي. حاول مرة أخرى.");return;}if(!item.read_at){const readAt=new Date().toISOString();const {data:updated,error:updateError}=await supabase.from("social_voicemails").update({read_at:readAt}).eq("id",item.id).eq("recipient_user_id",user.id).is("read_at",null).select("id").maybeSingle();if(updateError||!updated){setNotice(updateError?"تعذر تحديث حالة الاستماع: "+updateError.message:"لم يتم تأكيد تحديث حالة الاستماع.");return;}setVoicemails(old=>old.map(v=>v.id===item.id?{...v,read_at:readAt}:v));}}
   async function reinstateSocialAccount(account) {
     const reason=(window.prompt(`سبب الموافقة على إعادة صفحة ${account.display_name||"الحساب"}:`, "موافقة المدير بعد مراجعة الحالة")||"").trim(); if(reason.length<5)return;
     setBusy(true); const {error}=await supabase.rpc("reinstate_social_account",{p_user_id:account.user_id,p_reason:reason}); setBusy(false);
@@ -3560,18 +3802,27 @@ function SocialCommunicationCenter({ user, isPlatformOwner = false }) {
   const pendingIn=requests.filter(r=>r.recipient_user_id===user.id&&r.status==="pending");
   const labelFor=(id)=>directory.find(p=>p.user_id===id)?.display_name||`حساب ${String(id).slice(0,8)}`;
   const unreadVoice=voicemails.filter(v=>!v.read_at).length;
+  const normalizedSearch=search.trim().toLocaleLowerCase("ar").replace(/[\u064B-\u065F\u0670ـ]/g,"").replace(/[أإآ]/g,"ا").replace(/ى/g,"ي");
+  const visibleDirectory=directory.filter(person=>{
+    if(person.user_id===user.id)return false;
+    if(!normalizedSearch)return true;
+    const haystack=[person.display_name,person.account_type,person.sport_name,person.profile_summary]
+      .filter(Boolean).join(" ").toLocaleLowerCase("ar")
+      .replace(/[\u064B-\u065F\u0670ـ]/g,"").replace(/[أإآ]/g,"ا").replace(/ى/g,"ي");
+    return normalizedSearch.split(/\s+/).every(token=>haystack.includes(token));
+  });
   return <div className="social-center" dir="rtl">
-    <div className="page-heading"><div><div className="eyebrow">LIORVEN · SOCIAL</div><h1>التواصل والرسائل</h1><p>{isPlatformOwner?"مساحة المالك للتواصل مع الحسابات المؤهلة ومتابعة الطلبات والبريد الصوتي.":"رسائلك وطلبات التواصل والبريد الصوتي في مكان واحد."}</p></div><button className="btn secondary" onClick={refresh}>تحديث</button></div>
-    {notice&&<div className="notice" role="status"><div className="notice-icon"><MessageSquare size={18}/></div><div><b>حالة التواصل</b><p>{notice}</p></div></div>}
-    <div className="social-tabs"><button className={activeTab==="inbox"?"active":""} onClick={()=>setActiveTab("inbox")}><Inbox size={16}/> الرسائل الواردة</button><button className={activeTab==="requests"?"active":""} onClick={()=>setActiveTab("requests")}><UsersRound size={16}/> طلبات التواصل ({pendingIn.length})</button><button className={activeTab==="voicemail"?"active":""} onClick={()=>setActiveTab("voicemail")}><Mic size={16}/> البريد الصوتي ({unreadVoice})</button><button className={activeTab==="directory"?"active":""} onClick={()=>setActiveTab("directory")}><Users size={16}/> دليل الحسابات</button>{!isPlatformOwner&&<button className={activeTab==="profile"?"active":""} onClick={()=>setActiveTab("profile")}>ملفي الشخصي</button>}<button className={activeTab==="favorites"?"active":""} onClick={()=>setActiveTab("favorites")}><Star size={16}/> المفضلون ({favorites.length})</button>{isPlatformOwner&&<button className={activeTab==="moderation"?"active":""} onClick={()=>setActiveTab("moderation")}>مراجعة التعليقات ({moderationReports.length})</button>}</div>
-    {loading?<div className="panel empty-state">جارٍ تحميل التواصل...</div>:<>
-      {activeTab==="inbox"&&<div className="social-columns"><section className="panel"><div className="panel-head"><div><h2>المحادثات</h2><p>تظهر الرسائل بعد قبول طلب التواصل.</p></div></div>{conversations.length?conversations.map(c=>{const other=c.participant_one===user.id?c.participant_two:c.participant_one;return <button className={`social-conversation ${selected?.id===c.id?"chosen":""}`} key={c.id} onClick={()=>openConversation(c)}><b>{labelFor(other)}</b><small>{c.last_message_at?new Date(c.last_message_at).toLocaleString("ar-EG"):"محادثة جديدة"}</small></button>}):<div className="empty-state">لا توجد محادثات حتى الآن.</div>}</section><section className="panel"><div className="panel-head"><div><h2>{selected?`محادثة مع ${labelFor(selected.participant_one===user.id?selected.participant_two:selected.participant_one)}`:"افتح محادثة"}</h2><p>لا تظهر بيانات الهاتف أو واتساب داخل المحادثة.</p></div></div>{selected?<><div className="social-message-list">{messages.map(m=><div key={m.id} className={`social-message ${m.sender_user_id===user.id?"mine":"theirs"}`}>{m.message_type==="text"?m.body:"رسالة صوتية"}<small>{new Date(m.created_at).toLocaleString("ar-EG")}</small></div>)}</div><form className="social-compose" onSubmit={sendMessage}><input value={draft} onChange={e=>setDraft(e.target.value)} placeholder="اكتب رسالتك..." maxLength={4000}/><button className="btn primary" disabled={busy||!draft.trim()}><Send size={16}/> إرسال</button></form></>:<div className="empty-state">اختر محادثة من القائمة لعرض الرسائل.</div>}</section></div>}
-      {activeTab==="requests"&&<div className="panel"><div className="panel-head"><div><h2>طلبات التواصل الواردة</h2><p>قبول الطلب ينشئ محادثة؛ الرفض لا يفتح التواصل.</p></div></div>{pendingIn.length?pendingIn.map(r=><div className="social-request" key={r.id}><div><b>{labelFor(r.sender_user_id)}</b><small>{new Date(r.created_at).toLocaleString("ar-EG")}</small>{r.note&&<p>{r.note}</p>}</div><div className="social-actions"><button className="btn primary small" disabled={busy} onClick={()=>acceptRequest(r)}>قبول</button><button className="btn secondary small" disabled={busy} onClick={()=>rejectRequest(r)}>رفض</button></div></div>):<div className="empty-state">لا توجد طلبات واردة معلقة.</div>}</div>}
-      {activeTab==="voicemail"&&<><div className="panel"><div className="panel-head"><div><h2>البريد الصوتي الوارد</h2><p>رسائل منفصلة يرسلها المتصل بعد عدم الرد على المكالمة.</p></div></div>{voicemails.length?voicemails.map(v=><div className="social-request" key={v.id}><div><b>{labelFor(v.caller_user_id)}</b><small>{new Date(v.created_at).toLocaleString("ar-EG")} · {v.read_at?"تم الاستماع":"جديدة"}</small></div><button className="btn secondary small" onClick={()=>playVoicemail(v)}><Play size={15}/> استماع</button></div>):<div className="empty-state">لا توجد رسائل صوتية واردة.</div>}</div><div className="panel"><div className="panel-head"><div><h2>اتصالات فائتة</h2><p>إذا لم يرد الطرف الآخر، يمكنك ترك رسالة صوتية منفصلة.</p></div></div>{missedCalls.filter(c=>c.caller_user_id===user.id).map(c=><div className="social-request" key={c.id}><div><b>لم يرد {labelFor(c.callee_user_id)}</b><small>{new Date(c.started_at).toLocaleString("ar-EG")}</small></div><div className="social-actions">{recording?<button className="btn secondary small" onClick={stopRecording}><Square size={14}/> إيقاف التسجيل</button>:<button className="btn secondary small" onClick={startRecording}><Mic size={14}/> تسجيل رسالة</button>}{recordedBlob&&<button className="btn primary small" disabled={busy} onClick={()=>sendVoicemail(c)}>إرسال البريد الصوتي</button>}</div></div>)}</div></>}
+    <div className="page-heading"><div><div className="eyebrow">LIORVEN · SOCIAL</div><h1>{t("social.title")}</h1><p>{t("social.intro")}</p></div><button className="btn secondary" onClick={refresh}>{t("social.refresh")}</button></div>
+    {notice&&<div className="notice" role="status"><div className="notice-icon"><MessageSquare size={18}/></div><div><b>{t("social.status")}</b><p>{notice}</p></div></div>}
+    <div className="social-tabs"><button className={activeTab==="inbox"?"active":""} onClick={()=>setActiveTab("inbox")}><Inbox size={16}/> {t("social.inbox")}</button><button className={activeTab==="requests"?"active":""} onClick={()=>setActiveTab("requests")}><UsersRound size={16}/> {t("social.requests")} ({pendingIn.length})</button><button className={activeTab==="voicemail"?"active":""} onClick={()=>setActiveTab("voicemail")}><Mic size={16}/> {t("social.voicemail")} ({unreadVoice})</button><button className={activeTab==="directory"?"active":""} onClick={()=>setActiveTab("directory")}><Users size={16}/> {t("social.directory")}</button>{!isPlatformOwner&&<button className={activeTab==="profile"?"active":""} onClick={()=>setActiveTab("profile")}>{t("social.profile")}</button>}<button className={activeTab==="favorites"?"active":""} onClick={()=>setActiveTab("favorites")}><Star size={16}/> {t("social.favorites")} ({favorites.length})</button>{isPlatformOwner&&<button className={activeTab==="moderation"?"active":""} onClick={()=>setActiveTab("moderation")}>{t("social.moderation")} ({moderationReports.length})</button>}</div>
+    {loading?<div className="panel empty-state">{t("social.loading")}</div>:<>
+      {activeTab==="inbox"&&<div className="social-columns"><section className="panel"><div className="panel-head"><div><h2>{t("social.conversations")}</h2><p>{t("social.conversationHelp")}</p></div></div>{conversations.length?conversations.map(c=>{const other=c.participant_one===user.id?c.participant_two:c.participant_one;return <button className={`social-conversation ${selected?.id===c.id?"chosen":""}`} key={c.id} onClick={()=>openConversation(c)}><b>{labelFor(other)}</b><small>{c.last_message_at?new Date(c.last_message_at).toLocaleString("ar-EG"):"محادثة جديدة"}</small></button>}):<div className="empty-state">{t("social.noConversations")}</div>}</section><section className="panel"><div className="panel-head"><div><h2>{selected?`محادثة مع ${labelFor(selected.participant_one===user.id?selected.participant_two:selected.participant_one)}` :t("social.openConversation")}</h2><p>لا تظهر بيانات الهاتف أو واتساب داخل المحادثة.</p></div></div>{selected?<><div className="social-message-list">{messages.map(m=><div key={m.id} className={`social-message ${m.sender_user_id===user.id?"mine":"theirs"}`}>{m.message_type==="text"?m.body:"رسالة صوتية"}<small>{new Date(m.created_at).toLocaleString("ar-EG")}</small></div>)}</div><form className="social-compose" onSubmit={sendMessage}><input value={draft} onChange={e=>setDraft(e.target.value)} placeholder={t("social.compose")} maxLength={4000}/><button className="btn primary" disabled={busy||!draft.trim()}><Send size={16}/> {t("social.send")}</button></form></>:<div className="empty-state">{t("social.openConversation")}</div>}</section></div>}
+      {activeTab==="requests"&&<div className="panel"><div className="panel-head"><div><h2>{t("social.incomingRequests")}</h2><p>{t("social.requestHelp")}</p></div></div>{pendingIn.length?pendingIn.map(r=><div className="social-request" key={r.id}><div><b>{labelFor(r.sender_user_id)}</b><small>{new Date(r.created_at).toLocaleString("ar-EG")}</small>{r.note&&<p>{r.note}</p>}</div><div className="social-actions"><button className="btn primary small" disabled={busy} onClick={()=>acceptRequest(r)}>{t("social.accept")}</button><button className="btn secondary small" disabled={busy} onClick={()=>rejectRequest(r)}>{t("social.reject")}</button></div></div>):<div className="empty-state">{t("social.noRequests")}</div>}</div>}
+      {activeTab==="voicemail"&&<><div className="panel"><div className="panel-head"><div><h2>{t("social.incomingVoicemail")}</h2><p>{t("social.voicemailHelp")}</p></div></div>{voicemails.length?voicemails.map(v=><div className="social-request" key={v.id}><div><b>{labelFor(v.caller_user_id)}</b><small>{new Date(v.created_at).toLocaleString("ar-EG")} · {v.read_at?t("social.listened"):t("social.new")}</small></div><button className="btn secondary small" onClick={()=>playVoicemail(v)}><Play size={15}/> {t("social.listen")}</button></div>):<div className="empty-state">لا توجد رسائل صوتية واردة.</div>}</div><div className="panel"><div className="panel-head"><div><h2>{t("social.missedCalls")}</h2><p>إذا لم يرد الطرف الآخر، يمكنك ترك رسالة صوتية منفصلة.</p></div></div>{missedCalls.filter(c=>c.caller_user_id===user.id).map(c=><div className="social-request" key={c.id}><div><b>لم يرد {labelFor(c.callee_user_id)}</b><small>{new Date(c.started_at).toLocaleString("ar-EG")}</small></div><div className="social-actions">{recordingCallId===c.id&&recording?<button className="btn secondary small" onClick={stopRecording}><Square size={14}/> {t("social.stopRecording")}</button>:<button className="btn secondary small" disabled={recording||busy} onClick={()=>startRecording(c)}><Mic size={14}/> {t("social.record")}</button>}{recordedBlob&&recordedCallId===c.id&&<button className="btn primary small" disabled={busy||recording} onClick={()=>sendVoicemail(c)}>{t("social.sendVoice")}</button>}</div></div>)}</div></>}
       {activeTab==="moderation"&&isPlatformOwner&&<div className="panel"><div className="panel-head"><div><h2>مراجعة التعليقات والبلاغات</h2><p>لا تُطبق عقوبة تلقائيًا من البلاغ وحده. راجع التعليق ثم اعتمد المخالفة أو ارفض البلاغ.</p></div></div>{moderationReports.length?moderationReports.map(r=><div className="social-request" key={r.report_id}><div><b>{r.author_name||"حساب لاعب/مدرب"}</b><small>عدد المخالفات السابقة: {r.prior_strikes} · {new Date(r.reported_at).toLocaleString("ar-EG")}</small><p>{r.comment_body}</p><small>سبب البلاغ: {r.report_reason}</small></div><div className="social-actions"><button className="btn primary small" disabled={busy} onClick={()=>reviewCommentReport(r,"violation")}>اعتماد مخالفة</button><button className="btn secondary small" disabled={busy} onClick={()=>reviewCommentReport(r,"dismiss")}>رفض البلاغ</button></div></div>):<div className="empty-state">لا توجد بلاغات معلقة للمراجعة.</div>}<div className="panel-head"><div><h2>الإيقاف النهائي وطلبات إعادة التفعيل</h2><p>لا تعود الصفحة الموقوفة نهائيًا إلا بقرار صريح من مالك المنصة.</p></div></div>{permanentSuspensions.length?permanentSuspensions.map(a=><div className="social-request" key={a.user_id}><div><b>{a.display_name||"حساب موقوف"}</b><small>المخالفات: {a.strike_count} · {a.last_reason||"لا يوجد سبب مسجل"}</small></div><button className="btn primary small" disabled={busy} onClick={()=>reinstateSocialAccount(a)}>الموافقة على إعادة الصفحة</button></div>):<div className="empty-state">لا توجد صفحات موقوفة نهائيًا حاليًا.</div>}</div>}
-      {activeTab==="directory"&&<div className="panel"><div className="panel-head"><div><h2>البحث عن لاعب أو مدرب</h2><p>{isPlatformOwner?"دليل الحسابات المؤهلة للعرض الإداري المسجل.":"ابحث عن الحسابات العامة المؤهلة، وافتح الصفحة أو أضفها للمفضلين."}</p></div></div><div className="social-search"><input value={search} onChange={e=>setSearch(e.target.value)} onKeyDown={e=>e.key==="Enter"&&refresh()} placeholder="ابحث بالاسم أو التخصص..."/><button className="btn secondary" onClick={refresh}><Search size={15}/> بحث</button></div><div className="social-profile-grid">{directory.filter(p=>p.user_id!==user.id).map(p=>{const exists=requests.some(r=>r.sender_user_id===user.id&&r.recipient_user_id===p.user_id&&["pending","accepted"].includes(r.status));const fav=favorites.some(f=>f.user_id===p.user_id);return <article className="social-profile-card" key={`${p.user_id}:${p.account_type}`}><button className="social-avatar" onClick={()=>viewProfile(p)} aria-label={`عرض صفحة ${p.display_name}`}>{(p.display_name||"؟").trim().slice(0,1)}</button><button className="social-profile-name" onClick={()=>viewProfile(p)}>{p.display_name}</button><small>{({player:"لاعب",coach:"مدرب",photographer:"مصور"}[p.account_type]||p.account_type)}{p.sport_name?` · ${p.sport_name}`:""}</small><div className="social-actions"><button className="btn secondary small" onClick={()=>viewProfile(p)}>عرض الصفحة</button><button className="btn secondary small" disabled={busy} onClick={()=>toggleFavorite(p)} title={fav?"إزالة من المفضلين":"إضافة للمفضلين"}><Star size={14} fill={fav?"currentColor":"none"}/></button></div><button className="btn primary small" disabled={busy||exists} onClick={()=>sendRequest(p)}>{exists?"طلب التواصل قائم":"طلب تواصل"}</button></article>})}</div>{selectedProfile&&<div className="social-profile-detail"><div className="social-profile-detail-head"><div className="social-avatar large">{(selectedProfile.display_name||"؟").trim().slice(0,1)}</div><div><h3>{selectedProfile.display_name}</h3><p>{({player:"لاعب",coach:"مدرب",photographer:"مصور"}[selectedProfile.account_type]||selectedProfile.account_type)}{selectedProfile.sport_name?` · ${selectedProfile.sport_name}`:""}</p></div><button className="btn secondary small" onClick={()=>setSelectedProfile(null)}>رجوع</button></div><p>{selectedProfile.profile_summary||"لا توجد نبذة مهنية مسجلة."}</p><div className="social-actions"><button className="btn primary small" disabled={busy} onClick={()=>openProfileConversation(selectedProfile)}><MessageCircle size={14}/> رسالة / طلب تواصل</button>{!isPlatformOwner&&<button className="btn secondary small" disabled={busy} onClick={()=>toggleFavorite(selectedProfile)}><Star size={14}/> {favorites.some(f=>f.user_id===selectedProfile.user_id)?"إزالة من المفضلين":"إضافة للمفضلين"}</button>}</div>{[...directory,...favorites].some(p=>p.user_id===selectedProfile.user_id&&p.account_type!==selectedProfile.account_type)&&<button className="btn secondary small" onClick={()=>switchProfileRole(selectedProfile)}>الانتقال إلى صفحة {([...directory,...favorites].find(p=>p.user_id===selectedProfile.user_id&&p.account_type!==selectedProfile.account_type)?.account_type)==="player"?"اللاعب":"المدرب"}</button>}<small>عرض الصفحة لا يرسل رسالة ولا ينشئ اتصالًا. التواصل الخاص يتطلب قبول الطلب.</small></div>}</div>}
+      {activeTab==="directory"&&<div className="panel"><div className="panel-head"><div><h2>{t("social.findPlayerCoach")}</h2><p>{isPlatformOwner?"دليل الحسابات المؤهلة للعرض الإداري المسجل.":t("social.directoryHelp")}</p></div></div><div className="social-search"><input value={search} onChange={e=>setSearch(e.target.value)} onKeyDown={e=>e.key==="Enter"&&refresh()} placeholder={t("social.searchPlaceholder")}/><button className="btn secondary" onClick={refresh}><Search size={15}/> {t("social.search")}</button></div><div className="social-profile-grid">{visibleDirectory.map(p=>{const exists=requests.some(r=>r.sender_user_id===user.id&&r.recipient_user_id===p.user_id&&["pending","accepted"].includes(r.status));const fav=favorites.some(f=>f.user_id===p.user_id);return <article className="social-profile-card" key={`${p.user_id}:${p.account_type}`}><button className="social-avatar" onClick={()=>viewProfile(p)} aria-label={`عرض صفحة ${p.display_name}`}>{(p.display_name||"؟").trim().slice(0,1)}</button><button className="social-profile-name" onClick={()=>viewProfile(p)}>{p.display_name}</button><small>{({player:"لاعب",coach:"مدرب",photographer:"مصور"}[p.account_type]||p.account_type)}{p.sport_name?` · ${p.sport_name}`:""}</small><div className="social-actions"><button className="btn secondary small" onClick={()=>viewProfile(p)}>عرض الصفحة</button><button className="btn secondary small" disabled={busy} onClick={()=>toggleFavorite(p)} title={fav?"إزالة من المفضلين":"إضافة للمفضلين"}><Star size={14} fill={fav?"currentColor":"none"}/></button></div><button className="btn primary small" disabled={busy||exists} onClick={()=>sendRequest(p)}>{exists?t("social.requestPending"):t("social.requestContact")}</button></article>})}</div>{visibleDirectory.length===0&&<div className="empty-state">{normalizedSearch?"لا توجد حسابات مطابقة لعبارة البحث الحالية.":"لا توجد حسابات مؤهلة للعرض حاليًا."}</div>}{selectedProfile&&<div className="social-profile-detail"><div className="social-profile-detail-head"><div className="social-avatar large">{(selectedProfile.display_name||"؟").trim().slice(0,1)}</div><div><h3>{selectedProfile.display_name}</h3><p>{({player:"لاعب",coach:"مدرب",photographer:"مصور"}[selectedProfile.account_type]||selectedProfile.account_type)}{selectedProfile.sport_name?` · ${selectedProfile.sport_name}`:""}</p></div><button className="btn secondary small" onClick={()=>setSelectedProfile(null)}>رجوع</button></div><p>{selectedProfile.profile_summary||"لا توجد نبذة مهنية مسجلة."}</p><div className="social-actions"><button className="btn primary small" disabled={busy} onClick={()=>openProfileConversation(selectedProfile)}><MessageCircle size={14}/> رسالة / طلب تواصل</button>{!isPlatformOwner&&<button className="btn secondary small" disabled={busy} onClick={()=>toggleFavorite(selectedProfile)}><Star size={14}/> {favorites.some(f=>f.user_id===selectedProfile.user_id)?"إزالة من المفضلين":"إضافة للمفضلين"}</button>}</div>{[...directory,...favorites].some(p=>p.user_id===selectedProfile.user_id&&p.account_type!==selectedProfile.account_type)&&<button className="btn secondary small" onClick={()=>switchProfileRole(selectedProfile)}>الانتقال إلى صفحة {([...directory,...favorites].find(p=>p.user_id===selectedProfile.user_id&&p.account_type!==selectedProfile.account_type)?.account_type)==="player"?"اللاعب":"المدرب"}</button>}<small>عرض الصفحة لا يرسل رسالة ولا ينشئ اتصالًا. التواصل الخاص يتطلب قبول الطلب.</small></div>}</div>}
       {activeTab==="profile"&&!isPlatformOwner&&<MySocialProfileSettings user={user}/>}
-      {activeTab==="favorites"&&<div className="panel"><div className="panel-head"><div><h2>حساباتي المفضلة</h2><p>قائمة خاصة بك. اضغط الصورة لعرض الصفحة دون إرسال رسالة.</p></div></div>{favorites.length?<div className="social-profile-grid">{favorites.map(p=><article className="social-profile-card" key={`${p.user_id}:${p.account_type}`}><button className="social-avatar" onClick={()=>viewProfile(p)} aria-label={`عرض صفحة ${p.display_name}`}>{(p.display_name||"؟").trim().slice(0,1)}</button><button className="social-profile-name" onClick={()=>viewProfile(p)}>{p.display_name}</button><small>{({player:"لاعب",coach:"مدرب",photographer:"مصور"}[p.account_type]||p.account_type)}{p.sport_name?` · ${p.sport_name}`:""}</small><div className="social-actions"><button className="btn secondary small" onClick={()=>viewProfile(p)}>عرض الصفحة</button><button className="btn secondary small" onClick={()=>toggleFavorite(p)} disabled={busy}><Star size={14} fill="currentColor"/> إزالة</button></div><button className="btn primary small" disabled={busy} onClick={()=>openProfileConversation(p)}><MessageCircle size={14}/> رسالة / طلب تواصل</button></article>)}</div>:<div className="empty-state">لم تضف أي حساب للمفضلين بعد. ابحث في دليل الحسابات واضغط النجمة.</div>}</div>}
+      {activeTab==="favorites"&&<div className="panel"><div className="panel-head"><div><h2>{t("social.myFavorites")}</h2><p>قائمة خاصة بك. اضغط الصورة لعرض الصفحة دون إرسال رسالة.</p></div></div>{favorites.length?<div className="social-profile-grid">{favorites.map(p=><article className="social-profile-card" key={`${p.user_id}:${p.account_type}`}><button className="social-avatar" onClick={()=>viewProfile(p)} aria-label={`عرض صفحة ${p.display_name}`}>{(p.display_name||"؟").trim().slice(0,1)}</button><button className="social-profile-name" onClick={()=>viewProfile(p)}>{p.display_name}</button><small>{({player:"لاعب",coach:"مدرب",photographer:"مصور"}[p.account_type]||p.account_type)}{p.sport_name?` · ${p.sport_name}`:""}</small><div className="social-actions"><button className="btn secondary small" onClick={()=>viewProfile(p)}>عرض الصفحة</button><button className="btn secondary small" onClick={()=>toggleFavorite(p)} disabled={busy}><Star size={14} fill="currentColor"/> إزالة</button></div><button className="btn primary small" disabled={busy} onClick={()=>openProfileConversation(p)}><MessageCircle size={14}/> رسالة / طلب تواصل</button></article>)}</div>:<div className="empty-state">{t("social.noFavorites")}</div>}</div>}
     </>}
     <div className="social-security-note">وصول المالك إلى ملخصات الملفات الخاصة المؤهلة يسجل خادميًا. لا يشمل ذلك بيانات التواصل الخاصة أو الصور والفيديوهات الخاصة. القاصرون لا يظهرون دون موافقة ولي الأمر المطلوبة، وقبول دعوة التواصل يظل بيد صاحب الحساب.</div>
   </div>;
@@ -4195,13 +4446,17 @@ function PlayerSelfRegistrationStart({user}) {
     await refresh();
   }
   async function submitPlayerReview() {
-    if(!user.email_confirmed_at) {setNotice("أكد بريدك الإلكتروني أولًا.");return;}
-    if(!user.phone_confirmed_at) {setNotice("أكد رقم هاتفك أولًا.");return;}
+    const {data:authData,error:authError}=await supabase.auth.getUser();
+    const currentUser=authData?.user;
+    if(authError||!currentUser||currentUser.id!==user.id) {setNotice("تعذر التحقق من جلسة الحساب. سجّل الدخول مجددًا ثم حاول.");return;}
+    if(!currentUser.email_confirmed_at) {setNotice("أكد بريدك الإلكتروني أولًا.");return;}
+    if(!currentUser.phone_confirmed_at) {setNotice("أكد رقم هاتفك أولًا.");return;}
     if(!documents.some(d=>["pending","approved"].includes(d.review_status))) {setNotice("ارفع مستند إثبات واحدًا على الأقل.");return;}
     setBusy(true);setNotice("");
-    const {error}=await supabase.from("player_records").update({registration_status:"submitted"}).eq("user_id",user.id).eq("registration_status","incomplete");
+    const {data:updatedRecord,error}=await supabase.from("player_records").update({registration_status:"submitted"}).eq("user_id",user.id).in("registration_status",["incomplete","rejected"]).select("user_id").maybeSingle();
     setBusy(false);
     if(error) setNotice("تعذر إرسال التسجيل للمراجعة: "+error.message);
+    else if(!updatedRecord) setNotice("لم يتم إرسال التسجيل؛ حالة الملف تغيرت أو أنه قيد المراجعة بالفعل. حدّث الصفحة وحاول مرة أخرى.");
     else setNotice("تم إرسال ملف اللاعب لمراجعة LIORVEN. لا توجد موافقة مطلوبة من النادي أو الأكاديمية.");
     await refresh();
   }
