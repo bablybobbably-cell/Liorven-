@@ -69,6 +69,8 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
   const [clubClaim,setClubClaim]=useState(null);
   const [clubClaimName,setClubClaimName]=useState("");
   const [clubClaimSaving,setClubClaimSaving]=useState(false);
+  const [documentType,setDocumentType]=useState("identity");
+  const [documentBusy,setDocumentBusy]=useState(false);
   const displayName=profile?.display_name || user?.user_metadata?.display_name || "لاعب LIORVEN";
   const position=profile?.primary_position || profile?.position || "غير محدد";
   const nationality=profile?.nationality || "غير محددة";
@@ -218,6 +220,36 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
     setClubClaim(readError?null:data?.[0]||null);
     setClubClaimSaving(false);
     setRegistrationNotice(readError?"تم حفظ طلب الربط، لكن تعذر تحديث حالة العرض.":"تم تسجيل اسم النادي كطلب ربط غير موثق. سيظل بانتظار مراجعة وربط مالك LIORVEN.");
+  }
+  async function uploadVerificationDocument(event){
+    const file=event.target.files?.[0];event.target.value="";
+    if(!file||!supabaseClient||!user?.id||documentBusy)return;
+    if(!registrationRecord||!["incomplete","rejected"].includes(registrationRecord.registration_status)){
+      setRegistrationNotice("رفع المستندات متاح أثناء استكمال التسجيل أو بعد إعادته للاستكمال فقط.");return;
+    }
+    const allowed=["application/pdf","image/jpeg","image/png"];
+    if(!allowed.includes(file.type)){setRegistrationNotice("المستندات المقبولة: PDF أو JPG أو PNG.");return;}
+    if(file.size>10*1024*1024){setRegistrationNotice("الحد الأقصى لحجم المستند 10 ميجابايت.");return;}
+    setDocumentBusy(true);setRegistrationNotice("");
+    const safeName=file.name.normalize("NFKC").replace(/[^\\p{L}\\p{N}._-]+/gu,"_").slice(-80)||"document";
+    const path=`${user.id}/${crypto.randomUUID()}-${safeName}`;
+    const bucket="liorven-player-verification";
+    const {error:uploadError}=await supabaseClient.storage.from(bucket).upload(path,file,{contentType:file.type,upsert:false});
+    if(uploadError){setRegistrationNotice("تعذر رفع المستند: "+uploadError.message);setDocumentBusy(false);return;}
+    const {error:rowError}=await supabaseClient.from("player_documents").insert({
+      player_user_id:user.id,document_type:documentType,storage_path:path,mime_type:file.type,review_status:"pending"
+    });
+    if(rowError){
+      await supabaseClient.storage.from(bucket).remove([path]);
+      setRegistrationNotice("تم إلغاء رفع المستند لأن تسجيل بياناته لم يكتمل: "+rowError.message);
+    }else{
+      const {data,error}=await supabaseClient.from("player_documents")
+        .select("id,document_type,review_status,rejection_reason,submitted_at")
+        .eq("player_user_id",user.id).order("submitted_at",{ascending:false});
+      if(!error)setRegistrationDocuments(data||[]);
+      setRegistrationNotice("تم رفع المستند بصورة خاصة وإرساله للمراجعة. لن يكون ظاهرًا في الجواز العام.");
+    }
+    setDocumentBusy(false);
   }
   async function uploadPlayerMedia(event){
     const file=event.target.files?.[0];event.target.value="";
@@ -417,6 +449,11 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
         </div>:<div className="player-inline-note">لا يوجد سجل تسجيل لاعب مرتبط بهذا الحساب حتى الآن.</div>}
         {registrationRecord?.rejection_reason&&<div className="player-inline-note">ملاحظات المراجعة: {registrationRecord.rejection_reason}</div>}
         <h4 className="player-subheading">مستندات إثبات الهوية</h4>
+        {registrationRecord&&["incomplete","rejected"].includes(registrationRecord.registration_status)&&<div className="player-registration-form">
+          <label>نوع المستند<select value={documentType} onChange={e=>setDocumentType(e.target.value)}><option value="identity">إثبات هوية</option><option value="birth_certificate">شهادة ميلاد</option><option value="sports_license">كارنيه / رخصة رياضية</option><option value="other">مستند آخر</option></select></label>
+          <label>رفع المستند (PDF / JPG / PNG)<input type="file" accept="application/pdf,image/jpeg,image/png" disabled={documentBusy} onChange={uploadVerificationDocument}/></label>
+          <p className="player-inline-note">{documentBusy?"جارٍ رفع المستند...":"المستندات تحفظ في مساحة خاصة، ولا تظهر في الملف أو الجواز العام. الحد الأقصى 10 ميجابايت."}</p>
+        </div>}
         {registrationDocuments.length?<div className="player-career-table"><table><thead><tr><th>نوع المستند</th><th>الحالة</th><th>تاريخ الإرسال</th><th>ملاحظة</th></tr></thead><tbody>{registrationDocuments.map(doc=><tr key={doc.id}><td>{doc.document_type==="identity"?"إثبات هوية":doc.document_type}</td><td>{doc.review_status==="approved"?"معتمد":doc.review_status==="rejected"?"مرفوض":doc.review_status==="pending"?"قيد المراجعة":doc.review_status}</td><td>{doc.submitted_at?new Date(doc.submitted_at).toLocaleDateString("ar-EG"):"—"}</td><td>{doc.rejection_reason||"—"}</td></tr>)}</tbody></table></div>:<p className="player-inline-note">لا توجد مستندات مسجلة.</p>}
         <h4 className="player-subheading">الانتماءات الرياضية</h4>
         {registrationAffiliations.length?<div className="player-career-table"><table><thead><tr><th>النوع</th><th>الحالة</th><th>تاريخ التسجيل</th></tr></thead><tbody>{registrationAffiliations.map(item=><tr key={item.id}><td>{item.entity_type==="club"?"نادي":item.entity_type==="academy"?"أكاديمية":"جهة رياضية"}</td><td>{item.status==="active"?"نشط":item.status==="pending"?"قيد المراجعة":item.status==="rejected"?"مرفوض":item.status||"—"}</td><td>{item.joined_at?new Date(item.joined_at).toLocaleDateString("ar-EG"):"—"}</td></tr>)}</tbody></table></div>:<p className="player-inline-note">لا توجد انتماءات موثقة مرتبطة بهذا الحساب. يمكن أن يكون اسم النادي المدخل في طلب الربط غير موثق حتى تتم مراجعته.</p>}
