@@ -15,11 +15,29 @@ const CLUBS = [
   { name:"إنبي القاهري", url:EFA_CLUBS, official:false }
 ];
 
-const QUIZ = [
-  { q:"كم لاعبًا يبدأ به كل فريق مباراة كرة القدم داخل الملعب؟", a:["9 لاعبين","10 لاعبين","11 لاعبًا"], correct:2 },
-  { q:"ما اسم التمريرة التي تضع زميلك في مواجهة فرصة تسجيل مباشرة؟", a:["تمريرة حاسمة","رمية تماس","تشتيت"], correct:0 },
-  { q:"أي جزء من الجسم لا يجوز للاعب الميداني استخدامه عمدًا للعب الكرة؟", a:["الرأس","اليد والذراع","القدم"], correct:1 }
-];
+const QUIZ_BANK = {
+  rules:{label:"قوانين كرة القدم",questions:[
+    {q:"كم لاعبًا يبدأ به كل فريق المباراة؟",a:["9 لاعبين","10 لاعبين","11 لاعبًا"],correct:2},
+    {q:"متى تُحتسب ركلة ركنية؟",a:["عندما تخرج الكرة من خط المرمى بلمسة مدافع دون هدف","عندما تخرج من خط التماس","عند كل مخالفة"],correct:0},
+    {q:"هل يمكن تسجيل هدف مباشرة من رمية تماس؟",a:["نعم دائمًا","لا","فقط في الشوط الثاني"],correct:1},
+    {q:"ما القرار عند تعادل الفريقين في مباراة دوري عادية؟",a:["إعادة المباراة","نقطة لكل فريق","ركلات ترجيح دائمًا"],correct:1},
+    {q:"كم دقيقة زمن الشوط الأصلي؟",a:["40 دقيقة","45 دقيقة","50 دقيقة"],correct:1}
+  ]},
+  tactics:{label:"الذكاء التكتيكي",questions:[
+    {q:"ما الهدف الأساسي من الضغط العالي؟",a:["استعادة الكرة قرب مرمى المنافس","إبطاء المباراة فقط","التراجع قرب منطقة الجزاء"],correct:0},
+    {q:"أي مساحة يستهدفها الجناح غالبًا عند التحرك للداخل؟",a:["الممر بين الظهير وقلب الدفاع","منطقة حارس المرمى","خط التماس فقط"],correct:0},
+    {q:"ما فائدة التمرير من لمسة أو لمستين؟",a:["زيادة بطء اللعب","تسريع نقل الكرة وتقليل وقت ضغط المنافس","إيقاف اللعب"],correct:1},
+    {q:"عند فقد الكرة في وسط الملعب، ما أول تصرف جماعي مناسب؟",a:["الوقوف ومشاهدة المنافس","الضغط المنظم أو استعادة الشكل الدفاعي","اندفاع كل اللاعبين للأمام"],correct:1},
+    {q:"ما وظيفة لاعب الارتكاز الدفاعي غالبًا؟",a:["حماية العمق وربط الدفاع بالوسط","البقاء داخل منطقة الجزاء","تنفيذ رميات التماس فقط"],correct:0}
+  ]},
+  knowledge:{label:"معلومات كروية",questions:[
+    {q:"ما اسم البطولة القارية الأبرز للمنتخبات في أوروبا؟",a:["كوبا أمريكا","بطولة أمم أوروبا","كأس آسيا"],correct:1},
+    {q:"ما المقصود بالهاتريك؟",a:["تسجيل ثلاثة أهداف في مباراة","ثلاث تمريرات","ثلاث بطاقات"],correct:0},
+    {q:"ما المركز الذي يرتدي غالبًا قفازات لحماية المرمى؟",a:["قلب الدفاع","حارس المرمى","الجناح"],correct:1},
+    {q:"ما اسم المنطقة التي يُسمح فيها للحارس بمسك الكرة بيده؟",a:["دائرة المنتصف","منطقة الجزاء الخاصة بفريقه","منطقة الركنية"],correct:1},
+    {q:"كم نقطة يحصل عليها الفريق عند الفوز في نظام الدوري المعتاد؟",a:["نقطة واحدة","نقطتان","ثلاث نقاط"],correct:2}
+  ]}
+};
 
 export default function PlayerProfileExperience({ user, profile, onOpenCommunication, playerHistory = null, mediaPlayerId = null, organizationId = null, supabaseClient = null, selfProfile = false }) {
   const [tab,setTab]=useState("overview");
@@ -28,6 +46,9 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
   const [quizAnswer,setQuizAnswer]=useState(null);
   const [quizScore,setQuizScore]=useState(0);
   const [quizDone,setQuizDone]=useState(false);
+  const [quizCategory,setQuizCategory]=useState("rules");
+  const [bestScores,setBestScores]=useState(()=>{try{return JSON.parse(localStorage.getItem(`liorven-game-best:${user?.id||"guest"}`)||"{}");}catch{return {};}});
+  const quizQuestions=QUIZ_BANK[quizCategory]?.questions||QUIZ_BANK.rules.questions;
   const [analysisUrl,setAnalysisUrl]=useState("");
   const nutritionKey = `liorven-nutrition:${user?.id || "demo"}`;
   const [meals,setMeals]=useState(()=>{
@@ -174,8 +195,13 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
   }
   function nextQuestion(){
     if(quizAnswer===null)return;
-    if(quizAnswer===QUIZ[quizIndex].correct)setQuizScore(v=>v+1);
-    if(quizIndex===QUIZ.length-1){setQuizDone(true);return;}
+    const correct=quizAnswer===quizQuestions[quizIndex].correct;
+    if(correct)setQuizScore(v=>v+1);
+    if(quizIndex===quizQuestions.length-1){
+      const finalScore=quizScore+(correct?1:0);setQuizDone(true);
+      setBestScores(prev=>{const next={...prev,[quizCategory]:Math.max(Number(prev[quizCategory]||0),finalScore)};try{localStorage.setItem(`liorven-game-best:${user?.id||"guest"}`,JSON.stringify(next));}catch{}return next;});
+      return;
+    }
     setQuizIndex(v=>v+1);setQuizAnswer(null);
   }
   function openAnalysis(){
@@ -342,8 +368,10 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
     {tab==="games"&&<section className="player-feature-section">
       <div className="player-section-heading"><div><span className="player-eyebrow">FOOTBALL IQ</span><h3>الألعاب والتحديات الكروية</h3><p>تحدي معلومات سريع للاعبين.</p></div><Gamepad2/></div>
       <div className="player-quiz-card">
-        <div className="player-quiz-meta"><span>تحدي معلومات كرة القدم</span><span>{quizDone?QUIZ.length:quizIndex+1} / {QUIZ.length}</span></div>
-        {!quizDone?<><h4>{QUIZ[quizIndex].q}</h4><div className="player-quiz-options">{QUIZ[quizIndex].a.map((answer,index)=><button type="button" key={answer} className={quizAnswer===index?"selected":""} onClick={()=>setQuizAnswer(index)}>{answer}</button>)}</div><button type="button" className="player-action-button" disabled={quizAnswer===null} onClick={nextQuestion}>{quizIndex===QUIZ.length-1?"إنهاء التحدي":"السؤال التالي"}</button></>:<div className="player-quiz-result"><Trophy size={30}/><h4>نتيجتك: {quizScore} من {QUIZ.length}</h4><button type="button" className="player-action-button" onClick={()=>{setQuizIndex(0);setQuizAnswer(null);setQuizScore(0);setQuizDone(false);}}>إعادة اللعب</button></div>}
+        <div className="player-quiz-meta"><span>ألعاب وتحديات LIORVEN</span><span>أفضل نتيجة: {bestScores[quizCategory]||0} / {quizQuestions.length}</span></div>
+        <div className="player-game-modes">{Object.entries(QUIZ_BANK).map(([key,game])=><button type="button" key={key} className={quizCategory===key?"active":""} onClick={()=>{setQuizCategory(key);setQuizIndex(0);setQuizAnswer(null);setQuizScore(0);setQuizDone(false);}}>{game.label}</button>)}</div>
+        <div className="player-quiz-meta"><span>{QUIZ_BANK[quizCategory].label}</span><span>{quizDone?quizQuestions.length:quizIndex+1} / {quizQuestions.length}</span></div>
+        {!quizDone?<><h4>{quizQuestions[quizIndex].q}</h4><div className="player-quiz-options">{quizQuestions[quizIndex].a.map((answer,index)=><button type="button" key={answer} className={quizAnswer===index?"selected":""} onClick={()=>setQuizAnswer(index)}>{answer}</button>)}</div><button type="button" className="player-action-button" disabled={quizAnswer===null} onClick={nextQuestion}>{quizIndex===quizQuestions.length-1?"إنهاء التحدي":"السؤال التالي"}</button></>:<div className="player-quiz-result"><Trophy size={30}/><h4>نتيجتك: {quizScore} من {quizQuestions.length}</h4><p>{quizScore===quizQuestions.length?"ممتاز! إجابات كاملة.":quizScore>=3?"أداء جيد، استمر في التدريب.":"حاول مرة أخرى وطوّر معلوماتك."}</p><button type="button" className="player-action-button" onClick={()=>{setQuizIndex(0);setQuizAnswer(null);setQuizScore(0);setQuizDone(false);}}>إعادة اللعب</button></div>}
       </div>
     </section>}
 
