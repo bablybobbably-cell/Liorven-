@@ -1,4 +1,5 @@
 import { normalizeAcademyProgress } from "./academy-progress.js";
+import { SUPPORTED_LOCALES, getLocaleDirection, normalizeLocale, translate } from "./i18n.js";
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@supabase/supabase-js";
 import { createRoot } from "react-dom/client";
@@ -200,6 +201,13 @@ function DashboardApp({ workspace = null }) {
   const [profileSaving, setProfileSaving] = useState(false);
   const [playerHistory, setPlayerHistory] = useState({ memberships:[], matches:[] });
   const [playerHistoryLoading, setPlayerHistoryLoading] = useState(false);
+  const [locale, setLocale] = useState(() => { try { return normalizeLocale(localStorage.getItem("liorven-locale")); } catch { return "ar"; } });
+  const t = key => translate(key, locale);
+  useEffect(() => {
+    try { localStorage.setItem("liorven-locale", locale); } catch { /* Keep the selected language for this session. */ }
+    document.documentElement.lang = locale;
+    document.documentElement.dir = getLocaleDirection(locale);
+  }, [locale]);
 
   const save = (next) => {
     setData(next);
@@ -386,7 +394,7 @@ function DashboardApp({ workspace = null }) {
   const searchable = ["academies", "teams", "players", "coaches"].includes(active);
   const rows = searchable ? data[active].filter(r => JSON.stringify(r).includes(search)) : [];
 
-  return <div className="app-shell">
+  return <div className="app-shell" lang={locale} dir={getLocaleDirection(locale)}>
     <PWAController />
     <aside className={`sidebar ${sidebarOpen ? "open" : ""}`}>
       <div className="brand">
@@ -394,17 +402,17 @@ function DashboardApp({ workspace = null }) {
         <div><div className="brand-name">LIORVEN</div><div className="brand-sub">SPORTS MANAGEMENT</div></div>
         <button className="icon-btn close-menu" onClick={() => setSidebarOpen(false)}><X size={19}/></button>
       </div>
-      <div className="workspace"><span className="workspace-dot"/> مساحة العمل</div>
-      <div className="nav-caption">القائمة الرئيسية</div>
+      <div className="workspace"><span className="workspace-dot"/> {t("workspace")}</div>
+      <div className="nav-caption">{t("mainMenu")}</div>
       <nav>{visibleNavItems.map(item => {
         const Icon = item.icon;
         return <button key={item.id} className={`nav-link ${active === item.id ? "selected" : ""}`}
           onClick={() => { setActive(item.id); setSidebarOpen(false); setSearch(""); }}>
-          <Icon size={18}/><span>{item.label}</span>{active === item.id && <ChevronLeft size={16} className="nav-arrow"/>}
+          <Icon size={18}/><span>{t("nav."+item.id)}</span>{active === item.id && <ChevronLeft size={16} className="nav-arrow"/>}
         </button>;
       })}</nav>
       <div className="sidebar-bottom">
-        <div className="secure"><ShieldCheck size={17}/><span>نسخة أولية للتجربة</span></div>
+        <div className="secure"><ShieldCheck size={17}/><span>{t("beta")}</span></div>
         <div className="version">LIORVEN Core · v{APP_VERSION}</div>
       </div>
     </aside>
@@ -414,11 +422,11 @@ function DashboardApp({ workspace = null }) {
       <header className="topbar">
         <div className="top-left">
           <button className="icon-btn mobile-menu" onClick={() => setSidebarOpen(true)}><Menu/></button>
-          <div className="breadcrumb">LIORVEN <span>/</span> {activeItem.label}</div>
+          <div className="breadcrumb">LIORVEN <span>/</span> {t("nav."+activeItem.id)}</div>
         </div>
         <div className="top-actions">
-          <SocialInboxBadge user={auth?.user} onClick={() => setActive("social")}/><button className="icon-btn" title="مركز الإشعارات" onClick={() => setActive("notifications")}><Bell size={18}/></button>
-          <div className="admin-chip"><div className="avatar">م</div><div><b>{auth?.user?.email || "مستخدم LIORVEN"}</b><small>حساب موثق</small></div><button className="btn secondary small" onClick={() => auth?.signOut?.()}>خروج</button></div>
+          <SocialInboxBadge user={auth?.user} onClick={() => setActive("social")}/><button className="icon-btn" title={t("notifications")} aria-label={t("notifications")} onClick={() => setActive("notifications")}><Bell size={18}/></button><select className="language-select" value={locale} onChange={event => setLocale(normalizeLocale(event.target.value))} aria-label={t("language")} title={t("translationScope")}>{SUPPORTED_LOCALES.map(item=><option key={item.code} value={item.code}>{item.label}</option>)}</select>
+          <div className="admin-chip"><div className="avatar">م</div><div><b>{auth?.user?.email || "مستخدم LIORVEN"}</b><small>{t("verified")}</small></div><button className="btn secondary small" onClick={() => auth?.signOut?.()}>{t("logout")}</button></div>
         </div>
       </header>
 
