@@ -10,7 +10,7 @@ import "./style.css";
 import PlayerProfileExperience from "./PlayerProfileExperience.jsx";
 import SearchCenter from "./SearchCenter.jsx";
 
-const APP_VERSION = "1.10.18";
+const APP_VERSION = "1.10.19";
 
 const AuthContext = createContext(null);
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || "";
