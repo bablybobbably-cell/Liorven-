@@ -38,6 +38,13 @@ test("provides academy and notification interface labels in every locale", () =>
   }
 });
 
+test("provides messaging and voicemail labels in every supported locale", () => {
+  const keys = ["social.title","social.intro","social.inbox","social.requests","social.voicemail","social.directory","social.conversations","social.compose","social.send","social.incomingRequests","social.accept","social.reject","social.incomingVoicemail","social.listen","social.missedCalls","social.record","social.sendVoice","social.findPlayerCoach","social.search","social.viewProfile","social.requestContact","social.myFavorites"];
+  for (const locale of SUPPORTED_LOCALES) {
+    for (const key of keys) assert.notEqual(translate(key, locale), key, locale + ":" + key);
+  }
+});
+
 test("falls back to Arabic for missing keys", () => {
   assert.equal(translate("nav.e_academy", "en"), "Digital Academy");
   assert.equal(translate("missing.key", "en"), "missing.key");
