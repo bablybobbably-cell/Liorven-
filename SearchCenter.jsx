@@ -74,14 +74,23 @@ export default function SearchCenter({ data, organizationId, supabaseClient=null
     let alive=true;
     const timer=window.setTimeout(async()=>{
       setGlobalLoading(true);setGlobalNotice("");
-      const {data:rows,error}=await supabaseClient.rpc("search_public_player_directory",{
-        p_search:query.trim()||null,p_position:position.trim()||null,p_nationality:nationality||null,
-        p_foot:foot||null,p_min_age:minAge?Number(minAge):null,p_max_age:maxAge?Number(maxAge):null
-      });
-      if(!alive)return;
-      setGlobalLoading(false);
-      if(error){setGlobalResults([]);setGlobalNotice("تعذر البحث العام: "+error.message);}
-      else{setGlobalResults(rows||[]);setGlobalNotice((rows||[]).length?"":"لا توجد ملفات عامة معتمدة تطابق البحث.");}
+      try {
+        const {data:rows,error}=await supabaseClient.rpc("search_public_player_directory",{
+          p_search:query.trim()||null,p_position:position.trim()||null,p_nationality:nationality||null,
+          p_foot:foot||null,p_min_age:minAge?Number(minAge):null,p_max_age:maxAge?Number(maxAge):null
+        });
+        if(!alive)return;
+        if(error)throw error;
+        setGlobalResults(rows||[]);
+        setGlobalNotice((rows||[]).length?"":"لا توجد ملفات عامة معتمدة تطابق البحث.");
+      } catch(error) {
+        if(alive){
+          setGlobalResults([]);
+          setGlobalNotice("تعذر البحث العام: "+(error?.message||"Unknown error"));
+        }
+      } finally {
+        if(alive)setGlobalLoading(false);
+      }
     },350);
     return ()=>{alive=false;window.clearTimeout(timer);};
   },[searchMode,query,position,nationality,foot,minAge,maxAge,supabaseClient]);
