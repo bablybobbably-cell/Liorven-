@@ -9,6 +9,7 @@ import {
 import "./style.css";
 import PlayerProfileExperience from "./PlayerProfileExperience.jsx";
 import SearchCenter from "./SearchCenter.jsx";
+import PublicPlayerPassport from "./PublicPlayerPassport.jsx";
 
 const APP_VERSION = "1.10.19";
 
@@ -4869,6 +4870,10 @@ function ClubAffiliationLinkCenter() {
   </div>;
 }
 
-function App() { return <AuthGate/>; }
+function App() {
+  const publicPlayerMatch = window.location.pathname.match(/^\\/player\\/([0-9a-f-]{36})\\/?$/i);
+  if (publicPlayerMatch) return <PublicPlayerPassport supabaseClient={supabase} playerId={publicPlayerMatch[1]}/>;
+  return <AuthGate/>;
+}
 
 createRoot(document.getElementById("root")).render(<App/>);
