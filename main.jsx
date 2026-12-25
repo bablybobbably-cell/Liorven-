@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import "./style.css";
 import PlayerProfileExperience from "./PlayerProfileExperience.jsx";
+import CoachProfileExperience from "./CoachProfileExperience.jsx";
 import SearchCenter from "./SearchCenter.jsx";
 import PublicPlayerPassport from "./PublicPlayerPassport.jsx";
 import OfficialDocumentsCenter from "./OfficialDocumentsCenter.jsx";
@@ -4414,6 +4415,7 @@ function MySocialProfileSettings({ user, onOpenCommunication }) {
     {notice&&<p className="auth-notice" role="status">{notice}</p>}
   </section>
   {profile?.account_type==="player" && <PlayerProfileExperience user={user} profile={{...profile,display_name:displayName}} onOpenCommunication={onOpenCommunication} supabaseClient={supabase} selfProfile={true}/>}
+  {profile?.account_type==="coach" && <CoachProfileExperience user={user} language={language} supabaseClient={supabase}/>}
   <GuardianCallConsentCenter user={user}/>
   </>;
 }
