@@ -83,3 +83,23 @@ test("falls back to Arabic for missing keys", () => {
   assert.equal(translate("nav.e_academy", "en"), "Digital Academy");
   assert.equal(translate("missing.key", "en"), "missing.key");
 });
+
+test("does not silently fall back to Arabic for academy content in non-Arabic locales", () => {
+  const trackIds = ["technical","tactical","physical","positions"];
+  const lessonIds = ["ball-control","passing-receiving","dribbling-direction","shooting-basics","scan-before-receive","move-after-pass","space-positioning","warm-up","agility-basics","cool-down","goalkeeper-basics","defender-basics","midfielder-basics","forward-basics"];
+  const keys = [
+    "academy.title","academy.intro","academy.free","academy.tracks","academy.completed","academy.progress",
+    "academy.library","academy.choose","academy.basic","academy.lessons","academy.selected",
+    "academy.goal","academy.explain","academy.practice","academy.safety","academy.complete","academy.uncomplete",
+    "academy.week","academy.weekIntro","academy.day","academy.focus","academy.training","academy.duration",
+    "academy.save","academy.saving","academy.checking","academy.local","academy.disclaimer",
+    ...trackIds.flatMap(id => ["title","description"].map(part => "academy.track." + id + "." + part)),
+    ...lessonIds.flatMap(id => ["title","goal","explain","practice","safety","duration"].map(part => "academy.lesson." + id + "." + part)),
+    ...Array.from({length:6}, (_,i) => ["day","focus","work","time"].map(part => "academy.week." + i + "." + part)).flat()
+  ].filter(key => key !== "academy.week.3.time");
+  for (const locale of SUPPORTED_LOCALES.filter(item => item.code !== "ar")) {
+    for (const key of keys) {
+      assert.notEqual(translate(key, locale.code), translate(key, "ar"), locale.code + " silently falls back for " + key);
+    }
+  }
+});
