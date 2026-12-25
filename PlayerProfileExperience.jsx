@@ -64,6 +64,11 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
   const [registrationDocuments,setRegistrationDocuments]=useState([]);
   const [registrationLoading,setRegistrationLoading]=useState(false);
   const [registrationNotice,setRegistrationNotice]=useState("");
+  const [registrationDraft,setRegistrationDraft]=useState({date_of_birth:"",playing_position:"",preferred_foot:"",height_cm:"",weight_kg:""});
+  const [registrationSaving,setRegistrationSaving]=useState(false);
+  const [clubClaim,setClubClaim]=useState(null);
+  const [clubClaimName,setClubClaimName]=useState("");
+  const [clubClaimSaving,setClubClaimSaving]=useState(false);
   const displayName=profile?.display_name || user?.user_metadata?.display_name || "لاعب LIORVEN";
   const position=profile?.primary_position || profile?.position || "غير محدد";
   const nationality=profile?.nationality || "غير محددة";
@@ -103,24 +108,35 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
         setRegistrationLoading(false);return;
       }
       setRegistrationLoading(true);setRegistrationNotice("");
-      const [recordResult,affiliationResult,documentResult]=await Promise.all([
+      const [recordResult,affiliationResult,documentResult,claimResult]=await Promise.all([
         supabaseClient.from("player_records")
-          .select("user_id,date_of_birth,playing_position,registration_status,verified_at,rejection_reason,submitted_at,contact_phone")
+          .select("user_id,date_of_birth,playing_position,preferred_foot,height_cm,weight_kg,registration_status,verified_at,rejection_reason,submitted_at,contact_phone")
           .eq("user_id",user.id).maybeSingle(),
         supabaseClient.from("player_affiliations")
           .select("id,entity_type,organization_id,academy_id,status,joined_at")
           .eq("player_user_id",user.id).order("joined_at",{ascending:false}),
         supabaseClient.from("player_documents")
           .select("id,document_type,review_status,rejection_reason,submitted_at")
-          .eq("player_user_id",user.id).order("submitted_at",{ascending:false})
+          .eq("player_user_id",user.id).order("submitted_at",{ascending:false}),
+        supabaseClient.rpc("get_my_player_club_claim")
       ]);
       if(!alive)return;
       if(recordResult.error || affiliationResult.error || documentResult.error){
         setRegistrationNotice("تعذر تحميل بعض بيانات التسجيل والانتماء وفق صلاحيات الحساب. لم نعرض بيانات بديلة أو تقديرية.");
       }
-      setRegistrationRecord(recordResult.error?null:recordResult.data||null);
+      const record=recordResult.error?null:recordResult.data||null;
+      setRegistrationRecord(record);
+      setRegistrationDraft({
+        date_of_birth:record?.date_of_birth||"",
+        playing_position:record?.playing_position||"",
+        preferred_foot:record?.preferred_foot||"",
+        height_cm:record?.height_cm??"",
+        weight_kg:record?.weight_kg??""
+      });
       setRegistrationAffiliations(affiliationResult.error?[]:affiliationResult.data||[]);
       setRegistrationDocuments(documentResult.error?[]:documentResult.data||[]);
+      setClubClaim(claimResult.error?null:claimResult.data?.[0]||null);
+      setClubClaimName(claimResult.error?"":claimResult.data?.[0]?.club_name||"");
       setRegistrationLoading(false);
     }
     loadOwnRegistration();
@@ -143,6 +159,57 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
     loadMedia();
     return ()=>{alive=false;};
   },[supabaseClient,organizationId,mediaPlayerId]);
+  async function savePlayerRegistration(submit=false){
+    if(!selfProfile||!user?.id||!supabaseClient||registrationSaving)return;
+    const birth=registrationDraft.date_of_birth;
+    if(!birth||!registrationDraft.playing_position.trim()){
+      setRegistrationNotice("أكمل تاريخ الميلاد والمركز الأساسي قبل الحفظ.");
+      return;
+    }
+    const height=registrationDraft.height_cm===""?null:Number(registrationDraft.height_cm);
+    const weight=registrationDraft.weight_kg===""?null:Number(registrationDraft.weight_kg);
+    if(height!==null&&(!Number.isInteger(height)||height<50||height>250)){
+      setRegistrationNotice("الطول يجب أن يكون رقمًا صحيحًا بين 50 و250 سم.");return;
+    }
+    if(weight!==null&&(!Number.isFinite(weight)||weight<10||weight>250)){
+      setRegistrationNotice("الوزن يجب أن يكون بين 10 و250 كجم.");return;
+    }
+    const currentStatus=registrationRecord?.registration_status;
+    if(currentStatus==="approved"||currentStatus==="submitted"){
+      setRegistrationNotice("لا يمكن تعديل سجل معتمد أو قيد المراجعة من هذه الشاشة.");return;
+    }
+    setRegistrationSaving(true);setRegistrationNotice("");
+    const payload={
+      user_id:user.id,
+      date_of_birth:birth,
+      playing_position:registrationDraft.playing_position.trim(),
+      preferred_foot:registrationDraft.preferred_foot||null,
+      height_cm:height,
+      weight_kg:weight,
+      registration_status:submit?"submitted":"incomplete",
+      submitted_at:submit?new Date().toISOString():null
+    };
+    const query=registrationRecord
+      ? supabaseClient.from("player_records").update(payload).eq("user_id",user.id)
+      : supabaseClient.from("player_records").insert(payload);
+    const {data,error}=await query.select("user_id,date_of_birth,playing_position,preferred_foot,height_cm,weight_kg,registration_status,verified_at,rejection_reason,submitted_at").single();
+    setRegistrationSaving(false);
+    if(error){setRegistrationNotice("تعذر حفظ بيانات التسجيل: "+error.message);return;}
+    setRegistrationRecord(data);
+    setRegistrationNotice(submit?"تم إرسال بيانات التسجيل للمراجعة. لن يظهر الملف كمعتمد قبل مراجعة LIORVEN.":"تم حفظ مسودة بياناتك. يمكنك إرسالها للمراجعة عند اكتمالها.");
+  }
+  async function saveClubClaim(){
+    if(!supabaseClient||!user?.id||clubClaimSaving)return;
+    if(!registrationRecord){setRegistrationNotice("احفظ البيانات الأساسية للاعب أولًا قبل تسجيل الانتماء.");return;}
+    if(clubClaimName.trim().length<2){setRegistrationNotice("اكتب اسم النادي أو الجهة الرياضية بشكل صحيح.");return;}
+    setClubClaimSaving(true);setRegistrationNotice("");
+    const {error}=await supabaseClient.rpc("save_my_player_club_claim",{p_club_name:clubClaimName.trim()});
+    if(error){setRegistrationNotice("تعذر تسجيل طلب ربط النادي: "+error.message);setClubClaimSaving(false);return;}
+    const {data, error:readError}=await supabaseClient.rpc("get_my_player_club_claim");
+    setClubClaim(readError?null:data?.[0]||null);
+    setClubClaimSaving(false);
+    setRegistrationNotice(readError?"تم حفظ طلب الربط، لكن تعذر تحديث حالة العرض.":"تم تسجيل اسم النادي كطلب ربط غير موثق. سيظل بانتظار مراجعة وربط مالك LIORVEN.");
+  }
   async function uploadPlayerMedia(event){
     const file=event.target.files?.[0];event.target.value="";
     if(!file)return;
@@ -312,6 +379,27 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
     {tab==="registration"&&<section className="player-feature-section">
       <div className="player-section-heading"><div><span className="player-eyebrow">PLAYER REGISTRATION</span><h3>بيانات التسجيل والانتماء الرياضي</h3><p>بيانات حساب اللاعب نفسه كما هي محفوظة في LIORVEN.</p></div><ShieldCheck/></div>
       {!selfProfile?<div className="player-inline-note">هذه البيانات خاصة بصاحب الحساب، ولا تُعرض من ملف إداري أو ملف لاعب آخر.</div>:registrationLoading?<p className="player-inline-note">جارٍ تحميل بيانات التسجيل...</p>:<>
+        <section className="player-registration-edit">
+          <h4 className="player-subheading">استكمال البيانات الأساسية للاعب</h4>
+          <p className="player-inline-note">أدخل بياناتك بنفسك. الحفظ ينشئ مسودة، والإرسال ينقلها للمراجعة. لا تعتبر البيانات معتمدة قبل مراجعتها.</p>
+          {registrationRecord?.registration_status==="approved"||registrationRecord?.registration_status==="submitted"
+            ? <div className="player-inline-note">حالة السجل تمنع التعديل الذاتي حاليًا: {registrationRecord.registration_status==="approved"?"معتمد":"قيد المراجعة"}.</div>
+            : <div className="player-registration-form">
+                <label>تاريخ الميلاد<input type="date" value={registrationDraft.date_of_birth} onChange={e=>setRegistrationDraft(v=>({...v,date_of_birth:e.target.value}))}/></label>
+                <label>المركز الأساسي<input maxLength="80" value={registrationDraft.playing_position} onChange={e=>setRegistrationDraft(v=>({...v,playing_position:e.target.value}))} placeholder="مثال: ظهير أيمن"/></label>
+                <label>القدم المفضلة<select value={registrationDraft.preferred_foot} onChange={e=>setRegistrationDraft(v=>({...v,preferred_foot:e.target.value}))}><option value="">غير محدد</option><option value="right">اليمنى</option><option value="left">اليسرى</option><option value="both">كلتا القدمين</option></select></label>
+                <label>الطول (سم)<input type="number" min="50" max="250" value={registrationDraft.height_cm} onChange={e=>setRegistrationDraft(v=>({...v,height_cm:e.target.value}))}/></label>
+                <label>الوزن (كجم)<input type="number" min="10" max="250" step="0.1" value={registrationDraft.weight_kg} onChange={e=>setRegistrationDraft(v=>({...v,weight_kg:e.target.value}))}/></label>
+                <div className="player-registration-actions"><button type="button" className="player-action-button" disabled={registrationSaving} onClick={()=>savePlayerRegistration(false)}>حفظ المسودة</button><button type="button" className="player-action-button" disabled={registrationSaving} onClick={()=>savePlayerRegistration(true)}>{registrationSaving?"جارٍ الإرسال...":"إرسال للمراجعة"}</button></div>
+              </div>}
+          <h4 className="player-subheading">تسجيل الانتماء إلى نادٍ</h4>
+          <p className="player-inline-note">يمكنك كتابة اسم النادي حتى لو لم يكن مشتركًا في LIORVEN. سيظل الانتماء غير موثق حتى تتم مراجعته وربطه رسميًا.</p>
+          <div className="player-registration-form">
+            <label>اسم النادي<input maxLength="160" value={clubClaimName} onChange={e=>setClubClaimName(e.target.value)} placeholder="اكتب اسم النادي"/></label>
+            <div className="player-registration-actions"><button type="button" className="player-action-button" disabled={clubClaimSaving||!registrationRecord||registrationRecord.registration_status!=="approved"} onClick={saveClubClaim}>{clubClaimSaving?"جارٍ التسجيل...":"حفظ طلب ربط النادي"}</button></div>
+          </div>
+          {clubClaim&&<div className="player-inline-note">الانتماء: {clubClaim.club_name} · {clubClaim.status==="linked"?"تم ربط النادي داخل LIORVEN":"بانتظار ربط النادي — غير موثق"}</div>}
+        </section>
         {registrationRecord?<div className="player-career-stats">
           <div><b>{registrationRecord.registration_status==="approved"?"معتمد":registrationRecord.registration_status==="submitted"?"قيد المراجعة":registrationRecord.registration_status==="rejected"?"يحتاج استكمالًا":"غير مكتمل"}</b><small>حالة التسجيل</small></div>
           <div><b>{registrationRecord.date_of_birth||"—"}</b><small>تاريخ الميلاد</small></div>
@@ -323,7 +411,7 @@ export default function PlayerProfileExperience({ user, profile, onOpenCommunica
         {registrationDocuments.length?<div className="player-career-table"><table><thead><tr><th>نوع المستند</th><th>الحالة</th><th>تاريخ الإرسال</th><th>ملاحظة</th></tr></thead><tbody>{registrationDocuments.map(doc=><tr key={doc.id}><td>{doc.document_type==="identity"?"إثبات هوية":doc.document_type}</td><td>{doc.review_status==="approved"?"معتمد":doc.review_status==="rejected"?"مرفوض":doc.review_status==="pending"?"قيد المراجعة":doc.review_status}</td><td>{doc.submitted_at?new Date(doc.submitted_at).toLocaleDateString("ar-EG"):"—"}</td><td>{doc.rejection_reason||"—"}</td></tr>)}</tbody></table></div>:<p className="player-inline-note">لا توجد مستندات مسجلة.</p>}
         <h4 className="player-subheading">الانتماءات الرياضية</h4>
         {registrationAffiliations.length?<div className="player-career-table"><table><thead><tr><th>النوع</th><th>الحالة</th><th>تاريخ التسجيل</th></tr></thead><tbody>{registrationAffiliations.map(item=><tr key={item.id}><td>{item.entity_type==="club"?"نادي":item.entity_type==="academy"?"أكاديمية":"جهة رياضية"}</td><td>{item.status==="active"?"نشط":item.status==="pending"?"قيد المراجعة":item.status==="rejected"?"مرفوض":item.status||"—"}</td><td>{item.joined_at?new Date(item.joined_at).toLocaleDateString("ar-EG"):"—"}</td></tr>)}</tbody></table></div>:<p className="player-inline-note">لا توجد انتماءات موثقة مرتبطة بهذا الحساب. يمكن أن يكون اسم النادي المدخل في طلب الربط غير موثق حتى تتم مراجعته.</p>}
-        <div className="player-inline-note">حالة التسجيل لا تعني تلقائيًا اعتماد النادي أو الأكاديمية. بيانات الهاتف والمستندات لا تظهر في الجواز العام.</div>
+        <div className="player-inline-note">حالة التسجيل لا تعني تلقائيًا اعتماد النادي أو الأكاديمية. بيانات الهاتف والمستندات لا تظهر في الجواز العام. طلب النادي مستقل عن اعتماد هوية اللاعب ولا ينشئ انتماءً رسميًا قبل الربط.</div>
       </>}
       {registrationNotice&&<p className="player-media-notice" role="status">{registrationNotice}</p>}
     </section>}
