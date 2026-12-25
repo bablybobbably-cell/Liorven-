@@ -31,6 +31,13 @@ test("translates every visible primary navigation entry in all locales", () => {
   }
 });
 
+test("provides academy and notification interface labels in every locale", () => {
+  const keys = ["academy.title","academy.intro","academy.library","academy.goal","academy.practice","academy.safety","academy.week","academy.complete","notifications.title","notifications.refresh","notifications.readAll","notifications.total","notifications.unread","notifications.send","notifications.audience"];
+  for (const locale of SUPPORTED_LOCALES) {
+    for (const key of keys) assert.notEqual(translate(key, locale), key, locale + ":" + key);
+  }
+});
+
 test("falls back to Arabic for missing keys", () => {
   assert.equal(translate("nav.e_academy", "en"), "Digital Academy");
   assert.equal(translate("missing.key", "en"), "missing.key");
