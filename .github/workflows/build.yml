@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main]
+    branches: [main, liorven-e-academy-v1]
 
 permissions:
   contents: read
