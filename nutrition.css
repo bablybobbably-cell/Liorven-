@@ -314,3 +314,10 @@
 .nutrition-video-delivery-spec>div strong{text-align:left;font-weight:700}
 .nutrition-video-delivery-spec>small{display:block;margin-top:10px;color:#718184;font-size:10px;line-height:1.9}
 @media(max-width:520px){.nutrition-video-delivery-spec>div{flex-direction:column;gap:3px}.nutrition-video-delivery-spec>div strong{text-align:right}}
+
+
+.nutrition-video-name-suggestion{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0;padding:10px 12px;background:#183541;color:#f6f1e5;border:1px solid rgba(185,151,87,.45)}
+.nutrition-video-name-suggestion span{font-size:10px;line-height:1.8;overflow-wrap:anywhere}
+.nutrition-video-name-suggestion b{color:#d7b979;direction:ltr;unicode-bidi:embed}
+.nutrition-video-name-suggestion button{flex:none;padding:8px 11px;border:1px solid #b99757;background:transparent;color:#f6f1e5;font:inherit;font-size:10px;cursor:pointer}
+@media(max-width:520px){.nutrition-video-name-suggestion{align-items:stretch;flex-direction:column}.nutrition-video-name-suggestion button{width:100%}}
