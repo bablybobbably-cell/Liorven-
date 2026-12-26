@@ -139,3 +139,13 @@
 .nutrition-food-safety-reminder b{color:#8b7042}
 @media(max-width:900px){.nutrition-food-safety-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.nutrition-food-safety-grid{grid-template-columns:1fr}.nutrition-food-safety-grid article{min-height:0;padding:18px}.nutrition-food-safety-grid h3{margin:10px 0 7px}}
+
+
+/* Match-day guide connections to kitchen and hydration */
+.nutrition-training-recipes{grid-column:1/-1;padding:17px 19px;background:#fff;border:1px solid #e5dfd3}
+.nutrition-training-recipes h4{margin:0 0 11px;color:#193744;font-size:13px}
+.nutrition-training-recipes>div{display:flex;flex-wrap:wrap;gap:8px}
+.nutrition-training-recipes button,.nutrition-training-hydration-link{display:inline-flex;align-items:center;gap:7px;padding:9px 12px;border:1px solid #d8c9a8;background:#f8f5ed;color:#26434c;text-decoration:none;font:inherit;font-size:11px;cursor:pointer}
+.nutrition-training-recipes button:hover,.nutrition-training-hydration-link:hover{background:#eee5d2;border-color:#b99a5d}
+.nutrition-training-hydration-link{grid-column:1/-1;justify-self:start;margin-top:2px}
+@media(max-width:560px){.nutrition-training-recipes{padding:14px}.nutrition-training-recipes>div{display:grid;grid-template-columns:1fr}.nutrition-training-recipes button{justify-content:space-between}.nutrition-training-hydration-link{width:100%;justify-content:space-between}}
