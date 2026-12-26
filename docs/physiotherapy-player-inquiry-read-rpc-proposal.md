@@ -155,3 +155,18 @@ Reviewed live definition and grants for `public.get_public_player_passport(p_pla
 - The checked application source files on the development branch did not contain a call to `get_public_player_passport`; no active browser call site was located in `main.jsx` or `clubs-academies-directory.jsx`. This does not rule out an external consumer, so do not remove anonymous EXECUTE solely on this basis.
 
 **Assessment:** no direct private-contact, guardian, medical, or document leakage was found in the returned JSON. The material privacy gap is the absence of a separate publication/approval control for free-text skills and achievements. Before treating this endpoint as production-ready, either (a) explicitly define these fields as public whenever the passport is public and enforce safe-content moderation on entry creation, or (b) add an owner-controlled per-entry publication state and filter the public RPC to published entries only. Also verify the intended external/browser call site before changing anonymous access. No database changes or permission changes were made.
+
+
+### Medical-network RPC review — read-only
+
+Reviewed the live definitions, EXECUTE ACLs, and RLS policies for the five core medical-network functions:
+
+- `get_delegated_medical_professionals()`: authenticated-only EXECUTE. Returns only professional directory fields for verified, published, delegated profiles with a linked user account.
+- `get_my_assigned_medical_inquiries()`: authenticated-only EXECUTE. Joins the assigned professional profile to the caller's `auth.uid()`; requires the profile to remain verified, published, and delegated. Returns only inquiry ID, subject, message, status, and creation time. It does not expose unrelated inquiry rows or player contact fields.
+- `get_my_medical_inquiries()`: authenticated-only EXECUTE. Scopes to the original requester or a guardian for whom `private.guardian_has_player_permission(...,'view_progress')` returns true. Returns only ID, subject, status, response, and creation time.
+- `submit_medical_inquiry(...)`: authenticated-only EXECUTE. Explicitly rejects a null caller; requires an approved player record, requester identity or guardian `view_progress` permission, guardian consent when the player is a minor, and a verified/published/delegated selected professional.
+- `respond_to_medical_inquiry(...)`: authenticated-only EXECUTE. Requires a response of at least 10 characters and the assigned professional profile to belong to the caller and remain verified, published, and delegated; updates response, answered status, responded_at, and updated_at.
+
+Both `platform_medical_inquiries` and `platform_medical_professionals` have RLS enabled and currently expose only owner-wide policies guarded by `private.is_platform_owner()`. No broad professional SELECT policy was found. The shared guardian permission helper uses a fixed empty search_path and checks active guardian links, the requested permission, and adult delegation timestamps for players who have reached adulthood.
+
+**Assessment:** the inspected medical inquiry RPCs have appropriate caller/assignment/guardian checks and limited projections. Keep direct table reads closed; continue using these scoped RPCs. This review did not test with separate live user sessions, so it is a definition-and-policy audit, not an end-to-end authorization test. No schema, grant, policy, or data changes were made.
