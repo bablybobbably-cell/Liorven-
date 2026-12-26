@@ -1,32 +1,74 @@
-# LIORVEN — secure physiotherapy inbox access
+# LIORVEN — secure physiotherapy inquiry access
 
-Status: **proposal only for the delegated-professional inbox**. No database changes were applied.
+Status: **implementation proposal only**. The live database has been inspected read-only; no schema changes have been applied.
 
-## Live-schema findings (read-only inspection, 2026-12-26)
+## Verified live schema
 
-- RLS is enabled on `public.platform_physiotherapy_inquiries`.
-- The only direct-table policy is `platform_physiotherapy_inquiries_owner_all`; player and professional clients must not query the table directly.
-- A player-facing RPC already exists: `public.get_my_physiotherapy_inquiries()`. It is `STABLE SECURITY DEFINER` with a fixed search path and returns only `id, subject, status, response, created_at`. Its predicate scopes rows to the requester or a guardian with `view_progress` permission.
-- The player UI now uses that existing RPC and displays only the fields it actually returns. It does not attempt to read the table or infer a physiotherapist name.
-- No professional-inbox RPC currently exists. The professional portal must not query the table directly.
-- The table has `created_at` and `updated_at`, but no `responded_at` column. `updated_at` defaults to `now()` on insert; the current response function does not update it.
+- RLS is enabled on `public.platform_physiotherapy_inquiries` and `public.platform_physiotherapist_profiles`.
+- Each table currently has only its owner-only `FOR ALL` policy.
+- Authenticated currently has table-level SELECT grants on both tables, so adding a broad SELECT policy would expose every column of matching inquiry rows. **Do not add a professional SELECT policy to the table.**
+- A player-facing RPC already exists: `public.get_my_physiotherapy_inquiries()`. It is `SECURITY DEFINER` and scopes rows to `requester_id = auth.uid()` or the guardian permission helper for `player_user_id`. It returns only `id, subject, status, response, created_at`.
+- No professional-inbox RPC currently exists.
+- The inquiry table has `requester_id`, `player_user_id`, `assigned_profile_id`, `requester_is_minor`, `response`, `created_at`, and `updated_at`; it has no `responded_at`.
+- The existing response RPC verifies the assigned verified, delegated profile but does not update `updated_at`.
+- The `private` schema is usable by `authenticated`.
 
-## Proposed SQL for the delegated-professional inbox
+## Recommended SQL change
 
-Review before applying. This is not applied to Supabase.
+Use a tightly scoped function in the non-exposed `private` schema to read only the assigned professional's inbox. Expose a small public, invoker wrapper for the browser RPC. This avoids granting professionals direct table access to the full inquiry row.
 
 ```sql
+create or replace function private.get_my_assigned_physiotherapy_inquiries()
+returns table (
+  id uuid, subject text, question text, status text, response text,
+  created_at timestamptz, responded_at timestamptz,
+  requester_is_minor boolean
+)
+language sql stable security definer
+set search_path = pg_catalog
+as $function$
+  select q.id, q.subject, q.question, q.status, q.response,
+         q.created_at,
+         case when q.response is not null then q.updated_at else null end,
+         q.requester_is_minor
+  from public.platform_physiotherapy_inquiries q
+  join public.platform_physiotherapist_profiles p
+    on p.id = q.assigned_profile_id
+  where (select auth.uid()) is not null
+    and p.user_id = (select auth.uid())
+    and p.verification_status = 'verified'
+    and p.response_delegated = true
+  order by q.created_at desc;
+$function$;
+
+revoke all on function private.get_my_assigned_physiotherapy_inquiries() from public, anon;
+grant execute on function private.get_my_assigned_physiotherapy_inquiries() to authenticated;
+
+create or replace function public.get_my_assigned_physiotherapy_inquiries()
+returns table (
+  id uuid, subject text, question text, status text, response text,
+  created_at timestamptz, responded_at timestamptz,
+  requester_is_minor boolean
+)
+language sql stable security invoker
+set search_path = pg_catalog
+as $function$
+  select * from private.get_my_assigned_physiotherapy_inquiries();
+$function$;
+
+revoke all on function public.get_my_assigned_physiotherapy_inquiries() from public, anon;
+grant execute on function public.get_my_assigned_physiotherapy_inquiries() to authenticated;
+
+-- Preserve the existing authorization check and stamp the actual reply time.
 create or replace function public.respond_to_physiotherapy_inquiry(
-  p_inquiry_id uuid,
-  p_response text
+  p_inquiry_id uuid, p_response text
 )
 returns void
-language plpgsql
-security definer
+language plpgsql security definer
 set search_path = pg_catalog, public
 as $function$
 begin
-  if auth.uid() is null then
+  if (select auth.uid()) is null then
     raise exception 'authentication_required';
   end if;
   if char_length(btrim(p_response)) < 10 then
@@ -40,8 +82,8 @@ begin
   from public.platform_physiotherapist_profiles p
   where q.id = p_inquiry_id
     and q.assigned_profile_id = p.id
-    and p.user_id = auth.uid()
-    and p.response_delegated
+    and p.user_id = (select auth.uid())
+    and p.response_delegated = true
     and p.verification_status = 'verified';
 
   if not found then
@@ -50,49 +92,25 @@ begin
 end;
 $function$;
 
-create or replace function public.get_my_assigned_physiotherapy_inquiries()
-returns table (
-  id uuid,
-  subject text,
-  question text,
-  status text,
-  response text,
-  created_at timestamptz,
-  responded_at timestamptz,
-  requester_is_minor boolean
-)
-language sql
-stable
-security definer
-set search_path = pg_catalog, public
-as $function$
-  select q.id, q.subject, q.question, q.status, q.response,
-         q.created_at,
-         case when q.response is not null then q.updated_at else null end,
-         q.requester_is_minor
-  from public.platform_physiotherapy_inquiries q
-  join public.platform_physiotherapist_profiles p
-    on p.id = q.assigned_profile_id
-  where auth.uid() is not null
-    and p.user_id = auth.uid()
-    and p.verification_status = 'verified'
-    and p.response_delegated = true
-  order by q.created_at desc;
-$function$;
-
-revoke all on function public.get_my_assigned_physiotherapy_inquiries() from public;
-revoke all on function public.get_my_assigned_physiotherapy_inquiries() from anon;
-grant execute on function public.get_my_assigned_physiotherapy_inquiries() to authenticated;
+revoke all on function public.respond_to_physiotherapy_inquiry(uuid,text) from public, anon;
+grant execute on function public.respond_to_physiotherapy_inquiry(uuid,text) to authenticated;
 ```
 
-## Verification required before applying
+## Required security tests before applying
 
-1. Confirm the RPC owner is a trusted database role and the function grants are limited to authenticated users.
-2. Unrelated authenticated user: zero rows.
-3. Delegated verified professional: sees only inquiries assigned to their own profile.
-4. Non-delegated or unverified professional: zero rows.
-5. Anonymous execution is denied.
-6. Confirm the response RPC updates `updated_at` and the inbox RPC returns a response timestamp only after a reply exists.
-7. Confirm no direct-table SELECT policy is added for players or professionals.
+1. Anonymous calls to both public RPCs are denied.
+2. An unrelated signed-in account gets zero inbox rows.
+3. A verified, delegated professional sees only inquiries assigned to their profile.
+4. A verified but non-delegated professional gets zero rows.
+5. An unverified professional gets zero rows.
+6. A professional cannot select the inquiry table directly to read other rows; do not add a broad table policy.
+7. A professional cannot respond to another profile's inquiry.
+8. A successful response changes `updated_at`; `responded_at` is null until a response exists.
+9. Player and guardian RPC behavior remains unchanged.
+10. Run Supabase security advisors and database tests after migration.
 
-Do not apply this proposal to the live project until reviewed and explicitly approved.
+## Current application state
+
+- Player portal uses the existing player-scoped RPC and renders only fields it returns.
+- Professional portal calls `public.get_my_assigned_physiotherapy_inquiries()`; until this SQL is reviewed and applied, the UI intentionally shows a safe unavailable message.
+- No production database mutation, deployment, or PR merge has occurred.
