@@ -117,6 +117,14 @@ begin
     raise exception 'invalid_page_type';
   end if;
 
+  if p_page_name is null or nullif(btrim(p_page_name), '') is null then
+    raise exception 'page_name_required';
+  end if;
+
+  if p_contact_name is null or nullif(btrim(p_contact_name), '') is null then
+    raise exception 'contact_name_required';
+  end if;
+
   if p_page_type = 'club'
      and nullif(btrim(p_age_groups), '') is null then
     raise exception 'club_age_groups_required';
@@ -212,6 +220,7 @@ If staging acceptance fails, roll back the transaction before commit. If a commi
 
 - This file is a review artifact, not a runnable production migration.
 - No SQL in this document has been executed.
+- A second static review against the live function and column nullability found that required page/contact names could otherwise fail only at the table constraint; the proposal now rejects NULL/blank values explicitly.
 - No live database, UI, RLS, grants, or storage configuration was changed.
 - No isolated staging project was available/created, so no migration test or acceptance test is claimed.
 - UI support must remain disabled until staging verification passes.
