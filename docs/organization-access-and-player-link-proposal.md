@@ -137,9 +137,18 @@ Approval must run as one server-side transaction:
 
 The existing player account, canonical player record, profile, history, and media remain the same. No silent transfer, no duplicate player account, no direct organization-to-organization move.
 
-If the current schema's uniqueness/index rules prevent more than one active affiliation, preserve that invariant unless the product owner explicitly approves a separate multi-affiliation design. Do not invent simultaneous club/academy access.
+Current indexes already support multiple active academy affiliations across different academies, but they do not enforce the user's one-active-club rule globally across different clubs. Before implementation, inspect existing active data for players with more than one active club affiliation. If conflicts exist, stop for owner resolution; do not auto-end rows. Prepare a separate reviewed migration adding a partial unique index on `player_user_id` for active `entity_type='club'` rows after the data check. Preserve the existing per-academy uniqueness so one player cannot be duplicated in the same academy. Multiple academies plus one club must remain valid.
 
-## 8. Guardian and minor privacy
+## 8. Approved player affiliation and commercial rules
+
+- One canonical LIORVEN player account and one `player_records.user_id` record only.
+- A player may have zero or one active club affiliation at a time.
+- A player may have active affiliations with multiple academies simultaneously; each academy relationship is separately scoped and audited.
+- A club affiliation and any number of academy affiliations may coexist. Adding or leaving an academy does not alter club affiliation or other academy affiliations.
+- Joining a second club is not allowed while another active club affiliation exists. A club change requires an explicit owner-approved transfer, preserving the old affiliation as ended history.
+- Club and academy registration/subscription on LIORVEN is free. Revenue is from optional paid LIORVEN services the player chooses to request later; no mandatory player subscription is implied by organization membership.
+
+## 9. Guardian and minor privacy
 
 - Guardian access requires an active verified `guardian_links` row and the appropriate permission flag.
 - A guardian can read only their linked child's allowed fields; never another child in the same team.
@@ -149,7 +158,7 @@ If the current schema's uniqueness/index rules prevent more than one active affi
 - Missing, expired, or withdrawn consent blocks the corresponding image/media use.
 - No public child roster, child profile, attendance, evaluations, or private media.
 
-## 9. RLS and RPC strategy
+## 10. RLS and RPC strategy
 
 Do not grant broad raw-table access to solve UI requirements.
 
@@ -164,7 +173,7 @@ Preferred pattern:
 - Review all existing policies before changing them. The future migration must explicitly remove or narrow the current broad member-read policies on child roster and attendance tables, while preserving player-self and guardian-specific access.
 - Do not use a UI-only visibility check as authorization.
 
-## 10. Proposed logical records (not final SQL names)
+## 11. Proposed logical records (not final SQL names)
 
 - `organization_permission_grants`: owner-managed role/capability grants, organization and optional team scope, active/revoked status, grantor, timestamps.
 - `coach_account_links`: owner-verified coach profile to auth user mapping, unique active link, audit history.
@@ -176,7 +185,7 @@ Preferred pattern:
 
 Do not create these tables until a final migration plan has checked existing tables, indexes, triggers, constraints, grants, and RLS.
 
-## 11. Required negative and acceptance tests
+## 12. Required negative and acceptance tests
 
 1. Anonymous user can read approved public organization card data only.
 2. Anonymous user cannot query raw organizations, academies, players, affiliations, attendance, guardian links, or memberships.
@@ -194,14 +203,18 @@ Do not create these tables until a final migration plan has checked existing tab
 14. Existing player detection returns neutral wording and does not disclose account existence or identifiers.
 15. A pending link request cannot alter player affiliation or team membership.
 16. A non-owner cannot approve or execute a transfer, even by calling the RPC directly.
-17. Owner approval preserves the same canonical `player_records.user_id` and records the prior affiliation as ended history.
-18. A club cannot create an academy-shaped affiliation or vice versa.
-19. A team/branch from another organization is rejected.
-20. Concurrent duplicate link requests cannot create two active affiliations.
-21. Audit events cannot be updated, deleted, or truncated by ordinary users.
-22. The same authorization tests pass for club and academy flows.
+17. Owner approval preserves the same canonical `player_records.user_id` and records any ended club affiliation as history.
+18. One player cannot have two active club affiliations, including across different club organizations.
+19. A player can have multiple active academy affiliations simultaneously, and these can coexist with one active club affiliation.
+20. Adding or removing one academy affiliation does not change any other academy or club affiliation.
+21. A club transfer requires owner approval and preserves the previous club affiliation as ended history.
+22. A club cannot create an academy-shaped affiliation or vice versa.
+23. A team/branch from another organization is rejected.
+24. Concurrent duplicate link requests cannot create duplicate active affiliations for the same academy or more than one active club affiliation.
+25. Audit events cannot be updated, deleted, or truncated by ordinary users.
+26. The same authorization tests pass for club and academy flows.
 
-## 12. Delivery gates
+## 13. Delivery gates
 
 1. Complete a final read-only review of indexes, triggers, grants, function ownership, and current player-affiliation rows/uniqueness behavior.
 2. Confirm the approved role-to-capability matrix with actual existing role values.
@@ -211,12 +224,12 @@ Do not create these tables until a final migration plan has checked existing tab
 6. Run build, RLS tests under anon/authenticated role contexts, negative ID-tampering tests, and preview tests.
 7. Keep PR draft; no production merge, live migration, or public activation without explicit user approval.
 
-## 13. Explicit non-claims
+## 14. Explicit non-claims
 
 This proposal is not a deployed security system. No migration, RLS change, RPC, storage policy, UI route, or production feature described here has been applied by writing this document.
 
 
-## 14. Follow-up read-only audit: indexes, triggers, grants, and RLS flags (2026-12-26)
+## 15. Follow-up read-only audit: indexes, triggers, grants, and RLS flags (2026-12-26)
 
 Only PostgreSQL catalog metadata was queried. No DDL, grant, policy, or data mutation was performed.
 
