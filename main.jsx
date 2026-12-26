@@ -1747,13 +1747,18 @@ function PhysiotherapyPublicNetwork(){
   const [redFlags,setRedFlags]=useState({deformity:"no",numbness:"no",cannotBearWeight:"no",severePain:"no",rapidSwelling:"no",openWound:"no"});
   const [triageResult,setTriageResult]=useState("");
   const [triageLevel,setTriageLevel]=useState("");
+  const [injuryReport,setInjuryReport]=useState("");
   function assessInjury(e){
     e.preventDefault();
     const urgent=Object.values(redFlags).some(v=>v==="yes");
     const uncertain=Object.values(redFlags).some(v=>v==="unsure");
+    if(!injuryStory.trim()){setTriageLevel("review");setTriageResult("اكتب وصفًا مختصرًا لما حدث حتى يتكوّن ملخص واضح.");return;}
     if(urgent){setTriageLevel("urgent");setTriageResult("إجابتك تتضمن علامة تحذير. أوقف اللعب ولا تحاول اختبار الطرف المصاب أو تحريكه بالقوة. اطلب تقييمًا طبيًا عاجلًا الآن، واتصل بخدمات الطوارئ المحلية إذا كانت الإصابة شديدة أو يوجد تشوه أو جرح خطير أو فقدان إحساس.");}
     else if(uncertain){setTriageLevel("review");setTriageResult("هناك إجابة غير مؤكدة. لا يمكن استبعاد وجود إصابة مهمة عبر هذا النموذج. أوقف النشاط المسبب للألم واطلب تقييمًا من مختص مؤهل في أقرب وقت، خاصة إذا استمر الألم أو التورم.");}
     else{setTriageLevel("general");setTriageResult("لم تُحدد إجاباتك علامات التحذير المدرجة هنا، لكن ذلك لا يستبعد إصابة تحتاج إلى فحص. أوقف النشاط الذي يسبب الألم، وراقب الأعراض، واطلب تقييمًا من مختص إذا استمر الألم أو زاد أو ظهر تورم أو صعوبة في الحركة.");}
+    const flagLabels={deformity:"تشوه واضح",numbness:"فقدان إحساس أو تنميل",cannotBearWeight:"عدم القدرة على تحميل الوزن",severePain:"ألم شديد أو متفاقم",rapidSwelling:"تورم كبير أو سريع",openWound:"جرح مفتوح أو نزيف شديد"};
+    const flagSummary=Object.entries(redFlags).map(([key,value])=>flagLabels[key]+": "+(value==="yes"?"نعم":value==="unsure"?"غير متأكد":"لا")).join("؛ ");
+    setInjuryReport("ملخص معلومات أولية من اللاعب — ليس تشخيصًا طبيًا\\nالموضع: "+injuryArea+"\\nبداية المشكلة: "+injuryOnset+"\\nوصف اللاعب: "+injuryStory.trim()+"\\nعلامات التحذير حسب إجابات اللاعب: "+flagSummary+"\\nنتيجة إرشاد السلامة: "+(urgent?"توجد علامة تستدعي تقييمًا عاجلًا":uncertain?"توجد إجابة غير مؤكدة وتلزم مراجعة مختص":"لم تُذكر العلامات المحددة في هذا النموذج")+"\\nأُعدّ الملخص: "+new Date().toLocaleString("ar-EG"));
   }
 
   async function refresh(){
@@ -1896,7 +1901,7 @@ function PhysiotherapyPublicNetwork(){
         </div>
         <button className="btn primary" type="submit">اعرض إرشاد السلامة الأولي</button>
       </form>
-      {triageResult&&<div className={"triage-result "+triageLevel} role="alert"><b>{triageLevel==="urgent"?"تنبيه: اطلب رعاية عاجلة":triageLevel==="review"?"يلزم تقييم مختص":"إرشاد عام فقط"}</b><p>{triageResult}</p><small>الموضع: {injuryArea} · بداية المشكلة: {injuryOnset}</small></div>}
+      {triageResult&&<div className={"triage-result "+triageLevel} role="alert"><b>{triageLevel==="urgent"?"تنبيه: اطلب رعاية عاجلة":triageLevel==="review"?"يلزم تقييم مختص":"إرشاد عام فقط"}</b><p>{triageResult}</p><small>الموضع: {injuryArea} · بداية المشكلة: {injuryOnset}</small>{injuryReport&&<div style={{marginTop:14,display:"flex",gap:10,flexWrap:"wrap"}}><button type="button" className="btn secondary" onClick={()=>{setSubject("طلب تقييم إصابة — "+injuryArea);setQuestion(injuryReport);document.getElementById("medical-inquiry")?.scrollIntoView({behavior:"smooth",block:"start"});setNotice("تم تجهيز ملخص الإصابة داخل نموذج الاستفسار. راجعه واختر الأخصائي ووافق قبل الإرسال.");}}>استخدم الملخص في استفسار خاص</button><button type="button" className="btn secondary" onClick={()=>{if(navigator.clipboard?.writeText)navigator.clipboard.writeText(injuryReport).then(()=>setNotice("تم نسخ الملخص."),()=>setNotice("تعذر النسخ؛ يمكنك استخدامه في نموذج الاستفسار."));else setNotice("النسخ غير متاح في هذا المتصفح.");}}>نسخ الملخص</button></div>}</div>}
       <p className="triage-disclaimer">لا يرسل هذا النموذج بياناتك إلى طبيب ولا ينشئ تشخيصًا أو تقريرًا طبيًا، ولا يستخدم نموذج ذكاء اصطناعي متصلًا. لا ترفع صورًا حساسة. عند الشك أو التدهور، اطلب تقييمًا طبيًا مباشرًا.</p>
     </section>
     <div className="medical-feature-strip">
