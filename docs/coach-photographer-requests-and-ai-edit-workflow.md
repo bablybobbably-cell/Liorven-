@@ -135,3 +135,41 @@ If a service fee applies, the owner sets it manually after reviewing the request
 7. Keep public coach-page publishing and all AI execution disabled until permissions, audit and acceptance tests pass.
 
 No live database migration, storage-policy change, AI-provider integration, paid service, or production deployment is authorized by this specification.
+
+
+## 10. Owner-mediated photographer selection, portfolio and rate cards — approved correction
+
+This section supersedes any wording above that could imply a player or coach contacts, books, or receives services directly from a photographer.
+
+### Photographer page
+- Every photographer who joins LIORVEN must maintain a page/profile displaying examples of their own work (portfolio).
+- Each photographer publishes their own clearly stated filming prices, with separate rate categories for:
+  - mini matches;
+  - junior/youth grassroots matches (براعم);
+  - youth age-group matches (ناشئين).
+- The photographer's page is for presenting work and published filming rates. It is not a direct booking, messaging, payment-collection, editing, or delivery channel.
+- Rates and portfolio content are subject to LIORVEN owner review and platform content rules before being shown publicly. Any later change to rates must be reflected clearly with an effective date.
+
+### Request and assignment flow
+1. A player or coach submits a filming request to the LIORVEN owner.
+2. The requester identifies the preferred photographer by selecting that photographer's LIORVEN profile. The request also states whether it is for a mini, براعم, or ناشئين match, plus the match/session details.
+3. The owner receives the request, reviews its details, the selected photographer, availability and published rate category, and may approve it, ask for clarification, or decline it.
+4. Only after the owner's approval does the owner forward the assignment to the selected photographer through the platform.
+5. The photographer receives the assignment from the owner only, then accepts/declines it and performs the filming if assigned.
+6. The photographer uploads the captured source material through the authorized private workflow to the owner. The owner reviews and makes it available to the requester according to the approved permissions and delivery path.
+
+### Strict role separation
+- A player or coach may choose a preferred photographer, but cannot send an assignment directly to that photographer or bypass the owner.
+- A photographer receives requests/assignments only from the owner; the photographer does not receive direct service requests from players or coaches.
+- The photographer's role is filming and uploading the captured material only. The photographer does not cut clips, edit videos, create CDs, prepare highlight reels, perform AI processing, collect post-production requests, or deliver post-production services.
+- After filming, any player or coach who wants clip cutting, a CD, a highlight video, performance analysis, or another post-production service submits a separate request to the owner. The AI performs the approved processing; the owner reviews and delivers the result privately to the requesting account.
+- Selecting a photographer does not itself confirm availability, booking, payment, permission to film, permission to process footage, or permission to publish it. Each required approval remains explicit and auditable.
+
+### Data and authorization implications
+- Store the requester's preferred photographer as a requested preference, separately from the owner-confirmed assigned photographer.
+- Only the owner can convert the preference into an actual assignment and transmit the assignment to the photographer.
+- Photographer portfolio assets and rate cards are distinct from private match source footage and post-production outputs.
+- Preserve separate consent scopes for capture, AI processing, private delivery, and public publication.
+- Do not reuse the existing photographer assignment table as a direct requester-to-photographer booking API. The existing photographer portal remains assignment-only and owner-mediated.
+
+This correction is a product/workflow specification only. It does not implement photographer pages, portfolio upload, rate cards, request UI, assignment notifications, payment collection, AI processing, or delivery functionality; and it does not authorize live database or storage changes.
