@@ -4140,7 +4140,7 @@ function WorkspaceGate({ user }) {
   }
 
   if (loadingWorkspace) return <div className="auth-screen" dir="rtl"><div className="auth-card"><div className="brand-mark">L</div><h1>LIORVEN</h1><p>جارٍ تحميل مساحة العمل والصلاحيات...</p></div></div>;
-  if (membershipLookupFailed || (playerAccount && playerLookupFailed)) return <div className="auth-screen" dir="rtl"><div className="auth-card"><div className="brand-mark">L</div><h1>LIORVEN</h1><p role="alert">تعذر التحقق من حالة الحساب والصلاحيات. لم نفتح مساحة اللاعب حفاظًا على أمان الحساب.</p><button className="btn secondary auth-submit" onClick={()=>window.location.reload()}>إعادة المحاولة</button></div></div>;
+  if (membershipLookupFailed || playerLookupFailed) return <div className="auth-screen" dir="rtl"><div className="auth-card"><div className="brand-mark">L</div><h1>LIORVEN</h1><p role="alert">تعذر التحقق من حالة الحساب والصلاحيات. لم نفتح مساحة اللاعب حفاظًا على أمان الحساب.</p><button className="btn secondary auth-submit" onClick={()=>window.location.reload()}>إعادة المحاولة</button></div></div>;
   if (membership?.role === "platform_owner") return <DashboardApp workspace={membership}/>;
   if (!membership && playerAccount && playerRecord?.registration_status === "approved" && playerRecord?.verified_at) return <PlayerWorkspace user={user} playerRecord={playerRecord}/>;
   if (!membership && playerAccount) return <PlayerSelfRegistrationStart user={user}/>;
