@@ -4009,6 +4009,22 @@ function SupportProfessionalReplyInbox(){
   return <><PublicSupportBoard networkType="mental_health" canRespond={access.some(p=>p.network_type==="mental_health"&&p.can_respond)}/><PublicSupportBoard networkType="behavioral" canRespond={access.some(p=>p.network_type==="behavioral"&&p.can_respond)}/><section className="panel"><div className="panel-head"><div><h2>الطلبات السرية المسندة إليك</h2><p>لا تظهر لك إلا الطلبات التي أسندتها إدارة LIORVEN إلى ملفك المهني.</p></div><button className="btn secondary small" onClick={refresh} disabled={loading}>تحديث</button></div>{notice&&<div className="notice" role="status">{notice}</div>}{access.map(p=><small key={p.profile_id}>{p.full_name} · {p.network_type==="behavioral"?"تعديل السلوك":"الصحة النفسية"} · {p.can_respond?"صلاحية الرد مفعّلة":"صلاحية الرد غير مفعّلة"}</small>)}{items.map(q=><article className="support-inquiry" key={q.id}><b>{q.subject}</b><small>{q.network_type==="behavioral"?"تعديل السلوك":"الصحة النفسية"} · {new Date(q.created_at).toLocaleString("ar-EG")}</small><p>{q.message}</p>{q.professional_response?<div className="physio-response"><b>ردك المسجل</b><p>{q.professional_response}</p></div>:q.status!=="closed"?<><textarea rows="4" maxLength="5000" value={drafts[q.id]||""} onChange={e=>setDrafts(x=>({...x,[q.id]:e.target.value}))} placeholder="اكتب ردك المهني..."/><button className="btn primary" disabled={loading} onClick={()=>respond(q.id)}>إرسال الرد</button></>:<small>الطلب مغلق.</small>}</article>)}{!loading&&!items.length&&<div className="empty-state">لا توجد طلبات مسندة إليك حاليًا.</div>}</section></>;
 }
 
+function PlayerWorkspace({ user, playerRecord }) {
+  const playerName = user?.user_metadata?.full_name || user?.user_metadata?.name || "لاعب LIORVEN";
+  return <div className="auth-screen" dir="rtl">
+    <div className="auth-card workspace-card">
+      <div className="auth-brand"><div className="brand-mark">L</div><div><b>LIORVEN</b><small>مساحة اللاعب</small></div></div>
+      <h1>أهلاً بيك، {playerName}</h1>
+      <p className="auth-sub">تم اعتماد ملفك والتحقق منه. دي مساحة حسابك للاعب.</p>
+      <section className="auth-form" aria-label="حالة الحساب">
+        <div><b>حالة الملف</b><p>معتمد وموثّق</p></div>
+        <div><b>استوديو LIORVEN</b><p>خدمات مدفوعة تُطلب من المنصة، وينفّذها ويسلّمها مالك LIORVEN. استقبال الطلبات غير متاح حتى اكتمال نظام الصلاحيات والتسليم الخاص.</p></div>
+      </section>
+      <button className="btn secondary auth-submit" onClick={()=>supabase.auth.signOut()}>تسجيل الخروج</button>
+    </div>
+  </div>;
+}
+
 function WorkspaceGate({ user }) {
   const [membership, setMembership] = useState(null);
   const [socialEligible, setSocialEligible] = useState(false);
@@ -4022,6 +4038,9 @@ function WorkspaceGate({ user }) {
   const [organizationType, setOrganizationType] = useState("global_platform");
   const [notice, setNotice] = useState("");
   const [playerAccount, setPlayerAccount] = useState(false);
+  const [playerRecord, setPlayerRecord] = useState(null);
+  const [playerLookupFailed, setPlayerLookupFailed] = useState(false);
+  const [membershipLookupFailed, setMembershipLookupFailed] = useState(false);
 
   async function loadMembership() {
     setLoadingWorkspace(true);
@@ -4065,14 +4084,28 @@ function WorkspaceGate({ user }) {
         .eq("status", "active")
         .limit(100);
       if (!alive) return;
-      if (error) setNotice("تعذر تحميل مساحة العمل: " + error.message);
+      if (error) {
+        setNotice("تعذر التحقق من صلاحيات مساحة العمل. حاول مرة أخرى.");
+        setMembershipLookupFailed(true);
+        setLoadingWorkspace(false);
+        return;
+      }
       const rows = data || [];
       const activeMembership = rows.find(row => row.role === "platform_owner") || rows[0] || null;
       if (!activeMembership) {
-        const player = await supabase.from("player_records").select("user_id").eq("user_id",user.id).maybeSingle();
+        const player = await supabase.from("player_records").select("user_id,registration_status,verified_at").eq("user_id",user.id).maybeSingle();
         if (!alive) return;
-        setPlayerAccount(!player.error || user.user_metadata?.account_type === "player");
-      } else setPlayerAccount(false);
+        if (player.error) {
+          setPlayerLookupFailed(true);
+          setPlayerAccount(user.user_metadata?.account_type === "player");
+        } else {
+          setPlayerRecord(player.data || null);
+          setPlayerAccount(!!player.data || user.user_metadata?.account_type === "player");
+        }
+      } else {
+        setPlayerAccount(false);
+        setPlayerRecord(null);
+      }
       setMembership(activeMembership);
       const [playerRows,supportRows] = await Promise.all([supabase.rpc("get_my_physiotherapy_players"),supabase.rpc("get_my_support_promotion_profiles")]);
       if (!alive) return;
@@ -4107,7 +4140,9 @@ function WorkspaceGate({ user }) {
   }
 
   if (loadingWorkspace) return <div className="auth-screen" dir="rtl"><div className="auth-card"><div className="brand-mark">L</div><h1>LIORVEN</h1><p>جارٍ تحميل مساحة العمل والصلاحيات...</p></div></div>;
+  if (membershipLookupFailed || (playerAccount && playerLookupFailed)) return <div className="auth-screen" dir="rtl"><div className="auth-card"><div className="brand-mark">L</div><h1>LIORVEN</h1><p role="alert">تعذر التحقق من حالة الحساب والصلاحيات. لم نفتح مساحة اللاعب حفاظًا على أمان الحساب.</p><button className="btn secondary auth-submit" onClick={()=>window.location.reload()}>إعادة المحاولة</button></div></div>;
   if (membership?.role === "platform_owner") return <DashboardApp workspace={membership}/>;
+  if (!membership && playerAccount && playerRecord?.registration_status === "approved" && playerRecord?.verified_at) return <PlayerWorkspace user={user} playerRecord={playerRecord}/>;
   if (!membership && playerAccount) return <PlayerSelfRegistrationStart user={user}/>;
   if (physioPlayers.length && (!membership || ["player","guardian"].includes(membership.role))) return <PlayerPhysiotherapyPortal user={user} players={physioPlayers}/>;
   if (membership) return <DashboardApp workspace={membership}/>;
