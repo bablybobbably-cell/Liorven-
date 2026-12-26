@@ -252,3 +252,19 @@ Reviewed the live definitions, grants, audit-table access, and relevant triggers
 5. Test positive and negative authorization cases with actual separate sessions: active platform owner, organization admin, legacy account-role admin, ordinary authenticated user, and anonymous user. Also test that audit rows cannot be updated/deleted through exposed client roles.
 
 No role grants, policies, functions, table rows, application code, deployments, or PR state were changed in this review.
+
+
+### Owner RPC and professional-profile administration review — read-only
+
+Reviewed the live definitions, EXECUTE ACLs, fixed search paths, professional-profile RLS policies, and the `SupportNetworkAdmin` application component.
+
+- The owner-facing RPCs inspected (`get_platform_admin_management`, `get_platform_security_snapshot`, `get_platform_support_inquiries`, `get_platform_support_promotion_requests`, `assign_private_support_inquiry`, `update_platform_support_inquiry`, `update_platform_support_promotion_request`, and the support/medical/physiotherapy account-linking and delegation functions) check `private.is_platform_owner()` before returning owner-only information or making owner-only changes.
+- The inspected public-schema RPCs have EXECUTE for `authenticated` and `service_role` (plus postgres owner); no `anon` or `PUBLIC` EXECUTE grant was present in the inspected ACLs. Their search paths are fixed.
+- The three professional-profile tables (`platform_support_professionals`, `platform_medical_professionals`, `platform_physiotherapist_profiles`) have RLS enabled and only owner-wide policies whose USING and WITH CHECK expressions call `private.is_platform_owner()`. This keeps direct browser table access owner-scoped; it is not a broad professional read policy.
+- `SupportNetworkAdmin` reads and creates support-professional profiles directly through Supabase table queries, and directly updates verification/publication state. Those operations are subject to the owner-only RLS policy, but they do not pass through an audited owner RPC.
+- No user-defined audit trigger was found on the three professional-profile tables. The support account-linking and support/medical/physiotherapy delegation RPC definitions inspected also do not insert audit events or call the audit writer. By contrast, inquiry assignment and inquiry status-update RPCs do insert audit events with an administrative reason.
+- Therefore the authorization boundary is present, but the audit trail for professional creation, verification/publication/hiding, account linking, and delegation changes is incomplete. The UI's general claim that every sensitive administrative action is recorded is broader than the inspected implementation supports.
+
+**Recommendation — not applied:** route professional-profile creation and verification/publication/hiding through owner-only RPCs that require an administrative reason and write a structured audit event. Add equivalent audit writes to account-linking and delegation/revocation operations. Preserve the current owner-only RLS policies; do not add direct professional SELECT/UPDATE policies. Verify with separate owner, organization-admin, legacy account-role admin, ordinary authenticated, and anonymous sessions before activation.
+
+This was a read-only audit. No database schema, grants, policies, functions, rows, application code, deployment, or PR state were changed.
