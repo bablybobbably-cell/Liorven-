@@ -4404,13 +4404,15 @@ function PlayerPhysiotherapyPortal({user,players}) {
     const playerIds=[...new Set(players.map(p=>p.player_id).filter(Boolean))];
     const [inq,dir]=await Promise.all([
       playerIds.length
-        ? supabase.from("platform_physiotherapy_inquiries").select("id,player_id,subject,question,status,response,created_at,responded_at,assigned_profile_id").in("player_id",playerIds).order("created_at",{ascending:false}).limit(100)
+        ? supabase.rpc("get_my_physiotherapy_inquiries")
         : Promise.resolve({data:[],error:null}),
       supabase.rpc("get_delegated_physiotherapists")
     ]);
     setLoading(false);
-    if(inq.error){setItems([]);setNotice("تعذر تحميل استفساراتك. لم نعرض أي بيانات لحماية الخصوصية: "+inq.error.message);}
-    else setItems((inq.data||[]).filter(item=>playerIds.includes(item.player_id)));
+    if(inq.error){
+      setItems([]);
+      setNotice("متابعة الردود لم تُفعّل بعد على الخادم. لم نفتح قراءة الجدول مباشرة حفاظًا على خصوصية البيانات الصحية.");
+    } else setItems((inq.data||[]).filter(item=>playerIds.includes(item.player_id)));
     if(dir.error)setNotice("تعذر تحميل قائمة الأطباء المفوضين: "+dir.error.message);else{
       const rows=dir.data||[];setDoctors(rows);
       if(doctorId&&!rows.some(d=>d.id===doctorId))setDoctorId("");
