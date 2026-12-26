@@ -228,3 +228,27 @@ Reviewed `main.jsx` on `liorven-e-academy-v1` in addition to the database catalo
 **Required design before implementation:** new public posts should enter a non-public review state; only a dedicated owner-authorized moderation action should publish them after AI checks and human review. The queue should show only the minimum content needed for review, record reviewer/action/time/reason, support rejection and resubmission/appeal as product policy requires, and ensure public read/reply RPCs expose only approved published posts. AI screening must not be treated as a substitute for owner approval. Add tests for anonymous reads, pre-approval invisibility, post-approval visibility, rejection/hidden states, and non-owner attempts to publish.
 
 No application code, database schema, grants, policies, triggers, rows, deployment, or PR merge were changed in this review.
+
+
+### Owner authorization and audit-log access review — read-only, 2026-12-26
+
+Reviewed the live definitions, grants, audit-table access, and relevant triggers:
+
+- `private.is_platform_owner()` checks for an active `organization_members` row with role `platform_owner` in an active organization.
+- The private audit reader `private.read_audit_events(p_limit)` uses a different authorization rule: it accepts any caller with an `account_roles.role_code` of `owner` or `admin`. This does not match the platform-owner predicate used by the current owner administration RPCs. It may be intentional for a broader audit-admin role, but the policy needs an explicit decision; otherwise it risks granting audit visibility to a wider or stale role set.
+- The public wrapper `public.read_audit_events(p_limit)` is `SECURITY INVOKER` and delegates to the private reader. Its current EXECUTE ACL lists only `postgres` and `service_role`; it does **not** grant EXECUTE to `authenticated`. The private reader itself has EXECUTE for `authenticated`, but the browser-facing public wrapper remains unavailable to normal signed-in users under the inspected ACL. No application call to `read_audit_events` was found in the reviewed `main.jsx`.
+- The private audit table is protected by RLS, has no user-defined policies, and its table ACL in the inspected result grants access only to `postgres`. The private writer is `SECURITY DEFINER` with an empty fixed search_path and EXECUTE only for `postgres`; this supports writes from trusted trigger/function owners rather than direct client writes.
+- The audit reader caps requests to 1–200 rows and returns actor/target IDs, entity metadata, event type, and JSON details. Because details may include administrative reasons and other operational metadata, access should remain tightly scoped.
+- An audit trigger exists for `account_roles` insert/update/delete. No user-defined audit trigger was found on `organization_members`, `platform_support_professionals`, `platform_support_private_inquiries`, `platform_support_public_posts`, or `platform_support_public_replies`.
+- Some sensitive owner operations explicitly insert audit rows (for example, viewing private support inquiries, assigning private inquiries, and changing private inquiry status). However, the support admin UI directly inserts/updates professional profile rows for creation, verification/publication, linking, and profile suspension, while the corresponding reviewed operations do not consistently create audit events. The delegation toggle and account-linking RPC definitions also do not write an audit event. Therefore the audit trail is not complete for all owner actions in the support network.
+- The separate `get_platform_security_snapshot()` and `get_platform_admin_management()` functions are `SECURITY DEFINER` and call `private.is_platform_owner()`; they expose selected aggregate/recent audit data to the platform owner. This is distinct from the generic `read_audit_events` endpoint and does not fix its role-check mismatch or missing authenticated EXECUTE grant.
+
+**Assessment and recommendations — not applied:**
+
+1. Decide whether audit-log access belongs only to active platform owners or also to a separately defined admin role. Align the reader's authorization predicate with that decision; do not silently treat `account_roles.owner/admin` as equivalent to an active `organization_members.platform_owner`.
+2. If the application needs the generic audit reader, expose it through a narrowly granted authenticated RPC only after aligning the authorization predicate and reviewing every returned `details` field. Otherwise keep it unavailable to browser clients and use the owner-scoped security snapshot or a dedicated minimal audit view.
+3. Add explicit audit events for owner changes to professional profiles (create, verify, publish, hide, suspend, link account, delegate/revoke response). Record actor, target profile, old/new state, timestamp, and a required reason. Prefer audited owner-only RPCs over direct browser table updates.
+4. For public support post moderation, the eventual review/publish/reject actions must also be audited, including moderation reason and previous/new status.
+5. Test positive and negative authorization cases with actual separate sessions: active platform owner, organization admin, legacy account-role admin, ordinary authenticated user, and anonymous user. Also test that audit rows cannot be updated/deleted through exposed client roles.
+
+No role grants, policies, functions, table rows, application code, deployments, or PR state were changed in this review.
