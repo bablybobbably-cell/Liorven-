@@ -416,3 +416,12 @@ The record lookup must select only the fields required for routing and be constr
 5. Verify query failure is fail-closed and no player can supply another user's canonical ID.
 
 No code, database schema, grants, policies, storage objects or production routes are changed by this design note.
+
+
+## 15. Coach-originated filming and AI-edit requests
+
+The coach page is an additional request origin for the LIORVEN owner-operated media workflow. Coaches may request (1) a specific match to be filmed, (2) a specific training session to be filmed for possible addition to the coach page, or (3) owner-supervised AI editing of supplied or previously delivered media according to the coach's brief.
+
+These requests follow the separate workflow and access contract in `docs/coach-photographer-requests-and-ai-edit-workflow.md`. The owner reviews every request, assigns an approved photographer where filming is required, and explicitly approves any AI processing before it starts. Training media and AI outputs remain private until owner review and the relevant player/guardian/team publication permissions are verified. A coach request does not itself authorize filming, processing, private delivery to another person, or public publication.
+
+This is a workflow specification only. It does not activate coach request UI, create database objects, connect an AI provider, or change the existing photographer storage policies.
