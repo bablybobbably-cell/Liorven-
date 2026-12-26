@@ -1769,14 +1769,69 @@ function PhysiotherapyPublicNetwork(){
     if(error){setNotice("تعذر إرسال الاستفسار: "+error.message);return;}
     setSubject("");setQuestion("");setConsent(false);setGuardianConsent(false);setNotice("تم إرسال الاستفسار بسرية إلى الأخصائي الذي اخترته.");await refresh();
   }
-  return <div className="support-network-page" dir="rtl">
-    <div className="page-heading"><div><div className="eyebrow">LIORVEN PHYSIOTHERAPY NETWORK</div><h1>شبكة العلاج الطبيعي</h1><p>دليل أخصائيي العلاج الطبيعي الرياضي المعتمدين والاستفسارات الخاصة.</p></div><button className="btn secondary" onClick={refresh} disabled={loading}><RefreshCw size={16}/>تحديث</button></div>
+  return <div className="support-network-page liorven-medical-page" dir="rtl">
+    <style>{`
+      .liorven-medical-page{--med-navy:#071426;--med-blue:#102b49;--med-gold:#d8b66a;--med-cyan:#58d7d0;color:#eaf2fb}
+      .liorven-medical-page .medical-hero{position:relative;isolation:isolate;overflow:hidden;min-height:430px;border:1px solid rgba(216,182,106,.28);border-radius:28px;padding:clamp(26px,5vw,58px);margin:8px 0 26px;background:radial-gradient(ellipse at 76% 45%,rgba(31,145,164,.27),transparent 35%),radial-gradient(ellipse at 18% 8%,rgba(216,182,106,.16),transparent 32%),linear-gradient(118deg,#06101f 0%,#0b2039 52%,#102d49 100%);box-shadow:0 28px 80px rgba(0,0,0,.28),inset 0 1px rgba(255,255,255,.08)}
+      .liorven-medical-page .medical-hero:before{content:"";position:absolute;inset:-45%;z-index:-1;background:conic-gradient(from 30deg,transparent 0 28%,rgba(88,215,208,.08) 34%,transparent 42% 67%,rgba(216,182,106,.08) 73%,transparent 82%);animation:medical-orbit 24s linear infinite}
+      .liorven-medical-page .medical-hero:after{content:"";position:absolute;inset:0;z-index:-1;opacity:.2;background-image:linear-gradient(rgba(255,255,255,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.08) 1px,transparent 1px);background-size:42px 42px;mask-image:linear-gradient(90deg,transparent,#000)}
+      .liorven-medical-page .medical-hero-copy{position:relative;z-index:2;max-width:610px}
+      .liorven-medical-page .medical-kicker{display:inline-flex;align-items:center;gap:9px;color:var(--med-cyan);font-size:11px;font-weight:800;letter-spacing:2.6px}
+      .liorven-medical-page .medical-kicker:before{content:"";width:28px;height:1px;background:var(--med-gold);box-shadow:0 0 12px var(--med-gold)}
+      .liorven-medical-page .medical-hero h1{font-size:clamp(34px,5vw,62px);line-height:1.12;margin:18px 0 12px;color:#fff;font-weight:900;letter-spacing:-1.5px;text-shadow:0 5px 28px rgba(0,0,0,.35)}
+      .liorven-medical-page .medical-hero h1 span{display:block;color:var(--med-gold);font-size:.55em;letter-spacing:2px;margin-top:13px}
+      .liorven-medical-page .medical-hero-copy p{max-width:520px;color:#c7d7e7;font-size:15px;line-height:2;margin:0 0 24px}
+      .liorven-medical-page .medical-hero-actions{display:flex;flex-wrap:wrap;gap:12px}
+      .liorven-medical-page .medical-hero-actions a{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 21px;border-radius:13px;text-decoration:none;font-weight:800;transition:transform .25s,box-shadow .25s}
+      .liorven-medical-page .medical-hero-actions a:hover{transform:translateY(-3px)}
+      .liorven-medical-page .medical-cta-primary{background:linear-gradient(110deg,#f0d28e,#c39a4d);color:#102039;box-shadow:0 8px 30px rgba(216,182,106,.28)}
+      .liorven-medical-page .medical-cta-secondary{border:1px solid rgba(133,220,222,.45);background:rgba(255,255,255,.06);color:#e9ffff;backdrop-filter:blur(14px)}
+      .liorven-medical-page .medical-visual{position:absolute;inset:0 48% 0 0;pointer-events:none;display:grid;place-items:center;perspective:900px}
+      .liorven-medical-page .medical-joint{position:relative;width:min(31vw,310px);height:min(31vw,310px);min-width:210px;min-height:210px;border-radius:50%;background:radial-gradient(circle,rgba(87,220,217,.2),rgba(14,52,77,.1) 45%,transparent 70%);filter:drop-shadow(0 0 35px rgba(73,219,213,.24));animation:medical-float 7s ease-in-out infinite}
+      .liorven-medical-page .medical-joint:before,.liorven-medical-page .medical-joint:after{content:"";position:absolute;left:50%;width:72px;height:145px;transform:translateX(-50%);border:2px solid rgba(229,239,245,.82);background:linear-gradient(90deg,rgba(111,151,174,.15),rgba(245,248,250,.5),rgba(91,139,163,.12));box-shadow:0 0 22px rgba(88,215,208,.22),inset 0 0 20px rgba(255,255,255,.2);clip-path:polygon(28% 0,72% 0,100% 16%,83% 100%,17% 100%,0 16%)}
+      .liorven-medical-page .medical-joint:before{top:9px;border-radius:36px 36px 18px 18px}
+      .liorven-medical-page .medical-joint:after{bottom:9px;transform:translateX(-50%) rotate(180deg);border-radius:36px 36px 18px 18px}
+      .liorven-medical-page .medical-joint-core{position:absolute;z-index:2;left:50%;top:50%;width:106px;height:106px;transform:translate(-50%,-50%);border:1px solid rgba(216,182,106,.9);border-radius:50%;background:radial-gradient(circle at 35% 30%,#f4d99a,#b8893e 35%,#173a54 72%);box-shadow:0 0 22px rgba(216,182,106,.8),0 0 70px rgba(88,215,208,.32),inset 0 0 24px rgba(255,255,255,.35)}
+      .liorven-medical-page .medical-orbit{position:absolute;inset:8%;border:1px solid rgba(88,215,208,.28);border-radius:50%;transform:rotateX(68deg) rotateZ(-22deg);box-shadow:0 0 30px rgba(88,215,208,.12)}
+      .liorven-medical-page .medical-orbit.second{inset:0 16%;transform:rotateY(68deg) rotateZ(25deg);border-color:rgba(216,182,106,.3)}
+      .liorven-medical-page .medical-light{position:absolute;width:9px;height:9px;border-radius:50%;background:#9cfff3;box-shadow:0 0 10px 4px rgba(88,215,208,.6);top:19%;right:20%}
+      .liorven-medical-page .medical-feature-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:0 0 25px}
+      .liorven-medical-page .medical-feature{display:flex;align-items:center;gap:13px;padding:17px;border:1px solid rgba(125,177,198,.2);border-radius:17px;background:linear-gradient(140deg,rgba(15,42,67,.94),rgba(8,23,41,.92));box-shadow:inset 0 1px rgba(255,255,255,.06);color:#eaf4fc}
+      .liorven-medical-page .medical-feature-icon{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;border-radius:13px;color:var(--med-gold);background:linear-gradient(145deg,rgba(216,182,106,.2),rgba(88,215,208,.1));border:1px solid rgba(216,182,106,.24);font-size:20px}
+      .liorven-medical-page .medical-feature b{display:block;font-size:14px}.liorven-medical-page .medical-feature small{display:block;color:#9fb4c8;margin-top:4px;font-size:11px}
+      .liorven-medical-page .panel{border-color:rgba(130,166,190,.18);box-shadow:0 14px 38px rgba(0,0,0,.12)}
+      .liorven-medical-page .panel-head h2{color:#f1f7fc}
+      .liorven-medical-page .panel-head p,.liorven-medical-page .support-scope p{color:#a9bbcb}
+      .liorven-medical-page .support-privacy{border-color:rgba(88,215,208,.22);background:linear-gradient(110deg,rgba(15,53,71,.92),rgba(10,34,54,.92));color:#e6f5f7}
+      .liorven-medical-page .physio-doctor-card{border-color:rgba(132,177,199,.2)}
+      @keyframes medical-orbit{to{transform:rotate(360deg)}}@keyframes medical-float{0%,100%{transform:translateY(0) rotateY(-8deg)}50%{transform:translateY(-13px) rotateY(8deg)}}
+      @media(max-width:720px){.liorven-medical-page .medical-hero{min-height:540px;padding:28px 22px 220px}.liorven-medical-page .medical-visual{inset:auto 0 0;height:245px}.liorven-medical-page .medical-joint{width:205px;height:205px;min-width:205px;min-height:205px}.liorven-medical-page .medical-joint:before,.liorven-medical-page .medical-joint:after{height:94px;width:54px}.liorven-medical-page .medical-joint-core{width:76px;height:76px}.liorven-medical-page .medical-feature-strip{grid-template-columns:1fr;gap:9px}.liorven-medical-page .medical-feature{padding:12px}}
+      @media(prefers-reduced-motion:reduce){.liorven-medical-page .medical-hero:before,.liorven-medical-page .medical-joint{animation:none}}
+    `}</style>
+    <section className="medical-hero">
+      <div className="medical-hero-copy">
+        <div className="medical-kicker">LIORVEN MEDICAL &amp; RECOVERY</div>
+        <h1>من الإصابة<br/>إلى العودة <span>STRONGER. SAFER. SMARTER.</span></h1>
+        <p>رعاية رياضية تبدأ بالوصول إلى المختص المناسب، وتحترم خصوصية اللاعب في كل خطوة من رحلة التعافي.</p>
+        <div className="medical-hero-actions">
+          <a className="medical-cta-primary" href="#medical-inquiry">اطلب استشارة خاصة</a>
+          <a className="medical-cta-secondary" href="#medical-directory">اكتشف الأخصائيين</a>
+        </div>
+      </div>
+      <div className="medical-visual" aria-hidden="true"><div className="medical-joint"><i className="medical-orbit"/><i className="medical-orbit second"/><i className="medical-joint-core"/><i className="medical-light"/></div></div>
+    </section>
+    <div className="medical-feature-strip">
+      <div className="medical-feature"><span className="medical-feature-icon">✦</span><div><b>متخصصون معتمدون</b><small>ملفات راجعتها LIORVEN</small></div></div>
+      <div className="medical-feature"><span className="medical-feature-icon">⌁</span><div><b>تواصل باختيارك</b><small>أنت تختار الأخصائي بنفسك</small></div></div>
+      <div className="medical-feature"><span className="medical-feature-icon">◇</span><div><b>خصوصية مستقلة</b><small>استفساراتك لا تظهر للآخرين</small></div></div>
+    </div>
+    <div className="page-heading"><div><div className="eyebrow">SPORTS PHYSIOTHERAPY NETWORK</div><h1>شبكة العلاج الطبيعي</h1><p>الوصول إلى أخصائي العلاج الطبيعي الرياضي المعتمد.</p></div><button className="btn secondary" onClick={refresh} disabled={loading}><RefreshCw size={16}/>تحديث</button></div>
     <div className="support-privacy"><ShieldCheck size={20}/><div><b>خصوصية الاستفسارات</b><p>لا يرى الاستفسار إلا صاحبه أو ولي الأمر المخوّل والأخصائي المفوض الذي اخترته. لا يحصل الأخصائي على وصول عام إلى ملف اللاعب أو بياناته.</p></div></div>
     {notice&&<div className="notice" role="status">{notice}</div>}
-    <section className="panel"><div className="panel-head"><div><h2>الأخصائيون المفوضون</h2><p>تظهر الملفات التي تم التحقق منها وربطها بحساب LIORVEN وتفويضها للرد فقط.</p></div><Stethoscope/></div>
+    <section className="panel" id="medical-directory"><div className="panel-head"><div><h2>الأخصائيون المفوضون</h2><p>تظهر الملفات التي تم التحقق منها وربطها بحساب LIORVEN وتفويضها للرد فقط.</p></div><Stethoscope/></div>
       {loading?<div className="empty-state">جارٍ تحميل الدليل...</div>:professionals.length===0?<div className="empty-state">لا يوجد أخصائيون مفوضون حاليًا.</div>:<div className="physio-doctor-directory">{professionals.map(p=><article className="physio-doctor-card" key={p.id}><div><b>{p.full_name}</b><small>{p.specialty}{p.city?" · "+p.city:""}</small>{p.qualifications&&<small>المؤهلات: {p.qualifications}</small>}{p.experience_years!==null&&<small>الخبرة: {p.experience_years} سنة</small>}</div><span className="physio-status verified">مفوض للرد</span></article>)}</div>}
     </section>
-    <section className="panel"><div className="panel-head"><div><h2>إرسال استفسار خاص</h2><p>اختر اللاعب ثم اختر الأخصائي بنفسك.</p></div><LockKeyhole/></div>
+    <section className="panel" id="medical-inquiry"><div className="panel-head"><div><h2>إرسال استفسار خاص</h2><p>اختر اللاعب ثم اختر الأخصائي بنفسك.</p></div><LockKeyhole/></div>
       {!players.length?<div className="empty-state">لا يوجد ملف لاعب معتمد مرتبط بحسابك أو بحساب ولي الأمر المخوّل.</div>:!professionals.length?<div className="empty-state">لا يمكن إرسال استفسار حتى يتوفر أخصائي مفوض.</div>:<form className="physio-form" onSubmit={submit}><div className="physio-grid">
         <label>ملف اللاعب<select value={playerId} onChange={e=>setPlayerId(e.target.value)}>{players.map(p=><option key={p.player_id} value={p.player_id}>{p.full_name}{p.is_minor?" — قاصر":""}</option>)}</select></label>
         <label>الأخصائي المختار<select value={profileId} onChange={e=>setProfileId(e.target.value)}>{professionals.map(p=><option key={p.id} value={p.id}>{p.full_name} — {p.specialty}{p.city?" · "+p.city:""}</option>)}</select></label>
