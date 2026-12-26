@@ -241,7 +241,7 @@ Only PostgreSQL catalog metadata was queried. No DDL, grant, policy, or data mut
   - A partial unique index on `(player_user_id, organization_id)` for active club affiliations.
   - A partial unique index on `(player_user_id, academy_id)` for active academy affiliations.
   - Supporting indexes by organization/status and player/status/joined_at.
-- Consequence: the current schema permits at most one active affiliation per player per particular club organization and at most one active affiliation per player per particular academy, but does not enforce one global active club or one global active academy. Multiple active affiliations across different clubs/academies are not prohibited by these two indexes. Do not silently add a global exclusivity rule in the new RPC. The intended transfer semantics across different organizations must be reconciled with the user's product policy before implementation.
+- Consequence: current indexes permit multiple active academy affiliations across different academies, but they do not enforce the approved one-active-club rule globally across different clubs. The user's product decision now resolves the earlier ambiguity: one active club maximum, multiple simultaneous academies allowed. Add a partial unique index for active club affiliations only after checking and manually resolving any existing conflicting rows; do not impose global academy exclusivity.
 - `team_memberships` has no unique index preventing duplicate active membership rows for the same player/team; a future migration should consider a partial unique active-membership index only after checking existing duplicate data and the intended rejoin/history behavior.
 - Existing composite foreign keys enforce same-organization consistency for team/player/branch/attendance relationships. Preserve these; do not replace them with client-side checks.
 
@@ -267,5 +267,5 @@ Only PostgreSQL catalog metadata was queried. No DDL, grant, policy, or data mut
 2. Ensure public directory access is through a safe projection/RPC, not raw table grants.
 3. Add immutable audit events for every owner-approved affiliation change; current triggers do not provide this for `player_affiliations`.
 4. Add a duplicate-active-team-membership data check before deciding whether to add a unique index.
-5. Preserve existing club/academy per-entity active-affiliation uniqueness. Do not impose global exclusivity or multi-affiliation behavior beyond the current schema until product transfer rules are finalized.
+5. Preserve existing per-academy active-affiliation uniqueness, allow multiple distinct academy affiliations, and add the reviewed global one-active-club constraint after data preflight and conflict resolution.
 6. Review all SECURITY DEFINER function owners and grants before any RLS/privilege migration; this audit did not enumerate or certify every function execution grant.
