@@ -211,3 +211,20 @@ A second read-only catalog scan searched every stored function definition that r
 - The professional reply RPC checks that the target post is already `published`, and requires the caller's linked professional profile to remain verified, published, and delegated. It upserts one reply per professional per post.
 
 **Assessment:** no separate in-app owner moderation path is evidenced by the database functions/triggers inspected. The direct owner RLS policy is not a substitute for a controlled review queue, moderation reason, appeal path, and explicit publish action. This catalog scan cannot rule out moderation implemented outside the database (for example, an application server or dashboard workflow); verify those call sites before designing the final fix. No schema, grants, policies, triggers, rows, deployment, or PR merge were changed.
+
+
+### Application-code review — public support moderation UI
+
+Reviewed `main.jsx` on `liorven-e-academy-v1` in addition to the database catalog:
+
+- `SupportPublicNetwork` sends public submissions directly to `submit_public_support_post`. On success, the UI tells the user the issue has been published and is available to verified professionals.
+- `PublicSupportBoard` reads the public board through `get_public_support_board` and lets a professional with `canRespond` publish a reply through `respond_to_public_support_post`. It contains no pending queue, report/review action, owner approval control, rejection reason, or appeal action.
+- `SupportNetworkAdmin` is an owner-only page, but its state and actions cover professional profiles and **private** support inquiries: professional verification/publication/delegation, private inquiry assignment, and private inquiry status updates. It does not load `platform_support_public_posts`, does not call a public-post moderation RPC, and has no controls to approve, reject, hide, or publish public posts.
+- The app route exposes `SupportNetworkAdmin` to the platform owner under `support_network_admin`; the reviewed public-board component is used by the public behavioral/mental-health networks and professional pages.
+- A repository-wide file listing on the reviewed branch returned 36 tracked files and showed no separate support moderation/admin source file. This is a static source review; it cannot exclude an external dashboard or workflow outside this repository.
+
+**Confirmed application finding:** the reviewed LIORVEN application code does not provide an owner-facing moderation queue or approval UI for public behavioral/mental-health posts. Combined with the live database default of `status='published'`, public submissions are currently designed to become visible immediately after consent, rather than waiting for moderation. The existing owner page for private inquiries must not be mistaken for public-post moderation.
+
+**Required design before implementation:** new public posts should enter a non-public review state; only a dedicated owner-authorized moderation action should publish them after AI checks and human review. The queue should show only the minimum content needed for review, record reviewer/action/time/reason, support rejection and resubmission/appeal as product policy requires, and ensure public read/reply RPCs expose only approved published posts. AI screening must not be treated as a substitute for owner approval. Add tests for anonymous reads, pre-approval invisibility, post-approval visibility, rejection/hidden states, and non-owner attempts to publish.
+
+No application code, database schema, grants, policies, triggers, rows, deployment, or PR merge were changed in this review.
