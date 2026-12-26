@@ -7,10 +7,11 @@ Status: **proposal only — not executed against any database**
 
 ## Scope
 
-Allow `academy` as a third directory page type in the existing club/news application workflow.
+Allow `academy` as a third directory page type in the existing club/news application workflow. This is only a directory-application migration; it does not implement operational player affiliations. The separate approved operational rule is one active club per player plus multiple simultaneous academy affiliations, which requires its own schema/data review and migration proposal.
 
 This migration deliberately does **not**:
 - create or modify `organizations`, `academies`, branches, teams, memberships, player records, affiliations, guardians, or rosters;
+- enforce one active club and multiple active academy affiliations (that belongs to a separate operational-affiliation migration);
 - change RLS policies, table grants, RPC grants, or owner-review authorization;
 - expose applicant contact details in the active directory;
 - add anonymous access;
