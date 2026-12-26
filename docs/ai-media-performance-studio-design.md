@@ -430,3 +430,29 @@ This is a workflow specification only. It does not activate coach request UI, cr
 ## 16. Live schema and authorization audit
 
 The live-schema inspection and verified access boundaries are recorded in `docs/coach-media-live-schema-audit.md`. The critical blocker is that `public.coaches` has no authenticated-account link, while ordinary coach memberships do not have organization write permission. Therefore the coach identity must be explicitly linked by the owner and request creation must use a narrowly scoped authenticated RPC that derives the caller and organization server-side. Do not expose direct table writes or reuse the match-only `platform_photo_requests` table for training and AI-edit requests.
+
+
+## 17. Player-page entry point and owner-collected paid services
+
+The paid LIORVEN Studio service must be directly connected to the player's existing LIORVEN page/account, in the same owner-operated pattern used for coach-originated media requests. This is a functional connection only: do not redesign, reorder, recolor, or otherwise alter the already-approved player page layout.
+
+### Player entry
+- Add the Studio service request entry within the player's existing page/account experience, not only inside the photographer portal and not as an unrelated standalone marketplace.
+- The player selects one of the approved Studio services, describes the requested work, and attaches only source files they are authorized to use.
+- The request is bound server-side to the authenticated player's canonical player_records.user_id; the player cannot choose or submit another player's identity.
+- The player can see only their own requests, owner responses/quotes, request status, and private deliveries.
+
+### Owner receives and fulfills the service
+- Every submitted player service request is delivered to the platform owner's private service inbox, just as coach-originated requests enter the owner's review queue.
+- The owner alone reviews, requests clarification, accepts or declines, sets the fee manually, confirms payment manually, starts or supervises the work, reviews quality, and privately delivers the result to the same player's LIORVEN account.
+- No photographer, coach, AI provider, or other account collects payment on the owner's behalf or can change the quoted fee/payment state.
+- The service is paid and owner-fulfilled. Do not add a payment gateway, wallet, subscription, marketplace, commission, or automatic payment verification.
+- No work starts until owner acceptance, any required manual payment confirmation, and the applicable verified processing permissions are in place.
+- Delivery is private to the requesting player. Publication, sharing, or adding media to any public page is a separate action requiring the relevant independent permissions and owner approval.
+
+### Separation from coach requests
+- Player requests use the studio_service_requests / studio_service_request_events / studio_service_deliveries model described in section 13 and are owned by the requesting player.
+- Coach match filming, training filming, and coach-requested AI editing remain in the separate coach_media_requests workflow. Do not merge the two request origins or let a coach act as the player or guardian.
+- Both flows converge only at the owner's private review/fulfillment desk; their identity, permissions, payment decisions, delivery recipient and audit history remain separate.
+
+This section clarifies the required connection and owner collection model. It does not mean the player-page button, service inbox, backend, payment handling, or delivery system has already been implemented or activated.
