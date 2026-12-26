@@ -3616,15 +3616,17 @@ function SocialCommunicationCenter({ user, isPlatformOwner = false }) {
     const path=`${user.id}/${call.id}/${crypto.randomUUID()}.${ext}`;
     const uploaded=await supabase.storage.from("liorven-call-voicemail").upload(path,recordedBlob,{contentType:mime,upsert:false});
     if(uploaded.error){setBusy(false);setNotice("تعذر رفع البريد الصوتي: "+uploaded.error.message);return;}
-    const saved=await supabase.rpc("create_call_voicemail",{p_call_id:call.id,p_voice_path:path,p_mime_type:mime,p_duration_seconds:seconds});
+    const saved=await supabase.functions.invoke("liorven-voicemail-send",{body:{call_id:call.id,voice_path:path,mime_type:mime}});
     setBusy(false);
     if(saved.error){
       await supabase.storage.from("liorven-call-voicemail").remove([path]);
-      const reason=saved.error.message||"";
-      setNotice(reason.includes("mix_insufficient_balance")?"رصيد MIX في باقتك غير كافٍ لإرسال البريد الصوتي.":reason.includes("voicemail_already_sent")?"تم إرسال بريد صوتي لهذه المكالمة من قبل.":"تعذر تسجيل البريد الصوتي: "+reason);
+      let reason=saved.data?.error||"";
+      try{const payload=await saved.error.context?.json();reason=payload?.error||reason;}catch{}
+      setNotice(reason==="mix_insufficient_balance"?"رصيد MIX في باقتك غير كافٍ لإرسال البريد الصوتي.":reason==="voicemail_already_sent"?"تم إرسال بريد صوتي لهذه المكالمة من قبل.":reason==="voicemail_duration_must_be_1_to_180_seconds"?"مدة التسجيل يجب أن تكون من ثانية إلى 3 دقائق.":reason==="voicemail_duration_unverifiable"||reason==="voicemail_audio_invalid_or_duration_unverifiable"?"تعذر التحقق من مدة التسجيل أو صيغة الملف. أعد التسجيل.":"تعذر تسجيل البريد الصوتي: "+(reason||saved.error.message));
       return;
     }
-    setRecordedBlob(null);setRecordedDuration(0);setNotice("تم إرسال البريد الصوتي بعد المكالمة الفائتة.");await refresh();await refreshMixBalance();
+    if(saved.data?.balance_mix!==null&&saved.data?.balance_mix!==undefined)setMixBalance(Number(saved.data.balance_mix));
+    setRecordedBlob(null);setRecordedDuration(0);setNotice("تم إرسال البريد الصوتي بعد المكالمة الفائتة.");await refresh();
   }
   async function playVoicemail(item){
     const {data,error}=await supabase.storage.from("liorven-call-voicemail").createSignedUrl(item.voice_path,60);
