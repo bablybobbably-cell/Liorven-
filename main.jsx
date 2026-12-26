@@ -3599,8 +3599,8 @@ function SocialCommunicationCenter({ user, isPlatformOwner = false }) {
       const chunks=[];
       mr.__startedAt=Date.now();
       mr.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
-      mr.onstop=()=>{setRecordedDuration(Math.max(1,Math.ceil((Date.now()-mr.__startedAt)/1000)));setRecordedBlob(new Blob(chunks,{type:mr.mimeType||"audio/webm"}));stream.getTracks().forEach(t=>t.stop());};
-      mr.start();setRecorder(mr);setRecording(true);setNotice("جارٍ تسجيل البريد الصوتي. أوقف التسجيل قبل الإرسال، والحد الأقصى 3 دقائق.");
+      mr.onstop=()=>{if(mr.__limitTimer)window.clearTimeout(mr.__limitTimer);setRecordedDuration(Math.max(1,Math.ceil((Date.now()-mr.__startedAt)/1000)));setRecordedBlob(new Blob(chunks,{type:mr.mimeType||"audio/webm"}));stream.getTracks().forEach(t=>t.stop());};
+      mr.start();mr.__limitTimer=window.setTimeout(()=>{if(mr.state!=="inactive"){mr.stop();setRecording(false);setNotice("انتهت مدة التسجيل القصوى (3 دقائق). يمكنك إرسال الرسالة الآن.");}},180000);setRecorder(mr);setRecording(true);setNotice("جارٍ تسجيل البريد الصوتي. أوقف التسجيل قبل الإرسال، والحد الأقصى 3 دقائق.");
     }catch(e){setNotice("تعذر تشغيل الميكروفون. راجع إذن الميكروفون واتصال HTTPS.");}
   }
   function stopRecording(){if(recorder&&recorder.state!=="inactive")recorder.stop();setRecording(false);}
