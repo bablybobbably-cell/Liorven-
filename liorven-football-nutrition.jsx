@@ -113,6 +113,18 @@ export default function LIORVENFootballNutrition() {
       <p className="nutrition-training-note">تختلف الاحتياجات حسب العمر والحالة الصحية والطقس والجهد ومدة النشاط. حالات الحساسية أو الأمراض أو الأعراض غير المعتادة تحتاج إلى توجيه مختص مؤهل.</p>
     </section>
 
+    <section className="nutrition-hydration" id="nutrition-hydration">
+      <div className="nutrition-section-head"><div><span className="nutrition-kicker">HYDRATION HUB</span><h2>الترطيب.. أساس الأداء الآمن</h2></div><span className="nutrition-index">WATER / RECOVERY</span></div>
+      <p className="nutrition-hydration-intro">تعلم ملاحظة احتياجات جسمك والتعامل مع السوائل بوعي. لا توجد كمية واحدة تناسب كل لاعب أو كل يوم.</p>
+      <div className="nutrition-hydration-grid">
+        <article className="nutrition-hydration-card"><span className="nutrition-hydration-number">01</span><Droplets size={25}/><h3>اجعل الماء متاحًا</h3><p>اشرب بصورة منتظمة خلال اليوم، واجعل الماء قريبًا قبل التدريب وبعده وأثناء فترات الراحة.</p><small>الانتظام أفضل من شرب كمية كبيرة دفعة واحدة.</small></article>
+        <article className="nutrition-hydration-card"><span className="nutrition-hydration-number">02</span><Activity size={25}/><h3>انتبه لإشارات جسمك</h3><p>العطش وجفاف الفم وقلة التبول أو تغير لونه قد تكون إشارات تستحق الانتباه، لكنها لا تكفي وحدها لتشخيص الجفاف.</p><small>راقب حالتك ولا تعتمد على علامة واحدة.</small></article>
+        <article className="nutrition-hydration-card"><span className="nutrition-hydration-number">03</span><Flame size={25}/><h3>الحرارة تغيّر الاحتياج</h3><p>في الجو الحار، خفف شدة النشاط عند الحاجة، واستفد من الظل وفترات الراحة ومكان جيد التهوية.</p><small>تدرّج في التعود على التدريب في الحر.</small></article>
+      </div>
+      <div className="nutrition-hydration-safety"><ShieldCheck size={19}/><p><b>سلامتك أولًا:</b> استخدم ماءً آمنًا ونظيفًا. لا تفرض على نفسك شرب كميات ضخمة بسرعة، ولا تستخدم أملاحًا أو مكملات دون حاجة واضحة وتوجيه مختص. عند حدوث ارتباك أو إغماء أو تدهور شديد أو أعراض مقلقة، أوقف النشاط واطلب مساعدة طبية عاجلة.</p></div>
+      <p className="nutrition-hydration-note">تختلف احتياجات السوائل حسب العمر والطقس ومدة النشاط وشدته والحالة الصحية. الناشئون يحتاجون إشراف الأسرة والمدرب على إتاحة الماء والراحة، وأي حالة صحية خاصة تُناقش مع مختص مؤهل.</p>
+    </section>
+
     <section className="nutrition-kitchen" id="nutrition-kitchen">
       <div className="nutrition-kitchen-image"><img src="https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=1400&q=90" alt="تحضير وجبة صحية"/><span className="nutrition-image-caption"><ChefHat size={17}/> LIORVEN FOOTBALL KITCHEN</span></div>
       <div className="nutrition-kitchen-copy"><span className="nutrition-kicker">COOK · LEARN · PERFORM</span><h2>من المطبخ<br/><em>إلى أرض الملعب.</em></h2><p>وصفات سهلة بالفيديو، ومكونات واضحة، وخطوات تحضير عملية. نعرض بدائل محلية واقتصادية، مع توضيح مسببات الحساسية والمعلومات الغذائية التقريبية عند توفرها.</p><a href="#nutrition-recipes" className="nutrition-text-link">استكشف الوصفات <ArrowLeft size={17}/></a><div className="nutrition-kitchen-stats"><div><b>01</b><span>مكونات واضحة</span></div><div><b>02</b><span>خطوات مصوّرة</span></div><div><b>03</b><span>بدائل محلية</span></div></div></div>
