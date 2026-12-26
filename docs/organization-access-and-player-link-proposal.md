@@ -1,3 +1,5 @@
+> **Authoritative product decision — 2026-12-26 (supersedes conflicting restrictions below):** Players may enter and maintain their own club and academy registrations freely; LIORVEN must not impose a platform-side one-club limit, block multiple club registrations, or require owner approval for a player's self-declared affiliations. The player and, for a minor, the parent/guardian accept responsibility for the accuracy and authorization of information they enter. LIORVEN's official responsibility is the separate **verified-only LIORVEN Football Passport**: only information and documents actually reviewed and verified by LIORVEN are marked verified. A club asking about a player gets no automatic access; the platform owner may privately send the player's verified Football Passport in response, subject to applicable player/guardian authorization and privacy rules. User-entered affiliations or claims are not LIORVEN-verified facts.
+
 # LIORVEN Organization Access & Existing-Player Link — Implementation Proposal
 
 Status: proposal only. Prepared from a read-only Supabase metadata audit on 2026-12-26. No SQL in this document has been applied or tested against the live project.
@@ -137,16 +139,17 @@ Approval must run as one server-side transaction:
 
 The existing player account, canonical player record, profile, history, and media remain the same. No silent transfer, no duplicate player account, no direct organization-to-organization move.
 
-Current indexes already support multiple active academy affiliations across different academies, but they do not enforce the user's one-active-club rule globally across different clubs. Before implementation, inspect existing active data for players with more than one active club affiliation. If conflicts exist, stop for owner resolution; do not auto-end rows. Prepare a separate reviewed migration adding a partial unique index on `player_user_id` for active `entity_type='club'` rows after the data check. Preserve the existing per-academy uniqueness so one player cannot be duplicated in the same academy. Multiple academies plus one club must remain valid.
+Existing affiliation indexes must be understood before changing them. Do not add a global one-active-club index: the product owner has explicitly rejected platform-side restrictions on how many clubs or academies a player may self-enter. Existing per-organization duplicate protection may remain as a data-integrity safeguard against duplicate rows for the same player and same organization, but must not prevent distinct club or academy affiliations. The UI and passport must clearly distinguish self-declared affiliation from verified status.
 
-## 8. Approved player affiliation and commercial rules
+## 8. Player declarations, verified Football Passport, and commercial rules
 
-- One canonical LIORVEN player account and one `player_records.user_id` record only.
-- A player may have zero or one active club affiliation at a time.
-- A player may have active affiliations with multiple academies simultaneously; each academy relationship is separately scoped and audited.
-- A club affiliation and any number of academy affiliations may coexist. Adding or leaving an academy does not alter club affiliation or other academy affiliations.
-- Joining a second club is not allowed while another active club affiliation exists. A club change requires an explicit owner-approved transfer, preserving the old affiliation as ended history.
-- Club and academy registration/subscription on LIORVEN is free. Revenue is from optional paid LIORVEN services the player chooses to request later; no mandatory player subscription is implied by organization membership.
+- Players may enter and maintain multiple club and academy affiliations freely; LIORVEN does not enforce a one-club limit or require owner approval for a player's self-entry.
+- For minors, the parent/guardian participates in and accepts the registration declaration. The player and parent/guardian are responsible for the accuracy, rights, and authorization of information they submit.
+- Self-entered profile details, club/academy affiliations, achievements, and claims remain declared information. They must not be labelled or implied as LIORVEN-verified.
+- The LIORVEN Football Passport is the platform's separate verified record. Only data/documents actually checked and verified by LIORVEN may receive verified status; unverified fields remain clearly identified as unverified or pending.
+- If a club asks about a player, it does not receive automatic access to the player's private record. The platform owner handles the request and may privately send the player's verified Football Passport, subject to applicable player/guardian authorization, purpose limitation, and privacy controls.
+- Club and academy registration/subscription on LIORVEN is free. Revenue is from optional paid LIORVEN services the player chooses to request later.
+
 
 ## 9. Guardian and minor privacy
 
@@ -267,5 +270,5 @@ Only PostgreSQL catalog metadata was queried. No DDL, grant, policy, or data mut
 2. Ensure public directory access is through a safe projection/RPC, not raw table grants.
 3. Add immutable audit events for every owner-approved affiliation change; current triggers do not provide this for `player_affiliations`.
 4. Add a duplicate-active-team-membership data check before deciding whether to add a unique index.
-5. Preserve existing per-academy active-affiliation uniqueness, allow multiple distinct academy affiliations, and add the reviewed global one-active-club constraint after data preflight and conflict resolution.
+5. Do not add a global one-active-club constraint. Preserve only necessary per-player/per-organization duplicate-row integrity, while allowing distinct self-declared club and academy affiliations.
 6. Review all SECURITY DEFINER function owners and grants before any RLS/privilege migration; this audit did not enumerate or certify every function execution grant.
