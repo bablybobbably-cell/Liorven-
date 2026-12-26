@@ -187,3 +187,18 @@ Both private-support tables have RLS enabled and only owner-wide policies guarde
 **Privacy consideration:** guardian access to a minor's inquiry replies is explicitly tied to `view_progress` permission. For adults, the shared guardian helper requires a separate active adult delegation and no revocation timestamp. This matches the account-permission model, but the product's "private visit" promise should remain precise: the reviewed functions do not publish visit activity to other players, while an authorized guardian may see the inquiry subject/status/response for a minor. If the intended policy is that even a guardian must not see these sensitive support inquiries, that would require a deliberate product/privacy decision before changing the RPC.
 
 **Assessment:** no cross-user inquiry exposure or direct contact-field leakage was found in these five functions. This is a static definition/policy review; separate-account runtime tests have not been performed. No database schema, grants, policies, or data were changed.
+
+
+### Public behavioral / mental-health board — publication-control finding
+
+Reviewed the public-board RPCs, table policies, constraints, defaults, and triggers:
+
+- `get_public_support_board(network_type)` returns only posts whose status is `published`, with only post ID, subject, message, and creation time.
+- `get_public_support_post_replies(post_id)` returns replies only for a published post and only from professionals who remain verified, published, and delegated. It exposes professional display name/type and the reply, not the requester identity.
+- `submit_public_support_post(...)` requires authentication, explicit public consent, an approved player record, requester identity or guardian `view_progress` permission, and guardian consent for a minor.
+- Public-post and public-reply tables have RLS enabled with owner-only policies. Their constraints limit networks to `behavioral` and `mental_health`, bound subject/message/reply lengths, and enforce one reply per professional per post.
+- All four reviewed RPCs have EXECUTE for `authenticated` and no EXECUTE for `anon` or `PUBLIC`; fixed search_path is configured.
+
+**High-priority publication finding:** `platform_support_public_posts.status` currently defaults to `'published'`. The submit RPC does not override this status, and there is no trigger on the table. Therefore, after a player/guardian gives public consent and submits, the post becomes publicly readable immediately through the public-board RPC. This bypasses LIORVEN's required AI moderation / owner review before publication. Public consent is not a substitute for content moderation, particularly for behavioral and mental-health content.
+
+**Recommendation — not applied:** change the submission workflow so new posts are non-public by default (for example, a pending/review state), and expose them through `get_public_support_board` only after the required moderation and owner approval. This requires coordinated review of the status constraint, table default, admin moderation workflow, and public RPC filter. Do not change the live table or RPC until explicitly approved and tested. No database changes, grants, policies, or data were changed in this audit.
