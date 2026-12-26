@@ -4020,7 +4020,7 @@ function PlayerFootballHistoryPanel({ user, dateOfBirth }) {
   const [notice,setNotice] = useState("");
   const [tableReady,setTableReady] = useState(true);
   const age = dateOfBirth ? (()=>{const born=new Date(dateOfBirth+"T00:00:00");const now=new Date();let years=now.getFullYear()-born.getFullYear();if(now.getMonth()<born.getMonth()||(now.getMonth()===born.getMonth()&&now.getDate()<born.getDate()))years--;return years;})() : null;
-  const minor = age !== null && age < 18;
+  const minor = age === null || age < 18;
   const activityLabels = {club:"نادي",academy:"أكاديمية",amateur_team:"فريق هاوٍ",football_school:"مدرسة كرة",trial:"اختبار أو تجربة",camp:"معسكر",other:"نشاط كروي آخر"};
   async function refresh() {
     setLoading(true);
@@ -4040,7 +4040,7 @@ function PlayerFootballHistoryPanel({ user, dateOfBirth }) {
     const name=form.entity_name.trim();
     if(name.length<2||name.length>160){setNotice("اكتب اسم الجهة من حرفين إلى 160 حرفًا.");return;}
     if(form.started_on&&form.ended_on&&form.ended_on<form.started_on){setNotice("تاريخ النهاية لا يمكن أن يسبق البداية.");return;}
-    const payload={activity_type:form.activity_type,entity_name:name,team_name:form.team_name.trim()||null,city:form.city.trim()||null,country:form.country.trim()||null,started_on:form.started_on||null,ended_on:form.is_current?null:(form.ended_on||null),is_current:Boolean(form.is_current),description:form.description.trim()||null,verification_status:"player_declared",verified_by:null,verified_at:null,verification_note:null};
+    const payload={activity_type:form.activity_type,entity_name:name,team_name:form.team_name.trim()||null,city:form.city.trim()||null,country:form.country.trim()||null,started_on:form.started_on||null,ended_on:form.is_current?null:(form.ended_on||null),is_current:Boolean(form.is_current),description:form.description.trim()||null,};
     setSaving(true);
     const query=editingId?supabase.from("player_football_history_entries").update(payload).eq("id",editingId).eq("player_user_id",user.id):supabase.from("player_football_history_entries").insert({...payload,player_user_id:user.id,created_by_user_id:user.id});
     const {error}=await query;setSaving(false);
