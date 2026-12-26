@@ -32,6 +32,12 @@ const foods = [
   {name:"المكسرات",category:"دهون",summary:"توفر دهونًا غير مشبعة وبروتينًا وأليافًا بحسب النوع.",uses:"تُضاف بكميات مناسبة إلى وجبات متنوعة، مع مراعاة العمر والسلامة.",allergy:"من مسببات الحساسية الشائعة؛ تجنبها عند وجود حساسية، ولا تقدم المكسرات الكاملة للأطفال الصغار بسبب خطر الاختناق."}
 ];
 
+const trainingStages = [
+  {id:"before",number:"01",title:"قبل التدريب أو المباراة",subtitle:"استعداد وطاقة",summary:"اختر وجبة مألوفة ومتوازنة تمنحك الطاقة وتناسب وقتك وقدرتك على الهضم.",ideas:["أرز أو مكرونة مع دجاج مطهو جيدًا.","خبز مع بيض مطهو وخضروات.","شوفان بالحليب أو بديل مناسب مع فاكهة."],tip:"تجنب تجربة طعام جديد أو وجبة ثقيلة غير معتادة قبل المشاركة مباشرة."},
+  {id:"during",number:"02",title:"أثناء النشاط",subtitle:"سوائل واستمرارية",summary:"اجعل شرب السوائل متاحًا بانتظام، وعدّل احتياجك بحسب الحرارة وشدة الجهد ومدة اللعب.",ideas:["ماء متاح قبل وأثناء وبعد النشاط.","في الأجواء الحارة أو الجهد الطويل، انتبه لفقد السوائل والأملاح.","اتبع إرشادات الجهاز الطبي أو المختص عند وجود حالة صحية."],tip:"لا تنتظر العطش الشديد، ولا تفرض كميات كبيرة من الماء دفعة واحدة."},
+  {id:"after",number:"03",title:"بعد التدريب أو المباراة",subtitle:"تعافٍ وتغذية",summary:"اجمع بين مصدر للكربوهيدرات ومصدر للبروتين، مع سوائل ووجبة متنوعة.",ideas:["أرز مع عدس أو دجاج وخضروات.","ساندويتش بيض مع فاكهة.","زبادي مع شوفان وفاكهة إذا كان مناسبًا لك."],tip:"الراحة والنوم والتغذية المنتظمة جزء من التعافي، ولا توجد وجبة سحرية تعوّضها."}
+];
+
 const recipes = [
   { name:"طبق الأرز والدجاج والخضروات", type:"وجبة رئيسية", time:"25 دقيقة", image:"https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=800&q=85", note:"مثال تعليمي لوجبة متوازنة", ingredients:["أرز","دجاج مطهو جيدًا","خضروات متنوعة","قليل من الزيت والتوابل المناسبة"], steps:["اغسل الأرز واطهه بالطريقة المعتادة.","اطهُ الدجاج جيدًا حتى ينضج تمامًا.","قدّم الدجاج مع الأرز والخضروات المطهوة أو الطازجة حسب التفضيل."], alternatives:["يمكن استبدال الدجاج بالبقول أو مصدر بروتين آخر مناسب.","اختر الخضروات المتاحة محليًا."], allergens:"تحقق من التوابل والصلصات الجاهزة لاحتمال احتوائها على مسببات حساسية." },
   { name:"شوفان بالحليب والفاكهة", type:"إفطار", time:"10 دقائق", image:"https://images.unsplash.com/photo-1517673132405-a56a62b18caf?auto=format&fit=crop&w=800&q=85", note:"مكونات بسيطة ومتاحة", ingredients:["شوفان","حليب أو بديل مناسب","فاكهة موسمية","قرفة اختيارية"], steps:["ضع الشوفان مع الحليب في وعاء.","سخّنه مع التقليب حتى يصل للقوام المناسب.","أضف الفاكهة بعد التحضير."], alternatives:["يمكن استخدام الزبادي بدلًا من الحليب حسب الوصفة والتحمل.","اختر فاكهة الموسم لتقليل التكلفة."], allergens:"الحليب من مسببات الحساسية الشائعة؛ افحص ملصق البدائل الجاهزة." },
@@ -45,6 +51,7 @@ export default function LIORVENFootballNutrition() {
   const [selectedRecipe, setSelectedRecipe] = useState(null);
   const [foodSearch, setFoodSearch] = useState("");
   const [foodCategory, setFoodCategory] = useState("الكل");
+  const [activeTrainingStage, setActiveTrainingStage] = useState("before");
   const [selectedFood, setSelectedFood] = useState(null);
   const foodCategories = ["الكل","كربوهيدرات","بروتين","بروتين نباتي","دهون","ألبان","فاكهة","خضروات"];
   const filteredFoods = foods.filter(food => (foodCategory === "الكل" || food.category === foodCategory) && (food.name.includes(foodSearch.trim()) || food.summary.includes(foodSearch.trim())));
@@ -92,6 +99,18 @@ export default function LIORVENFootballNutrition() {
       <div className="nutrition-food-grid">{filteredFoods.map(food=><button type="button" key={food.name} className={selectedFood?.name===food.name?"nutrition-food-card active":"nutrition-food-card"} onClick={()=>setSelectedFood(selectedFood?.name===food.name?null:food)}><span>{food.category}</span><b>{food.name}</b><small>{food.summary}</small><em>اعرف المزيد <ChevronLeft size={14}/></em></button>)}</div>
       {filteredFoods.length===0&&<p className="nutrition-food-empty">لا توجد نتيجة مطابقة. جرّب اسمًا أو تصنيفًا آخر.</p>}
       {selectedFood&&<div className="nutrition-food-detail" aria-live="polite"><div><span className="nutrition-kicker">FOOD NOTES</span><h3>{selectedFood.name}</h3></div><p><b>كيف يمكن استخدامه؟</b> {selectedFood.uses}</p><p><b>تنبيه الحساسية:</b> {selectedFood.allergy}</p><button type="button" onClick={()=>setSelectedFood(null)}>إغلاق التفاصيل ×</button></div>}
+    </section>
+
+    <section className="nutrition-training-guide" id="nutrition-training-guide">
+      <div className="nutrition-section-head"><div><span className="nutrition-kicker">FUEL YOUR FOOTBALL</span><h2>غذاؤك خلال يوم الملعب</h2></div><span className="nutrition-index">BEFORE / DURING / AFTER</span></div>
+      <p className="nutrition-training-intro">مبادئ عامة تساعد اللاعب على فهم توقيت الطعام والسوائل. اختر المرحلة لعرض أفكار تعليمية، وليست وصفة أو خطة شخصية.</p>
+      <div className="nutrition-training-tabs" role="tablist" aria-label="مراحل يوم الملعب">{trainingStages.map(stage=><button type="button" key={stage.id} role="tab" aria-selected={activeTrainingStage===stage.id} className={activeTrainingStage===stage.id?"active":""} onClick={()=>setActiveTrainingStage(stage.id)}><small>{stage.number}</small><b>{stage.title}</b><span>{stage.subtitle}</span></button>)}</div>
+      {trainingStages.filter(stage=>stage.id===activeTrainingStage).map(stage=><div className="nutrition-training-panel" key={stage.id} role="tabpanel">
+        <div className="nutrition-training-panel-heading"><span>{stage.number} / MATCH DAY GUIDE</span><h3>{stage.title}</h3><p>{stage.summary}</p></div>
+        <div className="nutrition-training-ideas"><h4>أفكار من أطعمة متاحة</h4><ul>{stage.ideas.map(idea=><li key={idea}>{idea}</li>)}</ul></div>
+        <div className="nutrition-training-tip"><ShieldCheck size={18}/><p>{stage.tip}</p></div>
+      </div>)}
+      <p className="nutrition-training-note">تختلف الاحتياجات حسب العمر والحالة الصحية والطقس والجهد ومدة النشاط. حالات الحساسية أو الأمراض أو الأعراض غير المعتادة تحتاج إلى توجيه مختص مؤهل.</p>
     </section>
 
     <section className="nutrition-kitchen" id="nutrition-kitchen">
