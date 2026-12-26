@@ -158,6 +158,18 @@ export default function LIORVENFootballNutrition() {
       <div className="nutrition-youth-art"><img src="https://images.unsplash.com/photo-1517466787929-bc90951d0974?auto=format&fit=crop&w=1100&q=85" alt="لاعبو كرة قدم ناشئون في التدريب"/><div className="nutrition-youth-overlay"><span>LIORVEN</span><b>YOUTH<br/>NUTRITION</b><small>GROW WITH CONFIDENCE</small></div></div>
     </section>
 
+    <section className="nutrition-food-safety" id="nutrition-food-safety">
+      <div className="nutrition-section-head"><div><span className="nutrition-kicker">SAFE FOOD · SAFE PLAYER</span><h2>سلامة الطعام من أول خطوة.</h2></div></div>
+      <p className="nutrition-food-safety-intro">إرشادات أساسية للأسرة واللاعب عند شراء الطعام وتحضيره وحفظه. اتبع دائمًا تعليمات العبوة، وتخلّص من الطعام إذا شككت في سلامته.</p>
+      <div className="nutrition-food-safety-grid">
+        <article><span>01</span><h3>نظافة اليدين والأدوات</h3><p>اغسل اليدين قبل إعداد الطعام وبعد لمس اللحوم النيئة، ونظّف الأسطح والأدوات، واغسل الخضروات والفاكهة بماء آمن.</p></article>
+        <article><span>02</span><h3>افصل النيء عن المطهو</h3><p>استخدم ألواحًا وأدوات منفصلة للحوم والدواجن النيئة، ولا تضع الطعام المطهو في طبق لامس النيء قبل غسله.</p></article>
+        <article><span>03</span><h3>اطهُ واحفظ بأمان</h3><p>اطهُ اللحوم والدواجن والبيض جيدًا. احفظ الأطعمة سريعة التلف مبردة، ولا تتركها خارج التبريد مدة طويلة، وأعد تسخين المتبقي جيدًا.</p></article>
+        <article><span>04</span><h3>راجع الملصق والحساسية</h3><p>اقرأ مكونات المنتجات وتواريخ الصلاحية، وانتبه لمسببات الحساسية والتلوث التبادلي، ولا تقدّم طعامًا يحتوي على مكوّن معروف بحساسية اللاعب تجاهه.</p></article>
+      </div>
+      <div className="nutrition-food-safety-reminder"><ShieldCheck size={19}/><p><b>قاعدة مهمة:</b> عند الشك في طريقة الحفظ أو الرائحة أو المظهر، لا تتذوق الطعام لاختبار سلامته؛ تخلّص منه.</p></div>
+    </section>
+
     <section className="nutrition-safety"><div className="nutrition-safety-icon"><ShieldCheck size={25}/></div><div><span className="nutrition-kicker">OUR COMMITMENT</span><h2>سلامة اللاعب قبل أي توصية.</h2><p>المساعد الذكي للتثقيف العام فقط؛ لا يشخّص ولا يصف علاجًا أو مكملات. الخطط الفردية والحالات الصحية تُراجع مع مختص مؤهل، وتظل بيانات الصحة والحساسية خاصة.</p></div><div className="nutrition-safety-seal">PLAYER<br/><b>FIRST</b></div></section>
     <footer className="nutrition-footer"><span>LIORVEN <b>FOOTBALL NUTRITION</b></span><span>EAT SMART. PLAY STRONG.</span></footer>
   </div>;
