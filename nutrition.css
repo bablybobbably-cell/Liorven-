@@ -329,3 +329,12 @@
 .nutrition-video-file-state>span.has-record{border-color:#8eb8a8;background:#edf6f1;color:#27664f}
 .nutrition-video-file-state>span.awaiting{border-color:#dfd4bd;background:#f8f4eb;color:#8b7042}
 .nutrition-video-file-state>small{color:#718086;font-size:9px;line-height:1.6;overflow-wrap:anywhere;direction:ltr;text-align:right}
+
+
+/* Final video handoff sign-off */
+.nutrition-video-handoff-review{margin-top:18px;padding:16px;border:1px solid rgba(194,160,91,.35);border-radius:16px;background:linear-gradient(135deg,rgba(13,31,55,.045),rgba(31,154,151,.055))}
+.nutrition-video-handoff-review>p{font-size:12px;line-height:1.8;color:#687780}
+.nutrition-video-handoff-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.nutrition-video-handoff-actions button{border:1px solid #b99756;border-radius:9px;padding:9px 14px;background:#102b49;color:#fff;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.nutrition-video-handoff-actions button.secondary{background:transparent;color:#8b6330;border-color:#cbb98f}
+.nutrition-video-handoff-actions button:disabled{opacity:.4;cursor:not-allowed}
