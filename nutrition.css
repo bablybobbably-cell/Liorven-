@@ -231,3 +231,23 @@
 .nutrition-video-scenes time{direction:ltr;display:inline-flex;justify-content:center;padding:2px 6px;border-radius:5px;background:#183541;color:#e8d7ad;font-size:10px;font-weight:700;letter-spacing:.3px}
 .nutrition-video-scenes span{color:#596e74;font-size:11px;line-height:1.9}
 @media(max-width:560px){.nutrition-video-scenes li{grid-template-columns:58px minmax(0,1fr);gap:7px;padding:7px}}
+
+.nutrition-video-brand{position:absolute;top:18px;left:18px;z-index:1;display:flex;flex-direction:column;gap:2px;text-align:left;letter-spacing:1.2px;color:#f5eddd}
+.nutrition-video-brand>b{font:800 13px Manrope,sans-serif;color:#e4d4ae}
+.nutrition-video-brand>small{font:700 7px Manrope,sans-serif;color:#75c8c0;letter-spacing:1px}
+.nutrition-video-series{position:absolute;right:14px;bottom:14px;color:#d6c18f;font:700 7px Manrope,sans-serif;letter-spacing:1.4px}
+.nutrition-video-brand-guide{margin:16px 0;padding:16px;border:1px solid #d9cfb8;background:linear-gradient(135deg,#102b38,#173e49);color:#f4efe3}
+.nutrition-video-brand-guide-head{display:flex;align-items:center;gap:11px;flex-wrap:wrap}
+.nutrition-video-brand-emblem{display:grid;place-items:center;width:38px;height:38px;border:1px solid #d7b56d;border-radius:10px;color:#e4d4ae;font:800 20px Manrope}
+.nutrition-video-brand-guide-head>div{display:flex;flex-direction:column;gap:3px}
+.nutrition-video-brand-guide-head>div>b{font:800 11px Manrope,sans-serif;letter-spacing:.8px;color:#f2e6c9}
+.nutrition-video-brand-guide-head>div>small{font-size:10px;color:#a8c8c4}
+.nutrition-video-brand-guide-head>strong{margin-right:auto;color:#d7b56d;font:700 9px Manrope,sans-serif;letter-spacing:.7px}
+.nutrition-video-brand-specs{display:flex;gap:9px 18px;flex-wrap:wrap;margin:14px 0}
+.nutrition-video-brand-specs>span{display:flex;align-items:center;gap:6px;font-size:10px;color:#e8e2d4}
+.nutrition-video-brand-specs i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.nutrition-video-brand-specs i.navy{background:#102b38;border:1px solid #9ab0b4}
+.nutrition-video-brand-specs i.gold{background:#d7b56d}
+.nutrition-video-brand-specs i.teal{background:#54b9b0}
+.nutrition-video-brand-guide>p{margin:0;color:#d5e0dc!important;font-size:10px!important;line-height:1.9}
+@media(max-width:560px){.nutrition-video-brand-guide{padding:12px}.nutrition-video-brand-guide-head>strong{width:100%;margin:2px 0 0}.nutrition-video-brand-specs{gap:8px 12px}}
