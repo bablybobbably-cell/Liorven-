@@ -3521,6 +3521,15 @@ function SocialCommunicationCenter({ user, isPlatformOwner = false }) {
   }
   useEffect(()=>{refresh();},[user?.id]);
   useEffect(()=>{
+    if(!user?.id)return;
+    let alive=true;
+    const syncBalance=()=>{if(alive)refreshMixBalance();};
+    syncBalance();
+    const timer=window.setInterval(syncBalance,30000);
+    window.addEventListener("focus",syncBalance);
+    return ()=>{alive=false;window.clearInterval(timer);window.removeEventListener("focus",syncBalance);};
+  },[user?.id]);
+  useEffect(()=>{
     let alive=true;
     async function loadMessages(){
       if(!selected?.conversation_id){setMessages([]);return;}
@@ -3590,7 +3599,7 @@ function SocialCommunicationCenter({ user, isPlatformOwner = false }) {
       const chunks=[];
       mr.__startedAt=Date.now();
       mr.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
-      mr.onstop=()=>{setRecordedDuration(Math.max(1,Math.round((Date.now()-mr.__startedAt)/1000)));setRecordedBlob(new Blob(chunks,{type:mr.mimeType||"audio/webm"}));stream.getTracks().forEach(t=>t.stop());};
+      mr.onstop=()=>{setRecordedDuration(Math.max(1,Math.ceil((Date.now()-mr.__startedAt)/1000)));setRecordedBlob(new Blob(chunks,{type:mr.mimeType||"audio/webm"}));stream.getTracks().forEach(t=>t.stop());};
       mr.start();setRecorder(mr);setRecording(true);setNotice("جارٍ تسجيل البريد الصوتي. أوقف التسجيل قبل الإرسال، والحد الأقصى 3 دقائق.");
     }catch(e){setNotice("تعذر تشغيل الميكروفون. راجع إذن الميكروفون واتصال HTTPS.");}
   }
