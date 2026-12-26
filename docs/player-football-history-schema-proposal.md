@@ -1,6 +1,6 @@
 # LIORVEN Player Football History — Data Model and Access Proposal
 
-Status: proposal only. No SQL migration has been generated or applied; no live Supabase schema, RLS, grants, or storage policies were changed.
+Status: proposal only. The companion `player-football-history-migration-proposal.sql.md` is the authoritative first-phase schema draft. No SQL migration has been applied; no live Supabase schema, RLS, grants, or storage policies were changed. First phase is adult-player self-service only; minor/guardian writing and public-profile display remain disabled until their separate consent and access flows are implemented.
 
 ## 1. Why a separate record is required
 
@@ -18,20 +18,20 @@ Conceptual table: `public.player_football_history_entries`.
 
 Suggested fields:
 - `id uuid primary key`.
-- `player_user_id uuid not null references auth.users(id)`: canonical player account owner; never accepted as authority from the client.
+- `player_user_id uuid not null references public.player_records(user_id)`: canonical player account owner; never accepted as authority from the client.
 - `activity_type text not null`: constrained to club, academy, amateur_team, football_school, trial, camp, or other.
 - `entity_name text not null`: exact name entered by the player; no organization foreign key required.
 - `team_name text null`.
 - `city text null`, `country text null`.
-- `position_or_role text null`, `age_group text null`.
+- Optional team, city, country, dates, and description fields as defined in the companion SQL proposal.
 - `started_on date null`, `ended_on date null`, `is_current boolean not null default false`.
 - `description text null` with a conservative length limit.
-- `profile_visibility text not null default 'private'`: private or player_page; actual publication remains subject to profile privacy and minor-consent rules.
+- Public visibility is not part of the first-phase table. Entries are private to the adult player until a separate public-profile projection and consent controls are approved.
 - `verification_status text not null default 'player_declared'`: player_declared, submitted_for_review, verified, unable_to_verify.
-- `verified_by uuid null`, `verified_at timestamptz null`, and internal `verification_note text null`; only owner-controlled review may set verification fields.
-- `created_by_user_id uuid not null`: authenticated actor who made the declaration (player or authorized guardian).
+- `verified_by uuid null` and `verified_at timestamptz null`; only a future owner-controlled review function may set verification fields. Internal review notes belong in a separate owner-only store.
+- `created_by_user_id uuid not null`: authenticated adult player in the first phase. Guardian actor support is deferred until a dedicated consent and server-side authorization path exists.
 - `created_at`, `updated_at`, and optional `deleted_at` timestamps.
-- Optional `matched_organization_id uuid null` may be added only after a later schema audit; it is a supplemental match and must never replace `entity_name` or be required for saving.
+- No organization foreign key is required. Do not add an organization match column until a later audit; it must never replace `entity_name` or be required for saving.
 
 Do not add a uniqueness constraint on player plus organization name, activity type, or dates. The same name may legitimately appear in different periods or teams. Use a player/date index for efficient profile retrieval, and add indexes only after checking query patterns.
 
@@ -39,10 +39,10 @@ Do not add a uniqueness constraint on player plus organization name, activity ty
 
 - A signed-in player may create, read, edit, and remove only entries whose `player_user_id` equals the authenticated user's canonical player record.
 - Derive the player account from `auth.uid()` and the existing `player_records.user_id`; do not accept an arbitrary player ID as an authorization claim.
-- A guardian may create or manage a minor's entries only through a narrow server-side path after verifying the active `guardian_links` relationship and the required consent/permission flags. Do not infer guardianship from names or phone numbers.
+- Minor/guardian writes are disabled in the first phase. Add them only through a narrow server-side path after a specific consent permission is added and the active `guardian_links` relationship is verified; do not infer guardianship from names or phone numbers.
 - A club, academy, coach, or ordinary organization member receives no read access to the player's personal history merely because the entity is named in an entry.
-- Public/player-page display is governed by `profile_visibility`, the player's privacy settings, and required minor/guardian consent. Private history remains private.
-- The platform owner may review evidence and update verification status through owner-only audited operations; do not expose owner review notes to players or organizations unless explicitly designed.
+- No public/player-page projection is enabled in the first phase. The history remains private to the adult player.
+- Owner verification operations are a separate pending phase. Until that exists, all player-created entries remain unverified; do not expose review notes to players or organizations.
 
 ## 4. Verification and audit rules
 
