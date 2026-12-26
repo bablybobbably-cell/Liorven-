@@ -11,15 +11,16 @@ const modules = [
 ];
 
 const recipes = [
-  { name:"طبق الأرز والدجاج والخضروات", type:"وجبة رئيسية", time:"25 دقيقة", image:"https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=800&q=85", note:"مثال تعليمي لوجبة متوازنة" },
-  { name:"شوفان بالحليب والفاكهة", type:"إفطار", time:"10 دقائق", image:"https://images.unsplash.com/photo-1517673132405-a56a62b18caf?auto=format&fit=crop&w=800&q=85", note:"مكونات بسيطة ومتاحة" },
-  { name:"ساندويتش البيض والخضروات", type:"وجبة خفيفة", time:"12 دقيقة", image:"https://images.unsplash.com/photo-1525351484163-7529414344d8?auto=format&fit=crop&w=800&q=85", note:"بدائل حسب التفضيلات" },
+  { name:"طبق الأرز والدجاج والخضروات", type:"وجبة رئيسية", time:"25 دقيقة", image:"https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=800&q=85", note:"مثال تعليمي لوجبة متوازنة", ingredients:["أرز","دجاج مطهو جيدًا","خضروات متنوعة","قليل من الزيت والتوابل المناسبة"], steps:["اغسل الأرز واطهه بالطريقة المعتادة.","اطهُ الدجاج جيدًا حتى ينضج تمامًا.","قدّم الدجاج مع الأرز والخضروات المطهوة أو الطازجة حسب التفضيل."], alternatives:["يمكن استبدال الدجاج بالبقول أو مصدر بروتين آخر مناسب.","اختر الخضروات المتاحة محليًا."], allergens:"تحقق من التوابل والصلصات الجاهزة لاحتمال احتوائها على مسببات حساسية." },
+  { name:"شوفان بالحليب والفاكهة", type:"إفطار", time:"10 دقائق", image:"https://images.unsplash.com/photo-1517673132405-a56a62b18caf?auto=format&fit=crop&w=800&q=85", note:"مكونات بسيطة ومتاحة", ingredients:["شوفان","حليب أو بديل مناسب","فاكهة موسمية","قرفة اختيارية"], steps:["ضع الشوفان مع الحليب في وعاء.","سخّنه مع التقليب حتى يصل للقوام المناسب.","أضف الفاكهة بعد التحضير."], alternatives:["يمكن استخدام الزبادي بدلًا من الحليب حسب الوصفة والتحمل.","اختر فاكهة الموسم لتقليل التكلفة."], allergens:"الحليب من مسببات الحساسية الشائعة؛ افحص ملصق البدائل الجاهزة." },
+  { name:"ساندويتش البيض والخضروات", type:"وجبة خفيفة", time:"12 دقيقة", image:"https://images.unsplash.com/photo-1525351484163-7529414344d8?auto=format&fit=crop&w=800&q=85", note:"بدائل حسب التفضيلات", ingredients:["بيض مطهو جيدًا","خبز مناسب","خضروات مغسولة","إضافات حسب الرغبة"], steps:["اطهُ البيض جيدًا.","اغسل الخضروات وجهّزها.","ضع المكونات داخل الخبز وقدّمها طازجة."], alternatives:["يمكن اختيار خبز متاح يناسب الاحتياجات الغذائية.","يمكن استبدال البيض بمصدر بروتين آخر مناسب."], allergens:"البيض والقمح من مسببات الحساسية الشائعة؛ راجع المكونات والملصقات." },
 ];
 
 export default function LIORVENFootballNutrition() {
   const [activeModule, setActiveModule] = useState("food");
   const [ageGroup, setAgeGroup] = useState("13–15 سنة");
   const [showAll, setShowAll] = useState(false);
+  const [selectedRecipe, setSelectedRecipe] = useState(null);
   const selected = useMemo(() => modules.find(x => x.id === activeModule) || modules[0], [activeModule]);
   return <div className="nutrition-page" dir="rtl">
     <section className="nutrition-hero">
@@ -64,7 +65,8 @@ export default function LIORVENFootballNutrition() {
 
     <section className="nutrition-recipes" id="nutrition-recipes">
       <div className="nutrition-section-head"><div><span className="nutrition-kicker">FROM OUR KITCHEN</span><h2>أفكار تبدأ منها</h2></div><button className="nutrition-view-all" onClick={()=>setShowAll(v=>!v)}>{showAll?"عرض أقل":"عرض كل الأفكار"} <ArrowLeft size={16}/></button></div>
-      <div className="nutrition-recipe-grid">{(showAll?[...recipes,...recipes]:recipes).map((r,i)=><article className="nutrition-recipe" key={i}><div className="nutrition-recipe-image"><img src={r.image} alt={r.name}/><span><Play size={13}/> وصفة تعليمية</span></div><div className="nutrition-recipe-body"><small>{r.type}</small><h3>{r.name}</h3><p>{r.note}</p><div><span><Clock3 size={14}/> {r.time}</span><span>عرض الوصفة <ChevronLeft size={14}/></span></div></div></article>)}</div>
+      <div className="nutrition-recipe-grid">{(showAll?[...recipes,...recipes]:recipes).map((r,i)=><article className="nutrition-recipe" key={i}><div className="nutrition-recipe-image"><img src={r.image} alt={r.name}/><span><Play size={13}/> وصفة تعليمية</span></div><div className="nutrition-recipe-body"><small>{r.type}</small><h3>{r.name}</h3><p>{r.note}</p><div><span><Clock3 size={14}/> {r.time}</span><button type="button" className="nutrition-recipe-open" onClick={()=>setSelectedRecipe(selectedRecipe?.name===r.name?null:r)}>عرض الوصفة <ChevronLeft size={14}/></button></div></div></article>)}</div>
+      {selectedRecipe&&<div className="nutrition-recipe-detail" aria-live="polite"><div className="nutrition-recipe-detail-head"><div><span className="nutrition-kicker">RECIPE GUIDE</span><h3>{selectedRecipe.name}</h3></div><button type="button" onClick={()=>setSelectedRecipe(null)} aria-label="إغلاق تفاصيل الوصفة">إغلاق ×</button></div><div className="nutrition-recipe-detail-grid"><div><h4>المكونات</h4><ul>{selectedRecipe.ingredients.map(x=><li key={x}>{x}</li>)}</ul></div><div><h4>طريقة التحضير</h4><ol>{selectedRecipe.steps.map(x=><li key={x}>{x}</li>)}</ol></div><div><h4>بدائل مرنة</h4><ul>{selectedRecipe.alternatives.map(x=><li key={x}>{x}</li>)}</ul></div></div><p className="nutrition-recipe-allergen"><ShieldCheck size={16}/> تنبيه الحساسية: {selectedRecipe.allergens}</p><p className="nutrition-recipe-disclaimer">هذه وصفة تعليمية عامة؛ الكميات والملاءمة تختلف حسب العمر والاحتياجات والحالة الصحية. لا تُستخدم كخطة غذائية شخصية.</p></div>}
     </section>
 
     <section className="nutrition-youth">
