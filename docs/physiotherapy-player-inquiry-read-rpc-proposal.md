@@ -268,3 +268,21 @@ Reviewed the live definitions, EXECUTE ACLs, fixed search paths, professional-pr
 **Recommendation — not applied:** route professional-profile creation and verification/publication/hiding through owner-only RPCs that require an administrative reason and write a structured audit event. Add equivalent audit writes to account-linking and delegation/revocation operations. Preserve the current owner-only RLS policies; do not add direct professional SELECT/UPDATE policies. Verify with separate owner, organization-admin, legacy account-role admin, ordinary authenticated, and anonymous sessions before activation.
 
 This was a read-only audit. No database schema, grants, policies, functions, rows, application code, deployment, or PR state were changed.
+
+
+### Legacy administrator-role boundary review — read-only
+
+Reviewed the live `account_roles` and `organization_members` role counts, SECURITY DEFINER routines that still authorize against `account_roles`, and schema/function ACLs.
+
+- Current live role inventory: `account_roles` contains one `player` row and no `owner` or `admin` rows. `organization_members` contains one active `platform_owner` membership in the active global-platform organization. This means no currently stored legacy owner/admin account role was found in this snapshot.
+- The `private` schema grants USAGE to `authenticated`; a number of SECURITY DEFINER functions in that schema also grant EXECUTE to `authenticated`. Their internal role checks therefore remain security-relevant; they are not rendered unreachable merely because they are in a non-public schema.
+- Several administrative functions still use legacy `account_roles.role_code IN ('owner','admin')` rather than the active organization membership predicate. Inspected examples include player registration/document review queues and decisions, pending media review/preview, Mix subscription administration/reconciliation, and audit-event reading. A smaller set checks the legacy literal `platform_owner` role. Some routines write audit events, while others (including document/registration review and some administrative reads) do not.
+- Newer platform-owner management RPCs such as `get_platform_admin_management`, `get_platform_admin_overview`, `get_platform_security_snapshot`, and the support/medical owner workflows use `private.is_platform_owner()`, which checks an active `platform_owner` organization membership and active organization.
+- The public `read_audit_events` wrapper currently has no authenticated EXECUTE grant in its inspected ACL; the private reader has authenticated EXECUTE and uses the legacy `account_roles` owner/admin predicate. The wrapper mismatch remains a separate cleanup item; do not broaden its grant as a quick fix.
+- `create_organization_with_owner` permits the first verified account to create the initial `global_platform` organization when none exists; subsequent global-platform creation requires the active platform-owner check. This appears to be a bootstrap path and should be preserved only if it is the intended one-time initialization design.
+
+**Risk assessment:** no live legacy owner/admin rows were found, so the legacy role predicates do not currently authorize any account through those role codes in the inspected inventory. However, because authenticated callers can reach several private SECURITY DEFINER routines, reintroducing an `owner` or `admin` row into `account_roles` could grant legacy administrative access independently of current organization membership. This is a future privilege-drift risk, not evidence of a current unauthorized account.
+
+**Recommendation — not applied:** define one canonical authorization rule for all platform-wide administrative actions. Migrate legacy admin routines to `private.is_platform_owner()` (or a narrowly scoped organization-role predicate where a real organization admin is intended), then remove obsolete legacy-role paths only after reviewing every caller and migration dependency. Add audit events to document/registration review and sensitive admin operations. Keep the first-platform bootstrap path explicit and single-use. Test role matrix in isolated sessions before changing live policy.
+
+No schema, grants, policies, functions, rows, application code, deployment, or PR state were changed during this review.
