@@ -96,14 +96,14 @@ export default function LIORVENFootballNutrition() {
   const videoProductionStatuses = ["غير مبدوء","قيد العمل","يحتاج تعديل","مكتمل"];
   const updateVideoProduction = (videoId, stageId, field, value) => setVideoProductionRecords(current => ({...current,[videoId]:{...(current[videoId]||{}),[stageId]:{...(current[videoId]?.[stageId]||{}),[field]:value}}}));
   const getVideoFinalValidation = (record = {}) => {
-    const durationMatch = String(record.duration || "").match(/^(\\d{2}):(\\d{2})$/);
+    const durationMatch = String(record.duration || "").match(/^(\d{2}):(\d{2})$/);
     const durationSeconds = durationMatch ? Number(durationMatch[1]) * 60 + Number(durationMatch[2]) : 0;
     const checks = [
-      { label: "اسم ملف MP4", valid: /\\.mp4$/i.test(record.fileName || "") },
+      { label: "اسم ملف MP4", valid: /\.mp4$/i.test(record.fileName || "") },
       { label: "المدة بين دقيقتين وثلاث دقائق", valid: durationSeconds >= 120 && durationSeconds <= 180 },
       { label: "دقة الفيديو", valid: ["1920×1080", "1280×720", "غير ذلك"].includes(record.resolution) },
-      { label: "اسم ملف الغلاف", valid: /\\.(jpg|jpeg|png|webp)$/i.test(record.coverName || "") },
-      { label: "اسم ملف الترجمة SRT", valid: !record.captionName || /\\.srt$/i.test(record.captionName) },
+      { label: "اسم ملف الغلاف", valid: /\.(jpg|jpeg|png|webp)$/i.test(record.coverName || "") },
+      { label: "اسم ملف الترجمة SRT", valid: !record.captionName || /\.srt$/i.test(record.captionName) },
       { label: "مصادر المواد وحقوق استخدامها", valid: Boolean((record.rightsNote || "").trim()) },
       { label: "مراجعة الترجمة", valid: Boolean(record.captions) },
       { label: "التحقق من الحقوق", valid: Boolean(record.rights) },
