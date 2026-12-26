@@ -4,7 +4,7 @@ Status: design specification only. This document does not implement database cha
 
 ## 1. Goal
 
-Build the Clubs directory and Academies directory together on one reusable organization experience. Both use the same navigation, team structure, privacy model, permissions, player-linking workflow, and quality gates. Differences are limited to organization identity, profile fields, and configurable labels/content.
+Build the Clubs directory and Academies directory together on one reusable organization experience. Both use the same navigation, team structure, privacy model, permissions, player-linking workflow, and quality gates. Differences are limited to organization identity, profile fields, and configurable labels/content. Organization subscription and platform registration are free for both clubs and academies. LIORVEN's optional paid revenue comes later from player-selected paid services; neither organization type is charged a platform subscription.
 
 Football only. Keep the product focused; do not add fees, pitches, marketplaces, payroll, or unrelated modules.
 
@@ -75,10 +75,12 @@ When an organization attempts to add a player:
 3. Show a neutral message that the player is already registered and that the organization must request owner assistance. Do not disclose private account details or reveal whether an arbitrary phone/email belongs to a user.
 4. The organization submits a link/transfer request to the platform owner.
 5. The owner verifies the request and the player's/guardian's relevant authorization, then explicitly approves or rejects it.
-6. Only after approval does the platform update the organization relationship. The canonical player account and player history remain unchanged.
-7. Preserve the previous organization relationship and an immutable audit event. Do not silently overwrite historical affiliation.
+6. Only after approval does the platform add the relationship. The canonical player account and player history remain unchanged.
+7. Preserve every prior relationship and append an immutable audit event. Never silently overwrite or end an unrelated affiliation.
+8. Cardinality is explicit: a player may have at most one active club affiliation at a time, and may have active affiliations with multiple academies at the same time. A club affiliation does not block academy affiliations, and academy affiliations do not block one another.
+9. Adding another academy is an additional affiliation, not a transfer. A player changing clubs requires an owner-approved club transfer: end the prior active club affiliation with history preserved, then create the new active club affiliation atomically. A request to join a second club must not silently replace the first.
 
-Apply exactly the same workflow to clubs and academies. If a player is already linked to another organization, the owner must review the conflict; no automatic multi-organization access or silent transfer is allowed. If LIORVEN later supports simultaneous memberships, that must be a separately permissioned relationship rather than a duplicate player account.
+Apply the same privacy, identity, and owner-review workflow to clubs and academies, while enforcing the different membership cardinalities above. Do not create duplicate player accounts or canonical player records.
 
 ## 8. Organization registration and verification
 
@@ -103,6 +105,7 @@ Before writing executable migrations, re-inspect the live schema and existing co
 - Do not treat organization_members.role alone as proof that a person may view all child data or add players.
 - Coach profiles require an owner-verified account-to-coach mapping before coach-owned actions can be authorized.
 - Keep club/academy organization membership separate from player identity.
+- Enforce one active club affiliation maximum per player, while allowing multiple active academy affiliations per player; both remain linked to the same canonical player record.
 - Use organization-scoped foreign keys and server-derived actor IDs (auth.uid()); never trust client-supplied actor, player, coach, or organization IDs as authority.
 - Use append-only audit events for sensitive membership/linking/transfer actions.
 - Keep private media in private storage with narrowly scoped, short-lived access. Do not reuse photographer upload paths for organization/player assets without a separate policy review.
