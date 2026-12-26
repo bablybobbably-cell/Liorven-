@@ -82,7 +82,7 @@ When an organization attempts to add a player:
 8. Players may self-enter any club and academy affiliations they choose; LIORVEN does not impose a one-club restriction or block multiple affiliations. Such entries remain player/guardian-supplied claims and are not presented as verified by LIORVEN unless independently checked.
 9. The player and, for a minor, the parent/guardian are responsible under the registration declaration for the accuracy and authorization of submitted information. LIORVEN records and displays verification only for information/documents it has actually reviewed. The verified Football Passport is separate from self-entered affiliation history.
 
-Apply the same privacy, identity, and owner-review workflow to clubs and academies, while enforcing the different membership cardinalities above. Do not create duplicate player accounts or canonical player records.
+Apply the same privacy, identity, and owner-review workflow to organization-requested institutional roster links for clubs and academies. This is separate from the player's personal football-history declarations: a player may independently save any number of club, academy, and amateur-team history entries, including unregistered entities, without owner approval. Do not create duplicate player accounts or canonical player records.
 
 ## 8. Organization registration and verification
 
@@ -230,7 +230,7 @@ Project inspected: Supabase project fclcbmcwiljtlbrmmfei. Only metadata/catalog 
 2. Build the public directory through a narrowly scoped, read-only public projection/RPC or safe view after review; do not expose the raw organizations, players, memberships, attendance, or affiliation tables.
 3. Do not use broad organization-member SELECT policies as the final minor-data access model. Restrict roster and attendance access by explicit role, assigned team, and guardian relationship. This requires policy/RPC design and negative tests before activation.
 4. Treat players rows as organization roster metadata only. Resolve any existing LIORVEN player to player_records.user_id and maintain the relationship; do not create a second auth/player account.
-5. Reconcile player_affiliations and team_memberships before designing a link/transfer RPC. The owner-approved action must preserve history and must not silently end or replace affiliations. The later product decision fixes cardinality: one active club maximum per player, with multiple simultaneous active academy affiliations allowed. The earlier open question about simultaneous club/academy memberships is superseded.
+5. Reconcile player_affiliations and team_memberships before designing an organization-side link/transfer RPC. This workflow represents institutional roster relationships only; it is not the player's personal career-history log. Never impose a global one-club limit. Store self-entered history separately so arbitrary unregistered club/academy names and multiple entries can be preserved without requiring organization records or owner approval.
 6. Do not reuse private.can_register_players unchanged: its present role list is broader than the user's approved role list and its academy branch requirement differs from the club path.
 7. Re-audit coach-to-account linkage before coach profile access; coaches still has no user_id column or direct account mapping.
 8. Keep public news/trials and player evaluations as proposed capabilities only until their schemas, ownership, moderation, and access controls are designed.
