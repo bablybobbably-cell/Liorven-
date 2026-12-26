@@ -31,7 +31,12 @@ export default function LIORVENFootballNutrition() {
   const [activeModule, setActiveModule] = useState("food");
   const [ageGroup, setAgeGroup] = useState("13–15 سنة");
   const [showAll, setShowAll] = useState(false);
-  const [selectedRecipe, setSelectedRecipe] = useState(null);\n  const [foodSearch, setFoodSearch] = useState("");\n  const [foodCategory, setFoodCategory] = useState("الكل");\n  const [selectedFood, setSelectedFood] = useState(null);\n  const foodCategories = ["الكل","كربوهيدرات","بروتين","بروتين نباتي","دهون","ألبان","فاكهة","خضروات"];\n  const filteredFoods = foods.filter(food => (foodCategory === "الكل" || food.category === foodCategory) && (food.name.includes(foodSearch.trim()) || food.summary.includes(foodSearch.trim())));
+  const [selectedRecipe, setSelectedRecipe] = useState(null);
+  const [foodSearch, setFoodSearch] = useState("");
+  const [foodCategory, setFoodCategory] = useState("الكل");
+  const [selectedFood, setSelectedFood] = useState(null);
+  const foodCategories = ["الكل","كربوهيدرات","بروتين","بروتين نباتي","دهون","ألبان","فاكهة","خضروات"];
+  const filteredFoods = foods.filter(food => (foodCategory === "الكل" || food.category === foodCategory) && (food.name.includes(foodSearch.trim()) || food.summary.includes(foodSearch.trim())));
   const selected = useMemo(() => modules.find(x => x.id === activeModule) || modules[0], [activeModule]);
   return <div className="nutrition-page" dir="rtl">
     <section className="nutrition-hero">
