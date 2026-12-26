@@ -3439,11 +3439,14 @@ function SocialInboxBadge({ user, onClick }) {
     if(!supabase||!user?.id)return;
     let alive=true;
     const load=async()=>{
-      const [m,v]=await Promise.all([
-        supabase.from("social_messages").select("id",{count:"exact",head:true}).neq("sender_user_id",user.id).is("read_at",null),
-        supabase.from("social_voicemails").select("id",{count:"exact",head:true}).eq("recipient_user_id",user.id).is("read_at",null)
+      const [inbox,voice]=await Promise.all([
+        supabase.rpc("get_message_inbox"),
+        supabase.rpc("get_my_call_voicemails")
       ]);
-      if(alive)setCount((m.count||0)+(v.count||0));
+      if(!alive)return;
+      const unreadMessages=(inbox.data||[]).reduce((total,row)=>total+Number(row.unread_messages_count||0),0);
+      const unreadVoicemails=(voice.data||[]).filter(row=>row.recipient_user_id===user.id&&!row.read_at).length;
+      setCount(unreadMessages+unreadVoicemails);
     };
     load(); const timer=window.setInterval(load,30000);
     return ()=>{alive=false;window.clearInterval(timer);};
@@ -3502,8 +3505,10 @@ function SocialCommunicationCenter({ user, isPlatformOwner = false }) {
     });
     setConversations(enriched);
     setRequests(req.data||[]);
-    setVoicemails((voice.data||[]).filter(v=>v.recipient_user_id===user.id));
-    setMissedCalls(calls.data||[]);
+    const allVoicemails=voice.data||[];
+    setVoicemails(allVoicemails.filter(v=>v.recipient_user_id===user.id));
+    const sentCallIds=new Set(allVoicemails.filter(v=>v.caller_user_id===user.id).map(v=>v.call_id));
+    setMissedCalls((calls.data||[]).filter(call=>!sentCallIds.has(call.id)));
     setLoading(false);
   }
   useEffect(()=>{refresh();},[user?.id]);
@@ -3596,7 +3601,12 @@ function SocialCommunicationCenter({ user, isPlatformOwner = false }) {
     if(uploaded.error){setBusy(false);setNotice("تعذر رفع البريد الصوتي: "+uploaded.error.message);return;}
     const saved=await supabase.rpc("create_call_voicemail",{p_call_id:call.id,p_voice_path:path,p_mime_type:mime,p_duration_seconds:seconds});
     setBusy(false);
-    if(saved.error){await supabase.storage.from("liorven-call-voicemail").remove([path]);setNotice("تعذر تسجيل البريد الصوتي: "+saved.error.message);return;}
+    if(saved.error){
+      await supabase.storage.from("liorven-call-voicemail").remove([path]);
+      const reason=saved.error.message||"";
+      setNotice(reason.includes("mix_insufficient_balance")?"رصيد MIX في باقتك غير كافٍ لإرسال البريد الصوتي.":reason.includes("voicemail_already_sent")?"تم إرسال بريد صوتي لهذه المكالمة من قبل.":"تعذر تسجيل البريد الصوتي: "+reason);
+      return;
+    }
     setRecordedBlob(null);setRecordedDuration(0);setNotice("تم إرسال البريد الصوتي بعد المكالمة الفائتة.");await refresh();
   }
   async function playVoicemail(item){
