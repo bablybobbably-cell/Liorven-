@@ -3466,6 +3466,7 @@ function SocialCommunicationCenter({ user, isPlatformOwner = false }) {
   const [recording,setRecording]=useState(false);
   const [recorder,setRecorder]=useState(null);
   const [recordedBlob,setRecordedBlob]=useState(null);
+  const [recordedDuration,setRecordedDuration]=useState(0);
 
   async function refresh() {
     if(!supabase||!user?.id){setLoading(false);setNotice("يلزم تسجيل الدخول وربط قاعدة البيانات لتشغيل مركز التواصل.");return;}
@@ -3564,16 +3565,17 @@ function SocialCommunicationCenter({ user, isPlatformOwner = false }) {
       const chunks=[];
       mr.__startedAt=Date.now();
       mr.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
-      mr.onstop=()=>{setRecordedBlob(new Blob(chunks,{type:mr.mimeType||"audio/webm"}));stream.getTracks().forEach(t=>t.stop());};
+      mr.onstop=()=>{setRecordedDuration(Math.max(1,Math.round((Date.now()-mr.__startedAt)/1000)));setRecordedBlob(new Blob(chunks,{type:mr.mimeType||"audio/webm"}));stream.getTracks().forEach(t=>t.stop());};
       mr.start();setRecorder(mr);setRecording(true);setNotice("جارٍ تسجيل البريد الصوتي. أوقف التسجيل قبل الإرسال، والحد الأقصى 3 دقائق.");
     }catch(e){setNotice("تعذر تشغيل الميكروفون. راجع إذن الميكروفون واتصال HTTPS.");}
   }
   function stopRecording(){if(recorder&&recorder.state!=="inactive")recorder.stop();setRecording(false);}
   async function sendVoicemail(call){
     if(!recordedBlob)return;
-    const mime=recordedBlob.type||"audio/webm";
+    const mime=(recordedBlob.type||"audio/webm").split(";")[0].trim();
     if(!["audio/webm","audio/mp4","audio/ogg","audio/mpeg"].includes(mime)){setNotice("صيغة التسجيل غير مدعومة. استخدم WebM أو MP4 أو OGG أو MP3.");return;}
-    const seconds=Math.max(1,Math.min(180,Math.round((Date.now()-(recorder?.__startedAt||Date.now()))/1000)));
+    const seconds=recordedDuration;
+    if(seconds>180){setNotice("مدة التسجيل تجاوزت 3 دقائق. أعد التسجيل برسالة أقصر.");return;}
     if(recordedBlob.size>6*1024*1024){setNotice("حجم البريد الصوتي أكبر من الحد المسموح 6 ميجابايت.");return;}
     setBusy(true);
     const ext=mime==="audio/mp4"?"mp4":mime==="audio/ogg"?"ogg":mime==="audio/mpeg"?"mp3":"webm";
@@ -3583,7 +3585,7 @@ function SocialCommunicationCenter({ user, isPlatformOwner = false }) {
     const saved=await supabase.rpc("create_call_voicemail",{p_call_id:call.id,p_voice_path:path,p_mime_type:mime,p_duration_seconds:seconds});
     setBusy(false);
     if(saved.error){await supabase.storage.from("liorven-call-voicemail").remove([path]);setNotice("تعذر تسجيل البريد الصوتي: "+saved.error.message);return;}
-    setRecordedBlob(null);setNotice("تم إرسال البريد الصوتي بعد المكالمة الفائتة.");await refresh();
+    setRecordedBlob(null);setRecordedDuration(0);setNotice("تم إرسال البريد الصوتي بعد المكالمة الفائتة.");await refresh();
   }
   async function playVoicemail(item){
     const {data,error}=await supabase.storage.from("liorven-call-voicemail").createSignedUrl(item.voice_path,60);
