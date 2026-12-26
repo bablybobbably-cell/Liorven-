@@ -97,7 +97,7 @@ A permission to view progress does not grant media publication permission. A tea
 
 ## 5. Add-player and existing-player workflow
 
-The organization-side add action is a request, not an account-creation shortcut.
+The organization-side add action is a request, not an account-creation shortcut. It concerns the organization's internal roster only and is separate from a player's personal football-history page, where the player may record any number of affiliations by name, including unregistered entities, without owner approval.
 
 1. Caller must have an owner-granted `organization.players.add_request` capability for the organization/team scope.
 2. Server derives caller and organization scope from authenticated membership and grants.
@@ -129,7 +129,7 @@ All actions must verify owner authority server-side, lock/recheck relevant rows,
 
 - A player may enter multiple club and academy affiliations freely; the platform must not restrict the player to one club.
 - The player and, for a minor, the parent/guardian are responsible for the accuracy and authorization of information entered, as accepted in the registration declaration.
-- Player-entered affiliations, achievements, and profile claims are labelled as declared/unverified unless LIORVEN has independently verified them.
+- Player-entered affiliations, achievements, and profile claims are labelled as declared/unverified unless LIORVEN has independently verified them. These personal-history declarations are stored separately from institutional player_affiliations rows and do not create or require organization membership.
 - The LIORVEN Football Passport is the platform's own verified record. It contains only information/documents actually reviewed and verified by LIORVEN; unverified information must not be represented as verified.
 - A club has no automatic right to browse a player's private passport. When a club asks about a player, the request is routed to the platform owner, who may privately send the verified Football Passport subject to relevant player/guardian authorization and privacy rules.
 - Free club/academy registration is separate from optional paid LIORVEN services requested by players.
