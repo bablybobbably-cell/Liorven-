@@ -465,3 +465,36 @@ Reviewed all current UPDATE/DELETE/ALL policies in the public schema, then focus
 **Assessment:** No broad public view bypass or RLS-disabled readable public table was identified in this pass. The principal sensitive-read risks remain the legacy owner/admin predicates on player document and media metadata tables. The guardian effective view is correctly invoker-scoped, but its join means guardian read behavior is narrower than its participant policy may suggest.
 
 **Not changed / not runtime-tested:** no view, grant, policy, table, RPC, user data, or application code was changed. No guardian/player impersonation, REST request, or actual record disclosure test was performed; conclusions are based on catalog definitions and policy inspection.
+
+
+## Authentication, sessions, and account-switching audit — read-only (2026-12-26)
+
+**Scope and limits:** inspected the development-branch `main.jsx`, relevant database function definitions/catalog metadata, aggregate session metadata only, and the three active Edge Function sources. No user identifiers, emails, access tokens, refresh tokens, IP addresses, or device strings were extracted. Auth dashboard configuration (JWT lifetime, refresh-token reuse interval/rotation settings, password policy/leaked-password protection, and global MFA enforcement) was not exposed by the available read-only project metadata/tools, so these settings remain unverified rather than assumed safe.
+
+**Database session controls:**
+- The project currently reports 10 rows in `auth.sessions`, 2 distinct users, and no rows with an expired `not_after` timestamp at audit time. This is an aggregate snapshot only; it does not establish which users or devices are legitimate.
+- `private.current_session_is_active()` checks that `auth.uid()` and JWT `session_id` exist and that the matching `auth.sessions` row belongs to the same user and is not past `not_after`. Its public wrapper is `public.current_session_is_active()`.
+- Catalog inspection found only that public wrapper calling the private helper; no table RLS policy or other public/private function body currently references the helper. Therefore this session-validity check exists but is not currently demonstrated as a global authorization gate.
+- `private.list_my_sessions()` returns only the caller's session rows, including timestamps, AAL, a bounded device label, and whether each row matches the current JWT session. Its public wrapper exists. The frontend does not call `list_my_sessions` or `current_session_is_active`; the security page shows a static “this device / active” row rather than actual session inventory.
+- Sensitive RPCs inspected in earlier passes commonly authorize from `auth.uid()`, role/membership or guardian delegation at request time. This pass did not establish a uniform session-helper check across those RPCs. Session revocation should invalidate the JWT session when the server checks session identity, but do not assume every legacy function or already-rendered UI state immediately re-evaluates its authorization.
+
+**Frontend authentication and account state (`main.jsx`, SHA `8b354fd5cce9f75fb9d25e37979007889f24b41b`):**
+- Startup restores a session with `supabase.auth.getSession()`, then subscribes to `onAuthStateChange` and updates the root session state for subsequent auth events. The subscription is removed on unmount.
+- No explicit startup `getUser()` validation is performed in this root gate. `getSession()` restores locally held session state; server-side protected operations must continue validating the bearer token and authorization.
+- Workspace membership is loaded after the user enters `WorkspaceGate`. The component does not subscribe to organization-membership or guardian-delegation changes. A revoked membership/delegation may therefore leave stale navigation or cached UI visible until reload/state refresh, even though properly guarded server RPCs should reject later requests. This is a UI freshness concern, not proof of server-side access after revocation.
+- No explicit account-switching flow or dedicated session-switch routine was found in the inspected root auth gate. Sign-out is exposed and the root listener should clear the authenticated session when Supabase emits the sign-out event.
+- The account security screen supports TOTP enrollment/challenge and `signOut({scope:"others"})`. MFA is explicitly described in the UI as optional; enforcement for sensitive roles is not established. The session screen does not display actual device/session rows and has no explicit “revoke selected session” control.
+
+**Edge Function session handling:**
+- `liorven-player-document` and `liorven-media-preview` both require platform JWT verification and independently call `auth.getUser(token)` before continuing. Both then use the caller's JWT-scoped client for the row/RPC authorization check before using service credentials for the storage operation. The player-document response uses `private, no-store`; the media-preview JSON response still lacks an explicit `Cache-Control: private, no-store` header. Both functions validate the current bearer token but neither explicitly compares JWT `session_id` with `auth.sessions` in its source.
+- `liorven-push-send` has platform JWT verification disabled, but it uses a server-held hook secret fetched from a restricted runtime-config RPC and constant-time comparison before sending. It is a secret-authenticated server hook, not a user-session endpoint. Its hook-secret rotation, caller allowlisting/rate limiting, and runtime abuse resistance were not tested; never expose or log that secret.
+- Edge Function source was inspected only; no invocation, forged-token test, revocation test, or notification delivery was performed.
+
+**Priority findings / follow-up:**
+1. High: the database session-validity helper is not wired into any observed RLS policy or sensitive authorization path. Decide whether session-row revocation must be a platform-wide invariant, then apply it consistently to sensitive server-side paths; do not rely on a UI gate.
+2. Medium: frontend workspace state can remain stale after role, organization membership, or guardian delegation changes. Refresh authorization-derived workspace state on relevant events/focus and fail closed on server errors; server-side permission checks remain authoritative.
+3. Medium: the security page's “active device” row is static and does not use the existing `list_my_sessions` RPC. The advertised session center is therefore not a true session inventory yet.
+4. Medium: MFA enrollment is available but optional. Auth dashboard policy and sensitive-role MFA requirements could not be verified with available project metadata.
+5. Low/medium: add `Cache-Control: private, no-store` to media-preview responses; keep the 90-second signed URL short-lived and avoid logging it.
+
+**Not changed / not runtime-tested:** no Auth settings, users, sessions, factors, grants, functions, policies, Edge Functions, application code, secrets, database rows, deployments, or PR state were modified. No login, account switch, sign-out, session revocation, guardian revocation, role change, token replay, impersonation, or protected-file request was executed.
