@@ -442,3 +442,26 @@ Reviewed all current UPDATE/DELETE/ALL policies in the public schema, then focus
 **Recommended remediation order — not applied:** (1) replace the media metadata SELECT legacy role predicate with canonical active platform-owner authorization; (2) revoke broad anon INSERT/UPDATE/DELETE grants on players/academies/coaches and regrant only the exact required privileges to authenticated; (3) review whether authenticated needs table-level DELETE on those organization entities or whether deletion should be server-mediated; (4) add a role/policy/grant regression matrix for anon, ordinary player, coach/staff, org_admin, canonical platform_owner, and legacy owner/admin.
 
 **Not changed / not runtime-tested:** no table grants, column grants, RLS policies, functions, role rows, or data were modified. No anonymous or authenticated DML requests were executed; no RLS impersonation tests were run. All inspection was read-only.
+
+
+### Read-path, exposed views, and sensitive profile-data audit — read-only (2026-12-26)
+
+**Exposed views:**
+- The only view found in the `public` schema is `guardian_links_effective`.
+- It is configured with `security_invoker=true`, owned by postgres, and grants SELECT to authenticated and service_role only; anon has no view grant.
+- Its projection includes guardian/player user IDs, relationship label, effective status, three permission flags, request/review timestamps and reviewer ID, and adult-delegation timestamps. It does not project document paths, phone numbers, or health records.
+- The view joins `guardian_links` to `player_records`. The underlying `guardian_links_select_participants` policy permits either participant, but `player_records_select_self` only permits the player to read their own record. Because this view uses invoker security, a guardian cannot currently see the joined view row unless separately authorized to read the player's player_records row. This appears to be a restrictive functionality gap, not a data exposure. Do not broaden player_records RLS merely to make the view work; use a narrowly scoped RPC/projection if guardian visibility is required.
+- No other public views or materialized views were returned by the catalog inventory.
+
+**Sensitive table read policies:**
+- `player_records` SELECT is self-only. Guardian links do not automatically grant access to player_records or verification documents.
+- `player_documents` SELECT remains self or legacy `account_roles.owner/admin`; this is a latent authorization mismatch already documented. Current account_roles inventory previously showed no such legacy owner/admin row.
+- `media_assets` SELECT remains owner or legacy `account_roles.owner/admin`; same canonical-owner mismatch.
+- `guardian_links` SELECT is limited to either participant; INSERT is guardian-self and pending-only with all permission flags false and review metadata null.
+- `platform_support_public_posts` has an owner-only ALL policy through canonical `private.is_platform_owner()`. The previously identified default-published moderation workflow issue remains separate and unresolved.
+- No public-schema table with anon/authenticated SELECT grants was found while RLS was disabled.
+- No SELECT policy with an unconditional `true` predicate was found. The catalog matcher returned organization invitation admin-read (which calls the organization access helper) and active-sports read; neither is an unconditional public read.
+
+**Assessment:** No broad public view bypass or RLS-disabled readable public table was identified in this pass. The principal sensitive-read risks remain the legacy owner/admin predicates on player document and media metadata tables. The guardian effective view is correctly invoker-scoped, but its join means guardian read behavior is narrower than its participant policy may suggest.
+
+**Not changed / not runtime-tested:** no view, grant, policy, table, RPC, user data, or application code was changed. No guardian/player impersonation, REST request, or actual record disclosure test was performed; conclusions are based on catalog definitions and policy inspection.
