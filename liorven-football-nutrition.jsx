@@ -107,7 +107,7 @@ export default function LIORVENFootballNutrition() {
     <section className="nutrition-modules">
       <div className="nutrition-section-head"><div><span className="nutrition-kicker">EXPLORE THE ACADEMY</span><h2>اكتشف عالم التغذية الكروية</h2></div><span className="nutrition-index">01 — 05</span></div>
       <div className="nutrition-module-grid">
-        {modules.map((item, i) => { const Icon=item.icon; return <button key={item.id} className={`nutrition-module-card ${activeModule===item.id?"is-active":""}`} onClick={()=>setActiveModule(item.id)}>
+        {modules.map((item, i) => { const Icon=item.icon; return <button type="button" key={item.id} aria-pressed={activeModule===item.id} className={`nutrition-module-card ${activeModule===item.id?"is-active":""}`} onClick={()=>setActiveModule(item.id)}>
           <img src={item.image} alt=""/><span className="nutrition-card-shade"/><span className="nutrition-card-number">0{i+1}</span><span className="nutrition-card-icon"><Icon size={20}/></span><span className="nutrition-card-copy"><small>{item.en}</small><b>{item.title}</b><span>{item.desc}</span></span><span className="nutrition-card-arrow"><ChevronLeft size={18}/></span>
         </button>})}
       </div>
