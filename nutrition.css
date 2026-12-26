@@ -122,3 +122,20 @@
 .nutrition-youth-family p{margin:0;color:#d0dcda;font-size:11px;line-height:2}
 .nutrition-youth-family b{color:#e7d4a7}
 @media(max-width:560px){.nutrition-youth-guide>div:first-child{padding:15px}.nutrition-youth-family{padding:13px}}
+
+
+/* Food preparation and storage safety */
+.nutrition-food-safety{padding:clamp(34px,5vw,70px) clamp(18px,6vw,90px);background:#102b38;color:#f3f0e8}
+.nutrition-food-safety .nutrition-section-head h2{color:#f3f0e8}
+.nutrition-food-safety-intro{max-width:760px;margin:12px 0 25px;color:#c1d0cf;font-size:12px;line-height:2}
+.nutrition-food-safety-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}
+.nutrition-food-safety-grid article{min-height:205px;padding:21px 18px;background:#173846;border:1px solid #d7b56d35}
+.nutrition-food-safety-grid article>span{color:#d7b56d;font:700 11px Manrope;letter-spacing:1px}
+.nutrition-food-safety-grid h3{margin:18px 0 9px;color:#f1e5c9;font-size:16px}
+.nutrition-food-safety-grid p{margin:0;color:#c3d0cf;font-size:11px;line-height:2}
+.nutrition-food-safety-reminder{display:flex;align-items:flex-start;gap:11px;margin-top:15px;padding:15px 18px;background:#f3f0e8;color:#263e46}
+.nutrition-food-safety-reminder svg{flex:none;margin-top:2px;color:#987d4c}
+.nutrition-food-safety-reminder p{margin:0;font-size:11px;line-height:2}
+.nutrition-food-safety-reminder b{color:#8b7042}
+@media(max-width:900px){.nutrition-food-safety-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.nutrition-food-safety-grid{grid-template-columns:1fr}.nutrition-food-safety-grid article{min-height:0;padding:18px}.nutrition-food-safety-grid h3{margin:10px 0 7px}}
