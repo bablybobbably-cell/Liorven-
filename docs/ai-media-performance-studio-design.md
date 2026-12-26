@@ -425,3 +425,8 @@ The coach page is an additional request origin for the LIORVEN owner-operated me
 These requests follow the separate workflow and access contract in `docs/coach-photographer-requests-and-ai-edit-workflow.md`. The owner reviews every request, assigns an approved photographer where filming is required, and explicitly approves any AI processing before it starts. Training media and AI outputs remain private until owner review and the relevant player/guardian/team publication permissions are verified. A coach request does not itself authorize filming, processing, private delivery to another person, or public publication.
 
 This is a workflow specification only. It does not activate coach request UI, create database objects, connect an AI provider, or change the existing photographer storage policies.
+
+
+## 16. Live schema and authorization audit
+
+The live-schema inspection and verified access boundaries are recorded in `docs/coach-media-live-schema-audit.md`. The critical blocker is that `public.coaches` has no authenticated-account link, while ordinary coach memberships do not have organization write permission. Therefore the coach identity must be explicitly linked by the owner and request creation must use a narrowly scoped authenticated RPC that derives the caller and organization server-side. Do not expose direct table writes or reuse the match-only `platform_photo_requests` table for training and AI-edit requests.
