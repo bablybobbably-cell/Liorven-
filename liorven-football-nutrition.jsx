@@ -10,6 +10,17 @@ const modules = [
   { id:"hydration", icon:Droplets, title:"مركز الترطيب", en:"HYDRATION HUB", desc:"افهم احتياجات السوائل التي تتغير مع الطقس والجهد والعمر.", image:"https://images.unsplash.com/photo-1523362628745-0c100150b504?auto=format&fit=crop&w=1000&q=85", tag:"وازن سوائلك" },
 ];
 
+const foods = [
+  {name:"البيض",category:"بروتين",summary:"مصدر للبروتين وعناصر غذائية متنوعة.",uses:"يمكن إدخاله في الإفطار أو وجبة رئيسية ضمن تنوع غذائي.",allergy:"قد يسبب حساسية لدى بعض الأشخاص."},
+  {name:"العدس",category:"بروتين نباتي",summary:"يوفر البروتين النباتي والكربوهيدرات والألياف.",uses:"يُستخدم في الشوربة أو مع الأرز والخضروات.",allergy:"انتبه للحساسية الفردية والتلوث التبادلي."},
+  {name:"الأرز",category:"كربوهيدرات",summary:"مصدر للكربوهيدرات التي تمد الجسم بالطاقة.",uses:"يمكن تقديمه مع الخضروات ومصدر بروتين.",allergy:"افحص الإضافات والتلوث التبادلي."},
+  {name:"الشوفان",category:"كربوهيدرات",summary:"يحتوي على كربوهيدرات وألياف.",uses:"يُحضّر مع الحليب أو بدائله والفاكهة.",allergy:"قد يحدث تلوث بالجلوتين أثناء التصنيع؛ راجع الملصق."},
+  {name:"زيت الزيتون",category:"دهون",summary:"مصدر للدهون غير المشبعة.",uses:"يُستخدم ضمن وجبات متنوعة.",allergy:"تحقق من الحساسية الفردية."},
+  {name:"الزبادي",category:"ألبان",summary:"يوفر البروتين والكالسيوم بحسب النوع.",uses:"يمكن تناوله مع الفاكهة أو ضمن وجبة خفيفة.",allergy:"يحتوي على الحليب وقد لا يناسب حساسية الحليب."},
+  {name:"الموز",category:"فاكهة",summary:"فاكهة توفر الكربوهيدرات والبوتاسيوم.",uses:"يمكن تناوله كجزء من وجبة أو وجبة خفيفة.",allergy:"الحساسية نادرة لكنها ممكنة."},
+  {name:"السبانخ",category:"خضروات",summary:"تحتوي على الفولات والحديد النباتي ومغذيات أخرى.",uses:"تُضاف مطهية أو طازجة إلى وجبات متنوعة.",allergy:"اغسلها جيدًا وتحقق من التحمل الفردي."}
+];
+
 const recipes = [
   { name:"طبق الأرز والدجاج والخضروات", type:"وجبة رئيسية", time:"25 دقيقة", image:"https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=800&q=85", note:"مثال تعليمي لوجبة متوازنة", ingredients:["أرز","دجاج مطهو جيدًا","خضروات متنوعة","قليل من الزيت والتوابل المناسبة"], steps:["اغسل الأرز واطهه بالطريقة المعتادة.","اطهُ الدجاج جيدًا حتى ينضج تمامًا.","قدّم الدجاج مع الأرز والخضروات المطهوة أو الطازجة حسب التفضيل."], alternatives:["يمكن استبدال الدجاج بالبقول أو مصدر بروتين آخر مناسب.","اختر الخضروات المتاحة محليًا."], allergens:"تحقق من التوابل والصلصات الجاهزة لاحتمال احتوائها على مسببات حساسية." },
   { name:"شوفان بالحليب والفاكهة", type:"إفطار", time:"10 دقائق", image:"https://images.unsplash.com/photo-1517673132405-a56a62b18caf?auto=format&fit=crop&w=800&q=85", note:"مكونات بسيطة ومتاحة", ingredients:["شوفان","حليب أو بديل مناسب","فاكهة موسمية","قرفة اختيارية"], steps:["ضع الشوفان مع الحليب في وعاء.","سخّنه مع التقليب حتى يصل للقوام المناسب.","أضف الفاكهة بعد التحضير."], alternatives:["يمكن استخدام الزبادي بدلًا من الحليب حسب الوصفة والتحمل.","اختر فاكهة الموسم لتقليل التكلفة."], allergens:"الحليب من مسببات الحساسية الشائعة؛ افحص ملصق البدائل الجاهزة." },
@@ -20,7 +31,7 @@ export default function LIORVENFootballNutrition() {
   const [activeModule, setActiveModule] = useState("food");
   const [ageGroup, setAgeGroup] = useState("13–15 سنة");
   const [showAll, setShowAll] = useState(false);
-  const [selectedRecipe, setSelectedRecipe] = useState(null);
+  const [selectedRecipe, setSelectedRecipe] = useState(null);\n  const [foodSearch, setFoodSearch] = useState("");\n  const [foodCategory, setFoodCategory] = useState("الكل");\n  const [selectedFood, setSelectedFood] = useState(null);\n  const foodCategories = ["الكل","كربوهيدرات","بروتين","بروتين نباتي","دهون","ألبان","فاكهة","خضروات"];\n  const filteredFoods = foods.filter(food => (foodCategory === "الكل" || food.category === foodCategory) && (food.name.includes(foodSearch.trim()) || food.summary.includes(foodSearch.trim())));
   const selected = useMemo(() => modules.find(x => x.id === activeModule) || modules[0], [activeModule]);
   return <div className="nutrition-page" dir="rtl">
     <section className="nutrition-hero">
@@ -56,6 +67,15 @@ export default function LIORVENFootballNutrition() {
         </button>})}
       </div>
       <div className="nutrition-module-detail"><div><span className="nutrition-kicker">SELECTED LEARNING PATH</span><h3>{selected.title}</h3><p>{selected.desc}</p></div><span className="nutrition-detail-tag">{selected.tag}</span></div>
+    </section>
+
+    <section className="nutrition-food-library" id="nutrition-food-library">
+      <div className="nutrition-section-head"><div><span className="nutrition-kicker">FOOTBALL FOOD LIBRARY</span><h2>اعرف طعامك.. واختر بوعي</h2></div><span className="nutrition-index">FOOD / 08</span></div>
+      <p className="nutrition-food-intro">موسوعة تعليمية مبسطة عن الأطعمة ومكوناتها واستخداماتها. المعلومات عامة ولا تحدد حصة أو خطة تناسب كل لاعب.</p>
+      <div className="nutrition-food-tools"><label className="nutrition-food-search"><span>⌕</span><input value={foodSearch} onChange={e=>setFoodSearch(e.target.value)} placeholder="ابحث عن طعام..." aria-label="ابحث عن طعام"/></label><div className="nutrition-food-filters" aria-label="تصنيف الطعام">{foodCategories.map(cat=><button type="button" key={cat} onClick={()=>setFoodCategory(cat)} className={foodCategory===cat?"active":""}>{cat}</button>)}</div></div>
+      <div className="nutrition-food-grid">{filteredFoods.map(food=><button type="button" key={food.name} className={selectedFood?.name===food.name?"nutrition-food-card active":"nutrition-food-card"} onClick={()=>setSelectedFood(selectedFood?.name===food.name?null:food)}><span>{food.category}</span><b>{food.name}</b><small>{food.summary}</small><em>اعرف المزيد <ChevronLeft size={14}/></em></button>)}</div>
+      {filteredFoods.length===0&&<p className="nutrition-food-empty">لا توجد نتيجة مطابقة. جرّب اسمًا أو تصنيفًا آخر.</p>}
+      {selectedFood&&<div className="nutrition-food-detail" aria-live="polite"><div><span className="nutrition-kicker">FOOD NOTES</span><h3>{selectedFood.name}</h3></div><p><b>كيف يمكن استخدامه؟</b> {selectedFood.uses}</p><p><b>تنبيه الحساسية:</b> {selectedFood.allergy}</p><button type="button" onClick={()=>setSelectedFood(null)}>إغلاق التفاصيل ×</button></div>}
     </section>
 
     <section className="nutrition-kitchen" id="nutrition-kitchen">
