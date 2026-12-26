@@ -1804,6 +1804,37 @@ function PhysiotherapyPublicNetwork(){
       .liorven-medical-page .panel-head p,.liorven-medical-page .support-scope p{color:#a9bbcb}
       .liorven-medical-page .support-privacy{border-color:rgba(88,215,208,.22);background:linear-gradient(110deg,rgba(15,53,71,.92),rgba(10,34,54,.92));color:#e6f5f7}
       .liorven-medical-page .physio-doctor-card{border-color:rgba(132,177,199,.2)}
+      .liorven-medical-page .page-heading{padding:8px 2px 14px;align-items:end}
+      .liorven-medical-page .page-heading .eyebrow{color:var(--med-cyan);letter-spacing:2px;font-size:10px;font-weight:800}
+      .liorven-medical-page .page-heading h1{color:#f4f8fc;font-size:clamp(24px,3vw,34px);font-weight:900}
+      .liorven-medical-page .page-heading p{color:#9fb4c8}
+      .liorven-medical-page .panel{position:relative;overflow:hidden;border-radius:21px;background:linear-gradient(145deg,rgba(15,37,60,.96),rgba(8,23,40,.98));border:1px solid rgba(111,164,191,.2);box-shadow:0 18px 46px rgba(0,0,0,.18),inset 0 1px rgba(255,255,255,.045)}
+      .liorven-medical-page .panel:before{content:"";position:absolute;top:0;right:8%;width:130px;height:1px;background:linear-gradient(90deg,transparent,var(--med-cyan),transparent);box-shadow:0 0 18px rgba(88,215,208,.45)}
+      .liorven-medical-page .panel-head{position:relative;border-bottom:1px solid rgba(147,183,203,.12);padding-bottom:14px;margin-bottom:18px}
+      .liorven-medical-page .panel-head>svg{color:var(--med-gold);filter:drop-shadow(0 0 9px rgba(216,182,106,.3))}
+      .liorven-medical-page .physio-doctor-directory{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:14px}
+      .liorven-medical-page .physio-doctor-card{position:relative;overflow:hidden;min-height:142px;padding:19px;border-radius:17px;background:linear-gradient(135deg,rgba(22,55,79,.92),rgba(9,27,46,.96));border:1px solid rgba(113,178,193,.22);box-shadow:inset 0 1px rgba(255,255,255,.055);transition:transform .25s,border-color .25s,box-shadow .25s}
+      .liorven-medical-page .physio-doctor-card:after{content:"";position:absolute;left:-35px;bottom:-65px;width:140px;height:140px;border-radius:50%;background:radial-gradient(circle,rgba(88,215,208,.12),transparent 68%);pointer-events:none}
+      .liorven-medical-page .physio-doctor-card:hover{transform:translateY(-4px);border-color:rgba(216,182,106,.55);box-shadow:0 15px 32px rgba(0,0,0,.22),0 0 22px rgba(88,215,208,.07)}
+      .liorven-medical-page .physio-doctor-card b{display:block;color:#f3f8fc;font-size:16px;margin-bottom:8px}
+      .liorven-medical-page .physio-doctor-card small{display:block;color:#a9bfd0;line-height:1.8}
+      .liorven-medical-page .physio-doctor-card p{color:#c0d2df;line-height:1.8;font-size:13px}
+      .liorven-medical-page .physio-status.verified{display:inline-flex;margin-top:13px;padding:5px 10px;border-radius:999px;border:1px solid rgba(88,215,208,.27);background:rgba(35,153,148,.12);color:#8fe8dc;font-size:11px}
+      .liorven-medical-page .physio-form{padding:20px;border:1px solid rgba(120,171,194,.18);border-radius:17px;background:rgba(4,17,31,.35)}
+      .liorven-medical-page .physio-form label{color:#dce9f2}
+      .liorven-medical-page .physio-form input,.liorven-medical-page .physio-form textarea,.liorven-medical-page .physio-form select{background:#091b2e;color:#f0f6fb;border:1px solid rgba(132,177,199,.28);border-radius:11px;outline:none}
+      .liorven-medical-page .physio-form input:focus,.liorven-medical-page .physio-form textarea:focus,.liorven-medical-page .physio-form select:focus{border-color:var(--med-cyan);box-shadow:0 0 0 3px rgba(88,215,208,.12)}
+      .liorven-medical-page .physio-form .check-row{color:#bfd0dd}
+      .liorven-medical-page .btn.primary{background:linear-gradient(110deg,#f0d28e,#c39a4d);color:#102039;border:0;box-shadow:0 7px 22px rgba(216,182,106,.18)}
+      .liorven-medical-page .btn.secondary{background:rgba(255,255,255,.055);color:#dceaf4;border:1px solid rgba(88,215,208,.28)}
+      .liorven-medical-page .notice{border:1px solid rgba(216,182,106,.25);background:rgba(122,91,35,.13);color:#f2ddb1;border-radius:13px}
+      .liorven-medical-page .empty-state{color:#a9bdce}
+      .liorven-medical-page .support-inquiry{padding:14px;border-radius:13px;background:rgba(5,20,35,.5);border:1px solid rgba(132,177,199,.16);margin-top:10px}
+      .liorven-medical-page .support-inquiry b{color:#f1f7fc}
+      .liorven-medical-page .support-inquiry small{color:#9fb4c8}
+      .liorven-medical-page .support-inquiry p{color:#d0deea;line-height:1.9}
+      .liorven-medical-page .support-scope{border-color:rgba(216,182,106,.22)}
+      @media(max-width:720px){.liorven-medical-page .physio-form{padding:14px}.liorven-medical-page .physio-doctor-card{min-height:unset}}
       @keyframes medical-orbit{to{transform:rotate(360deg)}}@keyframes medical-float{0%,100%{transform:translateY(0) rotateY(-8deg)}50%{transform:translateY(-13px) rotateY(8deg)}}
       @media(max-width:720px){.liorven-medical-page .medical-hero{min-height:540px;padding:28px 22px 220px}.liorven-medical-page .medical-visual{inset:auto 0 0;height:245px}.liorven-medical-page .medical-joint{width:205px;height:205px;min-width:205px;min-height:205px}.liorven-medical-page .medical-joint:before,.liorven-medical-page .medical-joint:after{height:94px;width:54px}.liorven-medical-page .medical-joint-core{width:76px;height:76px}.liorven-medical-page .medical-feature-strip{grid-template-columns:1fr;gap:9px}.liorven-medical-page .medical-feature{padding:12px}}
       @media(prefers-reduced-motion:reduce){.liorven-medical-page .medical-hero:before,.liorven-medical-page .medical-joint{animation:none}}
