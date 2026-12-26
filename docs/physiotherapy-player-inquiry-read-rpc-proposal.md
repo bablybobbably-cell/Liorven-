@@ -286,3 +286,36 @@ Reviewed the live `account_roles` and `organization_members` role counts, SECURI
 **Recommendation — not applied:** define one canonical authorization rule for all platform-wide administrative actions. Migrate legacy admin routines to `private.is_platform_owner()` (or a narrowly scoped organization-role predicate where a real organization admin is intended), then remove obsolete legacy-role paths only after reviewing every caller and migration dependency. Add audit events to document/registration review and sensitive admin operations. Keep the first-platform bootstrap path explicit and single-use. Test role matrix in isolated sessions before changing live policy.
 
 No schema, grants, policies, functions, rows, application code, deployment, or PR state were changed during this review.
+
+
+### Player verification and media moderation — read-only review (2026-12-26)
+
+Reviewed the live definitions, grants, RLS policies, triggers, and the development-branch application source for:
+`private.get_player_review_queue`, `private.review_player_document`, `private.review_player_registration`, `private.get_pending_media_preview_source`, `private.list_pending_media`, and `private.review_media_asset`.
+
+#### Authorization boundary
+
+- All six functions are `SECURITY DEFINER`, use an empty fixed `search_path`, and have EXECUTE granted to `authenticated` (plus database owner); no anon/PUBLIC EXECUTE was present in the inspected ACLs.
+- All six authorize by checking `public.account_roles.role_code IN ('owner','admin')`, not the canonical active-organization `private.is_platform_owner()` predicate.
+- The live `account_roles` inventory currently contains exactly one row, with role code `player`; no legacy `owner` or `admin` rows currently exist. This is therefore a future privilege-drift risk, not evidence that a current account is receiving these legacy privileges.
+- `player_records`, `player_documents`, and `media_assets` all have RLS enabled (not FORCE RLS).
+- `player_records` policies are self-scoped for INSERT/SELECT/UPDATE. `player_documents` allows the player to INSERT a pending document and allows SELECT by the player or a legacy owner/admin. `media_assets` allows the owner to INSERT a pending asset, and SELECT by the owner or legacy owner/admin. Its UPDATE policy also names legacy owner/admin, but the inspected table grants to `authenticated` include only INSERT/SELECT, not UPDATE; that policy alone does not provide a client UPDATE privilege.
+- The player-document and media tables expose storage paths through scoped review functions; keep those functions restricted to the intended reviewer role and do not add broad table reads.
+
+#### Review and transition checks
+
+- `get_player_review_queue()` returns submitted/under-review player records and associated document metadata, including date of birth and storage path. It is restricted by its legacy owner/admin check.
+- `review_player_document(...)` accepts only approved/rejected, requires a non-empty rejection reason, and updates only a pending document. The review-status trigger `audit_player_document_review` records status changes through `private.write_audit_event`. Correction to the earlier preliminary note: document reviews are audited by this trigger even though the RPC body itself does not call the audit writer.
+- `review_player_registration(...)` accepts only approved/rejected, requires a reason for rejection, and refuses approval unless at least one document is already approved. It updates only submitted/under-review registrations.
+- The `player_records` transition guard permits submission only from incomplete/rejected to submitted, requires verified email and phone, and requires at least one pending/approved verification document. It stamps submitted time and clears prior review fields.
+- The `audit_player_registration_change` trigger records registration-status changes and birth-date corrections. Correction to the earlier preliminary note: registration review status changes are audited by this trigger.
+- `list_pending_media(...)` clamps page size to 1–100 and returns only pending assets. `get_pending_media_preview_source(...)` returns the storage path and MIME type only for a pending item.
+- `review_media_asset(...)` accepts only approved/rejected, requires a reason for rejection, updates only pending items, stamps reviewer/time, truncates the reason to 1,000 characters, and writes an audit event. Its returned row is the updated media record.
+
+#### Application wiring
+
+- The checked `main.jsx` on `liorven-e-academy-v1` contains no references to these six review functions and no matching player-document/media review queue UI or RPC calls.
+- Thus the database review functions exist, but this branch's checked main application file does not currently expose an owner-facing workflow to invoke them. This does not rule out a separate external client, but none was identified in the checked source.
+- The existing player flow can upload documents and submit registration, but that is not proof that the owner review queue is operational in the UI.
+
+**Assessment and recommendations — not applied:** migrate these reviewer checks to the canonical active platform-owner authorization model only after reviewing all intended operator roles and callers; preserve the existing narrow projections, pending-only state guards, required rejection reasons, document-before-registration approval rule, and audit triggers. Build or restore a dedicated owner review UI that calls the scoped RPCs rather than opening broad table access. Add separate-session tests for active platform owner, organization admin, legacy account role admin, ordinary player, and anon; verify storage-object access separately from database row access. No database schema, grants, policies, functions, rows, application code, deployment, or PR state were changed in this review.
