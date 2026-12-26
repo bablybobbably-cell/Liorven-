@@ -498,3 +498,45 @@ Reviewed all current UPDATE/DELETE/ALL policies in the public schema, then focus
 5. Low/medium: add `Cache-Control: private, no-store` to media-preview responses; keep the 90-second signed URL short-lived and avoid logging it.
 
 **Not changed / not runtime-tested:** no Auth settings, users, sessions, factors, grants, functions, policies, Edge Functions, application code, secrets, database rows, deployments, or PR state were modified. No login, account switch, sign-out, session revocation, guardian revocation, role change, token replay, impersonation, or protected-file request was executed.
+
+
+## Messaging, notifications, calls, and voicemail authorization audit — read-only (2026-12-26)
+
+**Scope:** reviewed the development-branch `main.jsx`, live public table inventory, RLS policies, grants, relevant function bodies/triggers, and voicemail Storage bucket policies. No message content, push endpoints, device labels, personal identifiers, Vault secrets, or user records were queried.
+
+**High-priority implementation mismatch — social communication UI vs live schema:**
+- The current `main.jsx` communication center reads/writes `social_contact_requests`, `social_conversations`, `social_voice_calls`, `social_voicemails`, and `social_messages`, and uploads voice files to `liorven-social-voice`.
+- None of those `social_*` tables or that bucket exists in the live project inventory. The live project instead has the normalized `conversations`, `conversation_participants`, `messages`, `message_receipts`, `call_sessions`, `call_voicemails`, and `liorven-call-voicemail`.
+- Consequently, the currently checked-in social communication center is not wired to the live database/storage schema. Its message, call-history, and voicemail requests will fail against this project until a matching migration/schema and bucket are deliberately prepared in a separate test environment. Do not create the missing live resources as part of this audit.
+- The existing `call_voicemails` table grants authenticated users SELECT only (no authenticated INSERT/UPDATE table grant), while its RLS policies describe participant read and recipient update. The actual frontend voicemail insert/update path targets the absent `social_voicemails` table instead. The existing private bucket `liorven-call-voicemail` has participant-read and owner-folder upload/delete policies tied to `call_voicemails`, but the current UI uses a different bucket name.
+
+**Existing normalized messaging protections:**
+- RLS is enabled on conversations, participants, messages, receipts, and notifications.
+- Conversation/message SELECT requires active conversation membership; message INSERT requires sender identity to equal `auth.uid()` and active membership. Participant leave is one-way: identity/join time are immutable and a departed participant cannot reactivate that membership.
+- Message INSERT trigger creates receipts and `new_message` notifications only for the other participants whose `left_at` is null at insert time. This avoids notifying former participants for new messages.
+- Receipt SELECT is limited to sender or recipient; receipt UPDATE is recipient-only and requires active conversation membership. Read/delivery transitions are monotonic.
+- Notifications SELECT is scoped to `user_id = auth.uid()` and, when a player association is present, requires the matching player or guardian `receive_notifications` permission. UPDATE is own-row only; authenticated has SELECT/UPDATE but no direct INSERT grant in the inspected ACL inventory.
+- These policies are positive controls from static inspection, not proof of end-to-end runtime behavior.
+
+**Call consent / revocation gap — high priority:**
+- `private.create_call_session` checks that the caller is an active conversation participant, that the conversation has exactly two active participants, and that both accounts pass `private.user_call_permission` before creating a ringing call.
+- For a minor player, `user_call_permission` accepts any active guardian link with `can_make_calls = true`. For a recorded adult date of birth, it returns true based on age; `set_player_call_consent` refuses guardian changes when a recorded DOB establishes adulthood.
+- However, `private.respond_call` only checks that the caller of the RPC is the callee and the call is still `ringing`. It does not re-check active conversation membership or current guardian call consent. `private.can_access_call_topic` checks only call status and whether the authenticated user is one of the two call participants. Therefore, a call that was created while permission existed can still be accepted after the player leaves the conversation or the guardian revokes call consent, unless another unreviewed signalling layer blocks it.
+- No inspected trigger cancels or rejects pending/accepted calls when guardian call consent is revoked or participant membership ends. Recheck consent and membership when accepting, and define explicit termination behavior for already-active calls on revocation/leave.
+- The bespoke call permission helper is separate from `private.guardian_has_player_permission` and its adult-delegation rules. Keep those models aligned, especially for missing or conflicting birth-date records; do not assume guardian delegation is automatically applied to calls.
+
+**Push delivery / device binding:**
+- `push_subscriptions` has RLS enabled and own-user SELECT/INSERT/UPDATE/DELETE policies. Endpoint has a unique constraint.
+- The frontend checks a subscription endpoint under the current account. If the endpoint is already registered to another account, RLS hides that row and the attempted duplicate insert/update fails closed with a “registered to another account” message. This is preferable to silently reassigning it.
+- Normal application sign-out does not invoke the push-disable flow or remove the device's subscription row. Therefore an old account's subscription can remain registered after account sign-out/switch. The push payload is currently generic and does not include message content, but old-account notifications may still be delivered to that browser/device. Add an explicit, authenticated endpoint-unregister/rebind lifecycle on logout/account switch and ensure a new account cannot inherit the old account's endpoint.
+- `liorven-push-send` has platform JWT verification disabled and authenticates only with a server-held hook secret. The database notification trigger sends that secret in a server-to-server request. The Edge Function validates the secret, but it trusts the supplied `user_id` and `notification_id` without verifying that the notification row exists and belongs to that user. Add that binding check before sending, plus replay/rate controls and careful secret rotation. The secret itself was not read or logged.
+- The push sender queries up to 20 subscriptions for the supplied user and sends a generic notification. Expired endpoints (404/410) are deleted. No push was sent during this audit.
+
+**Additional notes:**
+- `private.can_access_call_topic(text)` has EXECUTE granted to PUBLIC in the private schema. It only returns a boolean for a topic associated with an active call and the caller's participation, but the broad grant should be narrowed to the intended signalling role/path and verified against private-schema exposure settings.
+- The current UI's `sendMessage` and voicemail functions rely on client-side checks for selected conversation/call ownership; the absent `social_*` schema prevents validating their server-side enforcement in this project. Do not treat frontend guards as authorization.
+- No actual call signalling provider/session token was inspected or exercised.
+
+**Recommended order:** (1) resolve the schema mismatch in an isolated DEMO branch/environment; (2) make call acceptance and ongoing-call termination re-check membership/guardian consent; (3) bind push payload notification ID to the target user and add abuse controls; (4) implement safe device subscription cleanup/rebind on logout/account switch; (5) narrow the call-topic function grant and test participant/guardian/revocation cases.
+
+**Not changed / not runtime-tested:** no SQL mutations, migrations, grants, policies, functions, triggers, storage objects, push subscriptions, Vault secrets, user records, messages, notifications, app files, Edge Functions, deployments, or PR state were changed. No account switch, logout, push delivery, message send/read, call start/accept, guardian revocation, participant leave, voicemail upload, or signed URL request was executed.
