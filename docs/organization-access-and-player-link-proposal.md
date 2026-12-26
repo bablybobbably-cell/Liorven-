@@ -214,3 +214,45 @@ Do not create these tables until a final migration plan has checked existing tab
 ## 13. Explicit non-claims
 
 This proposal is not a deployed security system. No migration, RLS change, RPC, storage policy, UI route, or production feature described here has been applied by writing this document.
+
+
+## 14. Follow-up read-only audit: indexes, triggers, grants, and RLS flags (2026-12-26)
+
+Only PostgreSQL catalog metadata was queried. No DDL, grant, policy, or data mutation was performed.
+
+### Indexes and relationship invariants confirmed
+
+- `player_records` has a primary key on `user_id`, confirming the canonical account key.
+- `players` has a partial unique index on `(organization_id, user_id)` when user_id is not null, preventing duplicate local player rows for the same account within one organization.
+- `player_affiliations` has:
+  - A partial unique index on `(player_user_id, organization_id)` for active club affiliations.
+  - A partial unique index on `(player_user_id, academy_id)` for active academy affiliations.
+  - Supporting indexes by organization/status and player/status/joined_at.
+- Consequence: the current schema permits at most one active affiliation per player per particular club organization and at most one active affiliation per player per particular academy, but does not enforce one global active club or one global active academy. Multiple active affiliations across different clubs/academies are not prohibited by these two indexes. Do not silently add a global exclusivity rule in the new RPC. The intended transfer semantics across different organizations must be reconciled with the user's product policy before implementation.
+- `team_memberships` has no unique index preventing duplicate active membership rows for the same player/team; a future migration should consider a partial unique active-membership index only after checking existing duplicate data and the intended rejoin/history behavior.
+- Existing composite foreign keys enforce same-organization consistency for team/player/branch/attendance relationships. Preserve these; do not replace them with client-side checks.
+
+### Triggers confirmed
+
+- `guardian_links` has an audit trigger on insert/update/delete.
+- `player_records` has registration-change auditing, birth-date and registration-transition guards, guardian update limits, notification, role assignment, and updated-at triggers.
+- `players`, `teams`, `academies`, and `branches` have updated-at triggers.
+- `attendance_records` derives/sets organization scope through a trigger.
+- No trigger was found on `player_affiliations` in the inspected trigger list. The proposed owner-controlled link/transfer workflow therefore needs its own append-only event ledger and must not rely on an existing affiliation audit trigger.
+
+### Table grants and RLS flags confirmed
+
+- RLS is enabled on all inspected organization/player/attendance/guardian tables.
+- `relforcerowsecurity` is false on all inspected tables; table owners can bypass RLS under PostgreSQL semantics.
+- The catalog reports broad `anon` table privileges (including SELECT and DML privileges) on several organization/player/attendance tables such as academies, branches, teams, players, team_memberships, attendance_sessions, and attendance_records. RLS is enabled and no anon policies were found in the inspected policy list, so this catalog result alone does not prove anonymous data access. However, it is an unnecessary exposed privilege surface and should be reduced with explicit least-privilege grants in a separately reviewed migration.
+- The same broad privilege entries appear for authenticated on some tables, while policies constrain rows. Prefer explicit grants limited to the required operations and narrow RPC contracts rather than relying on RLS as the only boundary.
+- Do not enable FORCE ROW LEVEL SECURITY blindly: first inspect table ownership, SECURITY DEFINER functions, migrations, and service workflows to avoid breaking trusted backend operations.
+
+### Required implementation adjustments
+
+1. Add a reviewed grant-reduction step to the migration plan for anon and authenticated roles; preserve only explicitly required privileges.
+2. Ensure public directory access is through a safe projection/RPC, not raw table grants.
+3. Add immutable audit events for every owner-approved affiliation change; current triggers do not provide this for `player_affiliations`.
+4. Add a duplicate-active-team-membership data check before deciding whether to add a unique index.
+5. Preserve existing club/academy per-entity active-affiliation uniqueness. Do not impose global exclusivity or multi-affiliation behavior beyond the current schema until product transfer rules are finalized.
+6. Review all SECURITY DEFINER function owners and grants before any RLS/privilege migration; this audit did not enumerate or certify every function execution grant.
