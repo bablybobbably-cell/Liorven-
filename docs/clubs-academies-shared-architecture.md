@@ -187,3 +187,46 @@ Map these concepts to the actual existing schema before proposing migrations. Av
 - Duplicate player accounts or automatic transfers.
 - Direct coach-to-player private contact exposure.
 - Production activation before security and guardian-consent tests pass.
+
+
+## 15. Read-only Supabase schema and RLS audit (2026-12-26)
+
+Project inspected: Supabase project fclcbmcwiljtlbrmmfei. Only metadata/catalog SELECT queries were run; no rows, schema, policies, storage, or functions were changed.
+
+### Existing structures confirmed
+
+- organizations supports organization_type values global_platform, academy, and club; status values active, suspended, archived. It has name, slug, sport_focus, country_code, created_by, and created_at, but no public logo/city/description/verification fields in the inspected schema.
+- academies is a child entity of organizations with name, city, and status. Academy branches are represented by branches and each branch is constrained to the same organization as its academy.
+- teams already supports organization_id, name, branch_id, age_group, and sport_id.
+- organization_members already has role/status membership. Relevant roles include org_admin, branch_manager, team_manager, technical_director, acting_manager, coach, staff, player, guardian, and platform_owner.
+- academy_memberships is a separate academy-scoped membership table with academy_owner, org_admin, branch_manager, team_manager, technical_director, acting_manager, coach, and staff.
+- players is an organization-scoped roster/person row with nullable user_id; it is not the canonical player identity.
+- player_records has user_id as its primary key and remains the canonical LIORVEN player record.
+- team_memberships links players to teams within an organization.
+- player_affiliations links a canonical player user_id to an organization and optionally academy, branch, team, and a local players row. It stores entity_type (academy/club), status (active/ended), and source (self/admin/coach/technical_director/acting_manager).
+- guardian_links exists with pending/active/rejected/revoked/expired states and granular flags; the current read policy is limited to the player and guardian participants.
+- attendance_sessions and attendance_records already exist and are organization/team scoped.
+
+### Existing RLS observations
+
+- organizations has an authenticated member-only SELECT policy; no public directory SELECT policy was found.
+- academies, branches, teams, coaches, attendance_sessions, attendance_records, matches, and tournaments have organization-member read policies; no public read policy was found for the directory/profile use case.
+- players and team_memberships have organization-member read policies plus player-self read policies. This is broader than the requested child privacy model if every active organization member is treated alike.
+- attendance records and sessions are readable by organization members through private.has_organization_access(..., false), so team/role-level restrictions are not yet reflected in these policies.
+- organization_members is self-read only. academy_memberships is self-read only.
+- player_affiliations is currently self-read only; the reviewed policy list did not show client INSERT/UPDATE policies for owner-controlled transfer operations.
+- The existing private.can_register_players function currently authorizes active club organization members with roles including org_admin, branch_manager, team_manager, technical_director, acting_manager, coach, and staff; and active academy members with academy_owner, org_admin, branch_manager, team_manager, technical_director, acting_manager, coach, and staff (when a branch is supplied). Platform owner is also authorized. This does not exactly match the requested role list and should not be reused unchanged for the new user-facing add-player workflow.
+- private.has_organization_access(..., true) allows platform_owner and org_admin for writes; the ordinary organization coach role is not a write administrator through that helper.
+- No dedicated evaluation, organization news, fixture/trial-date, or purpose-specific guardian-media-consent tables were found in the table-name scan. Existing matches/tournaments are not a complete substitute for the requested public news and trial schedule.
+
+### Implementation consequences
+
+1. Do not create a second organizations or teams model. Reuse organizations.organization_type='club' for clubs and the existing academy child/branch model for academies, subject to a focused schema review.
+2. Build the public directory through a narrowly scoped, read-only public projection/RPC or safe view after review; do not expose the raw organizations, players, memberships, attendance, or affiliation tables.
+3. Do not use broad organization-member SELECT policies as the final minor-data access model. Restrict roster and attendance access by explicit role, assigned team, and guardian relationship. This requires policy/RPC design and negative tests before activation.
+4. Treat players rows as organization roster metadata only. Resolve any existing LIORVEN player to player_records.user_id and maintain the relationship; do not create a second auth/player account.
+5. Reconcile player_affiliations and team_memberships before designing a link/transfer RPC. The owner-approved action must preserve history and must not silently end or replace affiliations.
+6. Do not reuse private.can_register_players unchanged: its present role list is broader than the user's approved role list and its academy branch requirement differs from the club path.
+7. Re-audit coach-to-account linkage before coach profile access; coaches still has no user_id column or direct account mapping.
+8. Keep public news/trials and player evaluations as proposed capabilities only until their schemas, ownership, moderation, and access controls are designed.
+9. No live migration, policy update, seed, or production activation was performed by this audit.
