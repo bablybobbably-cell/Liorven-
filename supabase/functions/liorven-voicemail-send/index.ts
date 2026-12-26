@@ -1,11 +1,12 @@
 import { createClient } from "npm:@supabase/supabase-js@2.95.0";
 import { parseBuffer } from "npm:music-metadata@11.9.0";
 
-const allowedOrigins = new Set([
-  "https://liorven.vercel.app",
-  "https://liorven-git-fix-social-center-schema-bablybobbably-1749.vercel.app",
-  "https://liorven-6chm82z2k-bablybobbably-1749.vercel.app",
-]);
+const productionOrigin = "https://liorven.vercel.app";
+const branchPreviewOrigin = "https://liorven-git-fix-social-center-schema-bablybobbably-1749.vercel.app";
+const isAllowedOrigin = (origin: string) =>
+  origin === productionOrigin ||
+  origin === branchPreviewOrigin ||
+  /^https:\/\/liorven-[a-z0-9]+-bablybobbably-1749\.vercel\.app$/.test(origin);
 const allowedMime = new Set(["audio/webm", "audio/mp4", "audio/ogg", "audio/mpeg"]);
 const bucket = "liorven-call-voicemail";
 const maxBytes = 6 * 1024 * 1024;
@@ -20,16 +21,16 @@ Deno.serve(async (req: Request) => {
     "Cache-Control": "no-store",
     "X-Content-Type-Options": "nosniff",
   };
-  if (allowedOrigins.has(origin)) corsHeaders["Access-Control-Allow-Origin"] = origin;
+  if (isAllowedOrigin(origin)) corsHeaders["Access-Control-Allow-Origin"] = origin;
   const respond = (status: number, body: Record<string, unknown>) =>
     new Response(JSON.stringify(body), { status, headers: corsHeaders });
 
   if (req.method === "OPTIONS") {
-    if (!allowedOrigins.has(origin)) return new Response("forbidden origin", { status: 403 });
+    if (!isAllowedOrigin(origin)) return new Response("forbidden origin", { status: 403 });
     return new Response("ok", { headers: corsHeaders });
   }
   if (req.method !== "POST") return respond(405, { error: "method_not_allowed" });
-  if (!allowedOrigins.has(origin)) return respond(403, { error: "origin_not_allowed" });
+  if (!isAllowedOrigin(origin)) return respond(403, { error: "origin_not_allowed" });
 
   const authorization = req.headers.get("Authorization");
   if (!authorization?.startsWith("Bearer ")) return respond(401, { error: "authentication_required" });
@@ -86,7 +87,7 @@ Deno.serve(async (req: Request) => {
       { duration: true, skipCovers: true, maxMemoryAllocation: 8 * 1024 * 1024 },
     );
     const duration = metadata.format.duration;
-    if (metadata.format.hasAudio !== true || metadata.format.hasVideo === true ||
+    if (metadata.format.hasAudio === false || metadata.format.hasVideo === true ||
         typeof duration !== "number" || !Number.isFinite(duration)) {
       return respond(422, { error: "voicemail_duration_unverifiable" });
     }
