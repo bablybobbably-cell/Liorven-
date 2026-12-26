@@ -177,13 +177,14 @@ commit;
 5. Submit a news application; existing behavior is unchanged.
 6. Submit an unknown or NULL page type; it fails with `invalid_page_type`.
 7. Submit a NULL source URL; it fails with `https_url_required`.
-8. A duplicate active academy name is rejected; the same normalized name with a different page type is independently evaluated.
-9. A non-owner cannot review or approve; owner review still activates the directory row.
-10. Applicant reads remain limited to their own application; owner can review all.
-11. Active directory output includes academy rows but no phone, email, review note, membership, player, guardian, attendance, or media data.
-12. `anon` still has no EXECUTE on these RPCs; `authenticated` retains its existing EXECUTE.
-13. Existing RLS policies, table grants, function security-definer flags, and fixed search paths are unchanged.
-14. Approval creates/updates only `platform_pages`; it does not create an operational academy or organization.
+8. Submit a NULL/blank page name or contact name; it fails with `page_name_required` or `contact_name_required`.
+9. A duplicate active academy name is rejected; the same normalized name with a different page type is independently evaluated.
+10. A non-owner cannot review or approve; owner review still activates the directory row.
+11. Applicant reads remain limited to their own application; owner can review all.
+12. Active directory output includes academy rows but no phone, email, review note, membership, player, guardian, attendance, or media data.
+13. `anon` still has no EXECUTE on these RPCs; `authenticated` retains its existing EXECUTE.
+14. Existing RLS policies, table grants, function security-definer flags, and fixed search paths are unchanged.
+15. Approval creates/updates only `platform_pages`; it does not create an operational academy or organization.
 
 ## ACL and policy regression query
 
