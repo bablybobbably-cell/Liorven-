@@ -273,6 +273,18 @@ create trigger coach_media_request_events_append_only
 before update or delete on public.coach_media_request_events
 for each row execute function private.reject_coach_media_audit_mutation();
 
+-- Block TRUNCATE as well; the row-level triggers above cover UPDATE/DELETE.
+create trigger coach_account_link_events_no_truncate
+before truncate on public.coach_account_link_events
+for each statement execute function private.reject_coach_media_audit_mutation();
+
+create trigger coach_media_request_events_no_truncate
+before truncate on public.coach_media_request_events
+for each statement execute function private.reject_coach_media_audit_mutation();
+
+revoke execute on function private.reject_coach_media_audit_mutation()
+  from public, anon, authenticated;
+
 commit;
 ```
 
