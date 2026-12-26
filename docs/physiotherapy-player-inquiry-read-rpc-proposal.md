@@ -114,3 +114,29 @@ The current function already has EXECUTE for `authenticated` and no EXECUTE gran
 - Player portal uses the existing player-scoped RPC and renders only the fields it returns.
 - Professional portal calls `public.get_my_assigned_physiotherapy_inquiries()`; until the SQL above is reviewed, applied, and tested, the UI intentionally shows a safe unavailable message.
 - No production database mutation, deployment, or PR merge has occurred.
+
+
+## Additional read-only security audit — 2026-12-26
+
+The current Supabase security issue report was reviewed. It reports 64 authenticated-callable `SECURITY DEFINER` functions, one anonymous-callable public passport function, and leaked-password protection disabled. These are lint findings, not proof that all 64 functions are exploitable. Do not revoke all authenticated EXECUTE grants in bulk: many RPCs are deliberately callable and enforce authorization internally.
+
+### Physiotherapy RPC review
+
+The following live definitions and grants were inspected:
+
+- `get_delegated_physiotherapists()`: authenticated-only EXECUTE; returns a limited directory projection (name, city, specialty, qualifications, experience) for verified, delegated profiles with linked accounts. No inquiry content is returned.
+- `get_my_physiotherapy_players()`: authenticated-only EXECUTE; scopes approved player records to the player or guardian with `view_progress` permission.
+- `get_my_physiotherapy_inquiries()`: authenticated-only EXECUTE; scopes inquiries to the requester or guardian with `view_progress` permission and returns only the five documented fields.
+- `submit_physiotherapy_inquiry(...)`: authenticated-only EXECUTE; checks login, approved player record, player/guardian permission, guardian consent for minors, and that the selected professional is verified and delegated before inserting.
+- `respond_to_physiotherapy_inquiry(...)`: authenticated-only EXECUTE; checks response length and requires the assigned profile to belong to the caller and remain verified and delegated.
+- `link_physiotherapist_account_by_email(...)`, `set_physiotherapist_response_delegation(...)`, and `set_physiotherapy_delegation_limit(...)`: authenticated-only EXECUTE; each checks `private.is_platform_owner()` before changing professional account linkage or delegation.
+
+All inspected physiotherapy RPCs use a fixed `search_path`. The profile and inquiry tables remain owner-only under RLS. No permissions or data were changed during this audit.
+
+### Follow-up items (not applied)
+
+1. Add `updated_at=now()` to the existing response function's UPDATE assignment, preserving every existing authorization check.
+2. Implement the professional inbox reader only after reviewing its return columns and validating the private-schema execution boundary with tests.
+3. Review the public passport function separately: anonymous access may be intentional for a public player passport, but its returned fields must be checked for private contact, guardian, medical, or identity-document data before changing grants.
+4. Enable leaked-password protection in Supabase Auth settings after confirming the project owner's approval and understanding any sign-in UX impact.
+5. Triage the remaining authenticated-callable `SECURITY DEFINER` functions individually. No blanket grant revocation is recommended.
