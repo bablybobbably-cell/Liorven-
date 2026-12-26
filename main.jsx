@@ -3459,6 +3459,8 @@ function SocialCommunicationCenter({ user, isPlatformOwner = false }) {
   const [missedCalls,setMissedCalls]=useState([]);
   const [selected,setSelected]=useState(null);
   const [draft,setDraft]=useState("");
+  const [search,setSearch]=useState("");
+  const [directory,setDirectory]=useState([]);
   const [activeTab,setActiveTab]=useState("inbox");
   const [loading,setLoading]=useState(true);
   const [busy,setBusy]=useState(false);
@@ -3527,6 +3529,16 @@ function SocialCommunicationCenter({ user, isPlatformOwner = false }) {
       const fresh=(data||[]).find(x=>x.conversation_id===c.conversation_id);
       return fresh?{...c,...fresh}:c;
     }));
+  }
+  async function searchPlayers(){
+    const term=search.trim();
+    if(term&&term.length<2){setNotice("اكتب حرفين على الأقل للبحث.");return;}
+    setBusy(true);
+    const {data,error}=await supabase.rpc("search_public_player_directory",{p_search:term||null,p_position:null,p_nationality:null,p_foot:null,p_min_age:null,p_max_age:null});
+    setBusy(false);
+    if(error){setNotice("تعذر البحث في دليل اللاعبين: "+error.message);return;}
+    setDirectory(data||[]);
+    setNotice((data||[]).length?"تم تحديث نتائج دليل اللاعبين.":"لا توجد نتائج مطابقة.");
   }
   async function respondRequest(row,accept){
     setBusy(true);
@@ -3608,6 +3620,7 @@ function SocialCommunicationCenter({ user, isPlatformOwner = false }) {
       <button className={activeTab==="inbox"?"active":""} onClick={()=>setActiveTab("inbox")}>الرسائل ({conversations.reduce((n,c)=>n+Number(c.unread_messages_count||0),0)})</button>
       <button className={activeTab==="requests"?"active":""} onClick={()=>setActiveTab("requests")}>طلبات التواصل ({incoming.length})</button>
       <button className={activeTab==="voicemail"?"active":""} onClick={()=>setActiveTab("voicemail")}>البريد الصوتي ({unread})</button>
+      <button className={activeTab==="directory"?"active":""} onClick={()=>setActiveTab("directory")}>دليل اللاعبين</button>
     </div>
     {loading?<div className="panel empty-state">جارٍ تحميل مركز التواصل...</div>:<>
       {activeTab==="inbox"&&<div className="social-columns">
@@ -3619,6 +3632,10 @@ function SocialCommunicationCenter({ user, isPlatformOwner = false }) {
             <form className="social-compose" onSubmit={sendMessage}><input value={draft} onChange={e=>setDraft(e.target.value)} placeholder="اكتب رسالتك..." maxLength={4000}/><button className="btn primary" disabled={busy||!draft.trim()}>إرسال</button></form>
           </>:<div className="empty-state">اختر محادثة من القائمة لعرض الرسائل.</div>}
         </section>
+      </div>}
+      {activeTab==="directory"&&<div className="panel"><div className="panel-head"><div><h2>دليل اللاعبين</h2><p>يعرض اللاعبين أصحاب الملفات المعتمدة والمسموح بظهور ملفاتهم العامة فقط.</p></div></div>
+        <div className="social-search"><input value={search} onChange={e=>setSearch(e.target.value)} onKeyDown={e=>e.key==="Enter"&&searchPlayers()} placeholder="ابحث باسم اللاعب أو مركزه..."/><button className="btn secondary" onClick={searchPlayers} disabled={busy}>بحث</button></div>
+        {directory.length?<div className="social-profile-grid">{directory.map(p=><article className="social-profile-card" key={p.user_id}><div className="social-avatar">{(p.display_name||"؟").trim().slice(0,1)}</div><b>{p.display_name||"لاعب LIORVEN"}</b><small>{p.primary_position||"مركز غير محدد"}{p.secondary_position?" · "+p.secondary_position:""}</small><small>{p.age!=null?"العمر: "+p.age:""}{p.nationality?" · "+p.nationality:""}</small>{p.profile_summary&&<p>{p.profile_summary}</p>}<button className="btn primary small" disabled={busy} onClick={()=>sendRequestById(p.user_id)}>طلب تواصل</button></article>)}</div>:<div className="empty-state">اكتب اسم اللاعب أو مركزه ثم اضغط بحث. لا تظهر الحسابات الخاصة أو ملفات القاصرين دون موافقة النشر المطلوبة.</div>}
       </div>}
       {activeTab==="requests"&&<div className="panel"><div className="panel-head"><div><h2>طلبات التواصل الواردة</h2><p>موافقتك هي التي تفتح المحادثة.</p></div></div>
         {incoming.length?incoming.map(r=><div className="social-request" key={r.id}><div><b>حساب {r.sender_user_id.slice(0,8)}</b><small>{new Date(r.created_at).toLocaleString("ar-EG")}</small>{r.note&&<p>{r.note}</p>}</div><div className="social-actions"><button className="btn primary small" disabled={busy} onClick={()=>respondRequest(r,true)}>قبول</button><button className="btn secondary small" disabled={busy} onClick={()=>respondRequest(r,false)}>رفض</button></div></div>):<div className="empty-state">لا توجد طلبات واردة معلقة.</div>}
