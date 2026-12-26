@@ -213,7 +213,7 @@ Do not create these tables until a final migration plan has checked existing tab
 21. A club transfer requires owner approval and preserves the previous club affiliation as ended history.
 22. A club cannot create an academy-shaped affiliation or vice versa.
 23. A team/branch from another organization is rejected.
-24. Concurrent duplicate link requests cannot create duplicate active affiliations for the same academy or more than one active club affiliation.
+24. Concurrent institutional link requests cannot create duplicate active affiliation rows for the same player and same organization; distinct club and academy organizations remain allowed. This institutional integrity check does not limit the player's separate personal-history entries.
 25. Audit events cannot be updated, deleted, or truncated by ordinary users.
 26. The same authorization tests pass for club and academy flows.
 
@@ -240,11 +240,8 @@ Only PostgreSQL catalog metadata was queried. No DDL, grant, policy, or data mut
 
 - `player_records` has a primary key on `user_id`, confirming the canonical account key.
 - `players` has a partial unique index on `(organization_id, user_id)` when user_id is not null, preventing duplicate local player rows for the same account within one organization.
-- `player_affiliations` has:
-  - A partial unique index on `(player_user_id, organization_id)` for active club affiliations.
-  - A partial unique index on `(player_user_id, academy_id)` for active academy affiliations.
-  - Supporting indexes by organization/status and player/status/joined_at.
-- Consequence: current indexes permit multiple active academy affiliations across different academies, but they do not enforce the approved one-active-club rule globally across different clubs. The user's product decision now resolves the earlier ambiguity: one active club maximum, multiple simultaneous academies allowed. Add a partial unique index for active club affiliations only after checking and manually resolving any existing conflicting rows; do not impose global academy exclusivity.
+- `player_affiliations` has partial unique indexes for institutional affiliation rows by player and organization/academy, plus supporting indexes by organization/status and player/status/joined_at.
+- Consequence: these indexes protect institutional rows and are not the personal football-history store. Do not add a global one-active-club index. Do not force free-text self-declared history into `player_affiliations`; a separate player-owned declaration store is needed for unregistered entities, multiple periods, and unlimited entries.
 - `team_memberships` has no unique index preventing duplicate active membership rows for the same player/team; a future migration should consider a partial unique active-membership index only after checking existing duplicate data and the intended rejoin/history behavior.
 - Existing composite foreign keys enforce same-organization consistency for team/player/branch/attendance relationships. Preserve these; do not replace them with client-side checks.
 
@@ -270,5 +267,5 @@ Only PostgreSQL catalog metadata was queried. No DDL, grant, policy, or data mut
 2. Ensure public directory access is through a safe projection/RPC, not raw table grants.
 3. Add immutable audit events for every owner-approved affiliation change; current triggers do not provide this for `player_affiliations`.
 4. Add a duplicate-active-team-membership data check before deciding whether to add a unique index.
-5. Do not add a global one-active-club constraint. Preserve only necessary per-player/per-organization duplicate-row integrity, while allowing distinct self-declared club and academy affiliations.
+5. Do not add a global one-active-club constraint. Preserve necessary duplicate-row integrity for institutional rows only; keep unlimited self-declared player history in its own store.
 6. Review all SECURITY DEFINER function owners and grants before any RLS/privilege migration; this audit did not enumerate or certify every function execution grant.
