@@ -113,7 +113,7 @@ begin
     raise exception 'authentication_required';
   end if;
 
-  if p_page_type not in ('club', 'academy', 'news') then
+  if p_page_type is null or p_page_type not in ('club', 'academy', 'news') then
     raise exception 'invalid_page_type';
   end if;
 
@@ -122,7 +122,7 @@ begin
     raise exception 'club_age_groups_required';
   end if;
 
-  if p_source_page_url !~* '^https://' then
+  if p_source_page_url is null or p_source_page_url !~* '^https://' then
     raise exception 'https_url_required';
   end if;
 
@@ -167,14 +167,15 @@ commit;
 3. Submit an academy application as an authenticated test user; it succeeds.
 4. Submit a club application without age groups; it fails with `club_age_groups_required`.
 5. Submit a news application; existing behavior is unchanged.
-6. Submit an unknown page type; it fails with `invalid_page_type`.
-7. A duplicate active academy name is rejected; the same normalized name with a different page type is independently evaluated.
-8. A non-owner cannot review or approve; owner review still activates the directory row.
-9. Applicant reads remain limited to their own application; owner can review all.
-10. Active directory output includes academy rows but no phone, email, review note, membership, player, guardian, attendance, or media data.
-11. `anon` still has no EXECUTE on these RPCs; `authenticated` retains its existing EXECUTE.
-12. Existing RLS policies, table grants, function security-definer flags, and fixed search paths are unchanged.
-13. Approval creates/updates only `platform_pages`; it does not create an operational academy or organization.
+6. Submit an unknown or NULL page type; it fails with `invalid_page_type`.
+7. Submit a NULL source URL; it fails with `https_url_required`.
+8. A duplicate active academy name is rejected; the same normalized name with a different page type is independently evaluated.
+9. A non-owner cannot review or approve; owner review still activates the directory row.
+10. Applicant reads remain limited to their own application; owner can review all.
+11. Active directory output includes academy rows but no phone, email, review note, membership, player, guardian, attendance, or media data.
+12. `anon` still has no EXECUTE on these RPCs; `authenticated` retains its existing EXECUTE.
+13. Existing RLS policies, table grants, function security-definer flags, and fixed search paths are unchanged.
+14. Approval creates/updates only `platform_pages`; it does not create an operational academy or organization.
 
 ## ACL and policy regression query
 
