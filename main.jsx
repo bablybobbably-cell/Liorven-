@@ -1741,6 +1741,21 @@ function PhysiotherapyPublicNetwork(){
   const [loading,setLoading]=useState(false);
   const [busy,setBusy]=useState(false);
   const [notice,setNotice]=useState("");
+  const [injuryArea,setInjuryArea]=useState("الركبة");
+  const [injuryStory,setInjuryStory]=useState("");
+  const [injuryOnset,setInjuryOnset]=useState("أثناء اللعب");
+  const [redFlags,setRedFlags]=useState({deformity:"no",numbness:"no",cannotBearWeight:"no",severePain:"no",rapidSwelling:"no",openWound:"no"});
+  const [triageResult,setTriageResult]=useState("");
+  const [triageLevel,setTriageLevel]=useState("");
+  function assessInjury(e){
+    e.preventDefault();
+    const urgent=Object.values(redFlags).some(v=>v==="yes");
+    const uncertain=Object.values(redFlags).some(v=>v==="unsure");
+    if(urgent){setTriageLevel("urgent");setTriageResult("إجابتك تتضمن علامة تحذير. أوقف اللعب ولا تحاول اختبار الطرف المصاب أو تحريكه بالقوة. اطلب تقييمًا طبيًا عاجلًا الآن، واتصل بخدمات الطوارئ المحلية إذا كانت الإصابة شديدة أو يوجد تشوه أو جرح خطير أو فقدان إحساس.");}
+    else if(uncertain){setTriageLevel("review");setTriageResult("هناك إجابة غير مؤكدة. لا يمكن استبعاد وجود إصابة مهمة عبر هذا النموذج. أوقف النشاط المسبب للألم واطلب تقييمًا من مختص مؤهل في أقرب وقت، خاصة إذا استمر الألم أو التورم.");}
+    else{setTriageLevel("general");setTriageResult("لم تُحدد إجاباتك علامات التحذير المدرجة هنا، لكن ذلك لا يستبعد إصابة تحتاج إلى فحص. أوقف النشاط الذي يسبب الألم، وراقب الأعراض، واطلب تقييمًا من مختص إذا استمر الألم أو زاد أو ظهر تورم أو صعوبة في الحركة.");}
+  }
+
   async function refresh(){
     if(!supabase){setNotice("يلزم تسجيل الدخول لعرض شبكة العلاج الطبيعي.");return;}
     setLoading(true);
@@ -1804,6 +1819,20 @@ function PhysiotherapyPublicNetwork(){
       .liorven-medical-page .panel-head p,.liorven-medical-page .support-scope p{color:#a9bbcb}
       .liorven-medical-page .support-privacy{border-color:rgba(88,215,208,.22);background:linear-gradient(110deg,rgba(15,53,71,.92),rgba(10,34,54,.92));color:#e6f5f7}
       .liorven-medical-page .physio-doctor-card{border-color:rgba(132,177,199,.2)}
+      .liorven-medical-page .ai-triage-panel{position:relative;overflow:hidden;margin:24px 0;padding:clamp(20px,3vw,32px);border-radius:24px;border:1px solid rgba(88,215,208,.28);background:radial-gradient(ellipse at 90% 0%,rgba(88,215,208,.12),transparent 38%),linear-gradient(145deg,#0d2942,#07182b);box-shadow:0 22px 55px rgba(0,0,0,.2),inset 0 1px rgba(255,255,255,.06)}
+      .liorven-medical-page .ai-triage-kicker{color:#75e1d8;font-size:11px;font-weight:900;letter-spacing:2px}
+      .liorven-medical-page .ai-triage-panel h2{color:#fff;font-size:clamp(22px,3vw,30px);margin:10px 0}
+      .liorven-medical-page .ai-triage-panel>p{color:#b3c7d7;line-height:1.9;max-width:760px}
+      .liorven-medical-page .triage-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin:18px 0}
+      .liorven-medical-page .triage-grid label{display:grid;gap:7px;color:#dceaf3;font-size:13px}
+      .liorven-medical-page .triage-grid input,.liorven-medical-page .triage-grid select,.liorven-medical-page .triage-grid textarea{width:100%;min-width:0;padding:12px;border-radius:11px;background:#06182a;border:1px solid rgba(133,185,202,.27);color:#f2f7fb}
+      .liorven-medical-page .triage-flags{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:16px 0}
+      .liorven-medical-page .triage-flag{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px;border-radius:12px;background:rgba(255,255,255,.035);border:1px solid rgba(133,185,202,.16);color:#dceaf3;font-size:12px}
+      .liorven-medical-page .triage-flag select{max-width:118px;padding:7px;border-radius:8px;background:#071a2c;color:#fff;border:1px solid rgba(133,185,202,.28)}
+      .liorven-medical-page .triage-result{margin-top:18px;padding:17px;border-radius:14px;line-height:1.9;border:1px solid rgba(88,215,208,.28);background:rgba(30,133,128,.1);color:#e8f7f5}
+      .liorven-medical-page .triage-result.urgent{border-color:rgba(255,112,112,.55);background:rgba(140,28,38,.2);color:#ffe3e3}
+      .liorven-medical-page .triage-result.review{border-color:rgba(231,173,83,.5);background:rgba(139,91,22,.16);color:#ffedcc}
+      .liorven-medical-page .triage-disclaimer{font-size:11px!important;color:#91aabe!important;border-top:1px solid rgba(133,185,202,.15);padding-top:13px;margin-top:18px}
       .liorven-medical-page .page-heading{padding:8px 2px 14px;align-items:end}
       .liorven-medical-page .page-heading .eyebrow{color:var(--med-cyan);letter-spacing:2px;font-size:10px;font-weight:800}
       .liorven-medical-page .page-heading h1{color:#f4f8fc;font-size:clamp(24px,3vw,34px);font-weight:900}
@@ -1850,6 +1879,25 @@ function PhysiotherapyPublicNetwork(){
         </div>
       </div>
       <div className="medical-visual" aria-hidden="true"><div className="medical-joint"><i className="medical-orbit"/><i className="medical-orbit second"/><i className="medical-joint-core"/><i className="medical-light"/></div></div>
+    </section>
+    <section className="ai-triage-panel" id="medical-ai">
+      <div className="ai-triage-kicker">LIORVEN AI RECOVERY ASSISTANT</div>
+      <h2>احكي إصابتك</h2>
+      <p>ابدأ بوصف ما حدث. هذا فحص إرشادي أولي لعلامات التحذير، وليس تشخيصًا طبيًا ولا بديلًا عن فحص المختص.</p>
+      <form onSubmit={assessInjury}>
+        <div className="triage-grid">
+          <label>مكان الألم أو الإصابة<select value={injuryArea} onChange={e=>setInjuryArea(e.target.value)}><option>الركبة</option><option>الكاحل</option><option>القدم</option><option>الفخذ</option><option>العضلة الخلفية</option><option>الظهر</option><option>الكتف</option><option>الذراع</option><option>مكان آخر</option></select></label>
+          <label>متى بدأت المشكلة؟<select value={injuryOnset} onChange={e=>setInjuryOnset(e.target.value)}><option>أثناء اللعب</option><option>بعد اللعب</option><option>بعد سقوط أو احتكاك</option><option>بدأت تدريجيًا</option><option>مشكلة قديمة عادت</option></select></label>
+          <label style={{gridColumn:"1 / -1"}}>اشرح ما حدث والأعراض<textarea rows="3" maxLength="1200" value={injuryStory} onChange={e=>setInjuryStory(e.target.value)} placeholder="مثال: ألم في الركبة بعد تغيير الاتجاه أثناء المباراة..."/></label>
+        </div>
+        <b style={{color:"#f1d99f"}}>هل توجد أي من العلامات التالية؟</b>
+        <div className="triage-flags">
+          {[["deformity","تشوه واضح في شكل الطرف"],["numbness","فقدان إحساس أو تنميل جديد"],["cannotBearWeight","عدم القدرة على الوقوف أو تحميل الوزن"],["severePain","ألم شديد جدًا أو يتفاقم بسرعة"],["rapidSwelling","تورم كبير أو سريع"],["openWound","جرح مفتوح أو نزيف شديد"]].map(([key,label])=><label className="triage-flag" key={key}><span>{label}</span><select value={redFlags[key]} onChange={e=>setRedFlags(old=>({...old,[key]:e.target.value}))}><option value="no">لا</option><option value="yes">نعم</option><option value="unsure">غير متأكد</option></select></label>)}
+        </div>
+        <button className="btn primary" type="submit">اعرض إرشاد السلامة الأولي</button>
+      </form>
+      {triageResult&&<div className={"triage-result "+triageLevel} role="alert"><b>{triageLevel==="urgent"?"تنبيه: اطلب رعاية عاجلة":triageLevel==="review"?"يلزم تقييم مختص":"إرشاد عام فقط"}</b><p>{triageResult}</p><small>الموضع: {injuryArea} · بداية المشكلة: {injuryOnset}</small></div>}
+      <p className="triage-disclaimer">لا يرسل هذا النموذج بياناتك إلى طبيب ولا ينشئ تشخيصًا أو تقريرًا طبيًا، ولا يستخدم نموذج ذكاء اصطناعي متصلًا. لا ترفع صورًا حساسة. عند الشك أو التدهور، اطلب تقييمًا طبيًا مباشرًا.</p>
     </section>
     <div className="medical-feature-strip">
       <div className="medical-feature"><span className="medical-feature-icon">✦</span><div><b>متخصصون معتمدون</b><small>ملفات راجعتها LIORVEN</small></div></div>
