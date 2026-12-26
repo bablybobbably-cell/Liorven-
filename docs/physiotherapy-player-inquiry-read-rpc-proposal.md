@@ -319,3 +319,15 @@ Reviewed the live definitions, grants, RLS policies, triggers, and the developme
 - The existing player flow can upload documents and submit registration, but that is not proof that the owner review queue is operational in the UI.
 
 **Assessment and recommendations — not applied:** migrate these reviewer checks to the canonical active platform-owner authorization model only after reviewing all intended operator roles and callers; preserve the existing narrow projections, pending-only state guards, required rejection reasons, document-before-registration approval rule, and audit triggers. Build or restore a dedicated owner review UI that calls the scoped RPCs rather than opening broad table access. Add separate-session tests for active platform owner, organization admin, legacy account role admin, ordinary player, and anon; verify storage-object access separately from database row access. No database schema, grants, policies, functions, rows, application code, deployment, or PR state were changed in this review.
+
+
+#### Verification-document and media Storage access — read-only follow-up (2026-12-26)
+
+Inspected `storage.buckets` and all current `storage.objects` policies relevant to the player-verification and media buckets.
+
+- `liorven-player-verification` is private, limited to 10 MiB, and accepts PDF/JPEG/PNG. Upload is restricted to the authenticated player's own folder and to records in incomplete/rejected state. Read is restricted to the player's own folder or the legacy `account_roles` owner/admin predicate.
+- `liorven-media` is private and allows JPEG/PNG/WebP/MP4/WebM/QuickTime uploads. Ordinary media uploads are restricted to the caller's own folder. The ordinary media read policy allows the owner folder or the same legacy owner/admin predicate.
+- The photographer-specific media policies separately use `private.is_platform_owner()` or the assigned photographer/request state for the `photographers/<request-id>/...` path. Those scoped photographer policies are distinct from the legacy general-media reviewer policies.
+- No public bucket exposure was found for either bucket. This is a policy/bucket configuration inspection; signed URL issuance, object-level runtime access, and actual download behavior were not exercised.
+
+**Assessment:** private bucket settings and owner-folder upload rules are positive controls. The legacy owner/admin role check is repeated in both document and general-media Storage read policies, so migrating only the six SQL functions would leave an inconsistent authorization boundary. Any future hardening should review the SQL RPCs, table RLS, and Storage policies together, and preserve the separate photographer assignment rules. No Storage settings, policies, buckets, objects, database objects, application code, deployment, or PR state were changed.
