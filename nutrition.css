@@ -221,3 +221,8 @@
 .nutrition-video-status{display:flex;align-items:center;gap:8px;padding:10px 12px;background:#f5f1e7;color:#846b3d!important}
 @media(max-width:900px){.nutrition-video-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.nutrition-video-grid{grid-template-columns:1fr}.nutrition-video-thumb{min-height:125px}.nutrition-video-card-copy p{min-height:0}.nutrition-video-detail{padding:15px}.nutrition-video-tools>label{max-width:none}}
+
+.nutrition-video-detail h4{margin:16px 0 7px;color:#927849;font-size:12px}
+.nutrition-video-narration{padding:13px 15px;border-right:2px solid #b99a5d;background:#f8f6f0;color:#425960!important;white-space:normal}
+.nutrition-video-scenes{padding-right:22px;color:#596e74;font-size:11px;line-height:2}
+.nutrition-video-scenes li{padding-right:3px}
