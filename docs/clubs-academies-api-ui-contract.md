@@ -127,7 +127,7 @@ All actions must verify owner authority server-side, lock/recheck relevant rows,
 
 ## 7. Player declarations and LIORVEN Football Passport
 
-- A player may enter multiple club and academy affiliations freely; the platform must not restrict the player to one club.
+- A player may save unlimited personal-history entries for clubs, academies, and amateur teams, including entities not registered on LIORVEN; no one-club limit or owner approval applies to these declarations.
 - The player and, for a minor, the parent/guardian are responsible for the accuracy and authorization of information entered, as accepted in the registration declaration.
 - Player-entered affiliations, achievements, and profile claims are labelled as declared/unverified unless LIORVEN has independently verified them. These personal-history declarations are stored separately from institutional player_affiliations rows and do not create or require organization membership.
 - The LIORVEN Football Passport is the platform's own verified record. It contains only information/documents actually reviewed and verified by LIORVEN; unverified information must not be represented as verified.
