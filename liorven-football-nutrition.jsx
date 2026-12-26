@@ -1,0 +1,78 @@
+import React, { useMemo, useState } from "react";
+import { Activity, ArrowLeft, BookOpen, ChefHat, ChevronLeft, Clock3, Droplets, Flame, Globe2, Leaf, Play, ShieldCheck, Sparkles, Users, Utensils, Wheat } from "lucide-react";
+import "./nutrition.css";
+
+const modules = [
+  { id:"food", icon:Leaf, title:"موسوعة الطعام", en:"FOOD LIBRARY", desc:"افهم مكونات أكلك، وفوائده، وطرق إدخاله في وجباتك.", image:"https://images.unsplash.com/photo-1490645935967-10de6ba17061?auto=format&fit=crop&w=1000&q=85", tag:"تعلّم الأساسيات" },
+  { id:"kitchen", icon:ChefHat, title:"مطبخ لاعب الكرة", en:"FOOTBALL KITCHEN", desc:"وصفات منزلية مصوّرة بمكونات متاحة وبدائل تناسب ميزانيتك.", image:"https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=1000&q=85", tag:"وصفات عملية" },
+  { id:"training", icon:Activity, title:"أيام التدريب والمباريات", en:"TRAINING & MATCH DAY", desc:"تعرّف على توقيت الوجبات والسوائل والتعافي بصورة مبسطة.", image:"https://images.unsplash.com/photo-1517836357463-d25dfeac3438?auto=format&fit=crop&w=1000&q=85", tag:"استعد بذكاء" },
+  { id:"youth", icon:Users, title:"تغذية الناشئين والأسرة", en:"YOUTH & FAMILY", desc:"محتوى يراعي النمو، ويمنح الأسرة أدوات عملية لدعم اللاعب.", image:"https://images.unsplash.com/photo-1498837167922-ddd27525d352?auto=format&fit=crop&w=1000&q=85", tag:"النمو أولًا" },
+  { id:"hydration", icon:Droplets, title:"مركز الترطيب", en:"HYDRATION HUB", desc:"افهم احتياجات السوائل التي تتغير مع الطقس والجهد والعمر.", image:"https://images.unsplash.com/photo-1523362628745-0c100150b504?auto=format&fit=crop&w=1000&q=85", tag:"وازن سوائلك" },
+];
+
+const recipes = [
+  { name:"طبق الأرز والدجاج والخضروات", type:"وجبة رئيسية", time:"25 دقيقة", image:"https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=800&q=85", note:"مثال تعليمي لوجبة متوازنة" },
+  { name:"شوفان بالحليب والفاكهة", type:"إفطار", time:"10 دقائق", image:"https://images.unsplash.com/photo-1517673132405-a56a62b18caf?auto=format&fit=crop&w=800&q=85", note:"مكونات بسيطة ومتاحة" },
+  { name:"ساندويتش البيض والخضروات", type:"وجبة خفيفة", time:"12 دقيقة", image:"https://images.unsplash.com/photo-1525351484163-7529414344d8?auto=format&fit=crop&w=800&q=85", note:"بدائل حسب التفضيلات" },
+];
+
+export default function LIORVENFootballNutrition() {
+  const [activeModule, setActiveModule] = useState("food");
+  const [ageGroup, setAgeGroup] = useState("13–15 سنة");
+  const [showAll, setShowAll] = useState(false);
+  const selected = useMemo(() => modules.find(x => x.id === activeModule) || modules[0], [activeModule]);
+  return <div className="nutrition-page" dir="rtl">
+    <section className="nutrition-hero">
+      <div className="nutrition-hero-glow" />
+      <div className="nutrition-hero-copy">
+        <div className="nutrition-eyebrow"><span /> LIORVEN PERFORMANCE NETWORK <span /></div>
+        <div className="nutrition-brandline"><span className="nutrition-brand-mark"><Leaf size={23}/></span><span>LIORVEN <b>FOOTBALL NUTRITION</b></span></div>
+        <h1>غذاؤك جزء من<br/><em>قوتك داخل الملعب.</em></h1>
+        <p>تعلّم كيف تختار وجباتك، وتفهم احتياجات جسمك، وتستعد للتدريب والمباريات بوعي — خطوة بخطوة.</p>
+        <div className="nutrition-hero-actions"><a href="#nutrition-path" className="nutrition-primary">ابدأ رحلتك <ArrowLeft size={17}/></a><a href="#nutrition-kitchen" className="nutrition-ghost"><Play size={15}/> اكتشف مطبخ اللاعب</a></div>
+        <div className="nutrition-proof"><span><ShieldCheck size={16}/> محتوى تعليمي موثوق</span><span><Globe2 size={16}/> مناسب لثقافات العالم</span><span><Sparkles size={16}/> مجاني في الأساس</span></div>
+      </div>
+      <div className="nutrition-hero-visual">
+        <div className="nutrition-orbit orbit-one"/><div className="nutrition-orbit orbit-two"/>
+        <div className="nutrition-hero-photo"><img src="https://images.unsplash.com/photo-1490645935967-10de6ba17061?auto=format&fit=crop&w=1200&q=90" alt="وجبة صحية متنوعة"/></div>
+        <div className="nutrition-float nutrition-float-top"><Wheat size={18}/><span>توازن غذائي</span></div>
+        <div className="nutrition-float nutrition-float-bottom"><Droplets size={18}/><span>ترطيب ذكي</span></div>
+        <div className="nutrition-stamp"><span>PLAY</span><b>STRONG</b><small>EAT SMART</small></div>
+      </div>
+      <div className="nutrition-hero-foot"><span>01 / LEARN</span><span>FOOD · FUEL · RECOVERY</span><span>SCROLL TO EXPLORE ↓</span></div>
+    </section>
+
+    <section className="nutrition-intro" id="nutrition-path">
+      <div><span className="nutrition-kicker">YOUR DAILY ADVANTAGE</span><h2>مش نظام أكل جاهز للجميع.<br/><em>دي معرفة تساعدك تختار صح.</em></h2></div>
+      <p>كل لاعب مختلف. العمر، والنشاط، والحالة الصحية، والطقس، والأطعمة المتاحة والميزانية كلها عوامل مهمة. هنا تتعلم الأساسيات دون وصفات موحدة أو وعود غير واقعية.</p>
+    </section>
+
+    <section className="nutrition-modules">
+      <div className="nutrition-section-head"><div><span className="nutrition-kicker">EXPLORE THE ACADEMY</span><h2>اكتشف عالم التغذية الكروية</h2></div><span className="nutrition-index">01 — 05</span></div>
+      <div className="nutrition-module-grid">
+        {modules.map((item, i) => { const Icon=item.icon; return <button key={item.id} className={`nutrition-module-card ${activeModule===item.id?"is-active":""}`} onClick={()=>setActiveModule(item.id)}>
+          <img src={item.image} alt=""/><span className="nutrition-card-shade"/><span className="nutrition-card-number">0{i+1}</span><span className="nutrition-card-icon"><Icon size={20}/></span><span className="nutrition-card-copy"><small>{item.en}</small><b>{item.title}</b><span>{item.desc}</span></span><span className="nutrition-card-arrow"><ChevronLeft size={18}/></span>
+        </button>})}
+      </div>
+      <div className="nutrition-module-detail"><div><span className="nutrition-kicker">SELECTED LEARNING PATH</span><h3>{selected.title}</h3><p>{selected.desc}</p></div><span className="nutrition-detail-tag">{selected.tag}</span></div>
+    </section>
+
+    <section className="nutrition-kitchen" id="nutrition-kitchen">
+      <div className="nutrition-kitchen-image"><img src="https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=1400&q=90" alt="تحضير وجبة صحية"/><span className="nutrition-image-caption"><ChefHat size={17}/> LIORVEN FOOTBALL KITCHEN</span></div>
+      <div className="nutrition-kitchen-copy"><span className="nutrition-kicker">COOK · LEARN · PERFORM</span><h2>من المطبخ<br/><em>إلى أرض الملعب.</em></h2><p>وصفات سهلة بالفيديو، ومكونات واضحة، وخطوات تحضير عملية. نعرض بدائل محلية واقتصادية، مع توضيح مسببات الحساسية والمعلومات الغذائية التقريبية عند توفرها.</p><a href="#nutrition-recipes" className="nutrition-text-link">استكشف الوصفات <ArrowLeft size={17}/></a><div className="nutrition-kitchen-stats"><div><b>01</b><span>مكونات واضحة</span></div><div><b>02</b><span>خطوات مصوّرة</span></div><div><b>03</b><span>بدائل محلية</span></div></div></div>
+    </section>
+
+    <section className="nutrition-recipes" id="nutrition-recipes">
+      <div className="nutrition-section-head"><div><span className="nutrition-kicker">FROM OUR KITCHEN</span><h2>أفكار تبدأ منها</h2></div><button className="nutrition-view-all" onClick={()=>setShowAll(v=>!v)}>{showAll?"عرض أقل":"عرض كل الأفكار"} <ArrowLeft size={16}/></button></div>
+      <div className="nutrition-recipe-grid">{(showAll?[...recipes,...recipes]:recipes).map((r,i)=><article className="nutrition-recipe" key={i}><div className="nutrition-recipe-image"><img src={r.image} alt={r.name}/><span><Play size={13}/> وصفة تعليمية</span></div><div className="nutrition-recipe-body"><small>{r.type}</small><h3>{r.name}</h3><p>{r.note}</p><div><span><Clock3 size={14}/> {r.time}</span><span>عرض الوصفة <ChevronLeft size={14}/></span></div></div></article>)}</div>
+    </section>
+
+    <section className="nutrition-youth">
+      <div className="nutrition-youth-copy"><span className="nutrition-kicker">GROW WELL · PLAY WELL</span><h2>كل مرحلة عمرية<br/><em>لها احتياجاتها.</em></h2><p>محتوى توعوي للاعب والوالدين، يركز على النمو والتنوع الغذائي والطاقة الكافية للتعلم والتدريب. لا توجد حميات تلقائية لإنقاص الوزن للناشئين.</p><div className="nutrition-age-pills">{["6–9 سنوات","10–12 سنة","13–15 سنة","16–18 سنة","فوق 18"].map(x=><button key={x} onClick={()=>setAgeGroup(x)} className={ageGroup===x?"selected":""}>{x}</button>)}</div><div className="nutrition-age-note"><Users size={17}/><span>المسار المختار: <b>{ageGroup}</b> — المحتوى هنا للتثقيف، وليس خطة غذائية شخصية.</span></div></div>
+      <div className="nutrition-youth-art"><img src="https://images.unsplash.com/photo-1517466787929-bc90951d0974?auto=format&fit=crop&w=1100&q=85" alt="لاعبو كرة قدم ناشئون في التدريب"/><div className="nutrition-youth-overlay"><span>LIORVEN</span><b>YOUTH<br/>NUTRITION</b><small>GROW WITH CONFIDENCE</small></div></div>
+    </section>
+
+    <section className="nutrition-safety"><div className="nutrition-safety-icon"><ShieldCheck size={25}/></div><div><span className="nutrition-kicker">OUR COMMITMENT</span><h2>سلامة اللاعب قبل أي توصية.</h2><p>المساعد الذكي للتثقيف العام فقط؛ لا يشخّص ولا يصف علاجًا أو مكملات. الخطط الفردية والحالات الصحية تُراجع مع مختص مؤهل، وتظل بيانات الصحة والحساسية خاصة.</p></div><div className="nutrition-safety-seal">PLAYER<br/><b>FIRST</b></div></section>
+    <footer className="nutrition-footer"><span>LIORVEN <b>FOOTBALL NUTRITION</b></span><span>EAT SMART. PLAY STRONG.</span></footer>
+  </div>;
+}
