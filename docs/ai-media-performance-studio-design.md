@@ -456,3 +456,39 @@ The paid LIORVEN Studio service must be directly connected to the player's exist
 - Both flows converge only at the owner's private review/fulfillment desk; their identity, permissions, payment decisions, delivery recipient and audit history remain separate.
 
 This section clarifies the required connection and owner collection model. It does not mean the player-page button, service inbox, backend, payment handling, or delivery system has already been implemented or activated.
+
+## 18. Photographer role separation — portfolio, published rates and owner-only assignments
+
+This section is the controlling clarification for the photographer network and supersedes any earlier wording that could be read as making the photographer a provider of post-production services.
+
+### Photographer profile and public offer
+- Every approved photographer participating in LIORVEN maintains a profile page with examples of their own photography work.
+- The photographer lists separate filming rates for mini matches, براعم matches, and ناشئين matches.
+- Portfolio items and rate-card changes are subject to owner/platform review before public display. Display the rate category and applicable terms clearly; do not imply availability or a confirmed booking from a displayed price.
+- The photographer profile is a portfolio and rate-information page, not a direct booking, direct messaging, payment collection, editing, or delivery channel.
+
+### Requester selection and owner-controlled assignment
+1. A player or coach submits a filming request to the LIORVEN owner.
+2. In that request, the player or coach selects the LIORVEN photographer profile they prefer and identifies the match category (mini, براعم, or ناشئين), along with the event details.
+3. The owner receives and reviews the request, preferred photographer, published rate category, availability, event details, and required filming permissions.
+4. The owner confirms the terms and, if approved, sends the actual assignment to the selected photographer through LIORVEN.
+5. The photographer receives assignments from the owner only, then accepts or declines and performs the filming if assigned.
+6. The photographer uploads the captured source material through the authorized private workflow. The owner reviews it and controls its availability and delivery to the requester.
+
+A selected photographer is a preference, not an assignment. The owner may seek clarification, decline the request, or discuss an alternative if the selected photographer is unavailable. The requester cannot send the assignment directly or bypass owner approval.
+
+### Strict separation from post-production
+- The photographer's responsibility ends at filming and uploading the captured source material.
+- The photographer does not cut clips, edit footage, create CDs, prepare highlight reels, perform performance analysis, run AI processing, collect post-production requests, or deliver post-production services.
+- After filming, a player or coach who wants cutting, a CD, a highlight video, analysis, or another post-production service submits a separate paid-service request to the owner.
+- The AI performs the owner-approved processing on authorized source material. The owner reviews the result and delivers it privately to the requesting player's or coach's LIORVEN account.
+- Photographer selection, filming approval, capture consent, AI-processing consent, private delivery, and public publication are separate decisions. None implies another.
+
+### Permissions and commercial boundary
+- Store the requester's preferred photographer separately from the owner-confirmed assigned photographer.
+- Only the owner can approve a request and create/transmit the photographer assignment.
+- Published photographer rates are displayed as the photographer's stated filming rates. The owner confirms the applicable terms with the requester before assignment; this section does not authorize direct photographer-to-requester payment collection.
+- Keep portfolio assets, private match footage, and AI-generated post-production outputs in separate access scopes.
+- Do not repurpose the existing match-only photographer assignment workflow as a direct booking API, and do not weaken existing private storage policies.
+
+This is a product and technical specification only. It does not implement photographer portfolio pages, rate cards, request forms, owner inbox actions, assignment notifications, payment collection, AI processing, or private delivery. No live database, storage, paid provider, or production deployment change is authorized.
