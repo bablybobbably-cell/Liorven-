@@ -1,3 +1,5 @@
+> **Authoritative product decision — 2026-12-26 (supersedes conflicting restrictions below):** Players may enter and maintain their own club and academy registrations freely; LIORVEN must not impose a platform-side one-club limit, block multiple club registrations, or require owner approval for a player's self-declared affiliations. The player and, for a minor, the parent/guardian accept responsibility for the accuracy and authorization of information they enter. LIORVEN's official responsibility is the separate **verified-only LIORVEN Football Passport**: only information and documents actually reviewed and verified by LIORVEN are marked verified. A club asking about a player gets no automatic access; the platform owner may privately send the player's verified Football Passport in response, subject to applicable player/guardian authorization and privacy rules. User-entered affiliations or claims are not LIORVEN-verified facts.
+
 # LIORVEN Clubs & Academies — Shared Architecture
 
 Status: design specification only. This document does not implement database changes, UI changes, storage policies, or production activation.
@@ -77,8 +79,8 @@ When an organization attempts to add a player:
 5. The owner verifies the request and the player's/guardian's relevant authorization, then explicitly approves or rejects it.
 6. Only after approval does the platform add the relationship. The canonical player account and player history remain unchanged.
 7. Preserve every prior relationship and append an immutable audit event. Never silently overwrite or end an unrelated affiliation.
-8. Cardinality is explicit: a player may have at most one active club affiliation at a time, and may have active affiliations with multiple academies at the same time. A club affiliation does not block academy affiliations, and academy affiliations do not block one another.
-9. Adding another academy is an additional affiliation, not a transfer. A player changing clubs requires an owner-approved club transfer: end the prior active club affiliation with history preserved, then create the new active club affiliation atomically. A request to join a second club must not silently replace the first.
+8. Players may self-enter any club and academy affiliations they choose; LIORVEN does not impose a one-club restriction or block multiple affiliations. Such entries remain player/guardian-supplied claims and are not presented as verified by LIORVEN unless independently checked.
+9. The player and, for a minor, the parent/guardian are responsible under the registration declaration for the accuracy and authorization of submitted information. LIORVEN records and displays verification only for information/documents it has actually reviewed. The verified Football Passport is separate from self-entered affiliation history.
 
 Apply the same privacy, identity, and owner-review workflow to clubs and academies, while enforcing the different membership cardinalities above. Do not create duplicate player accounts or canonical player records.
 
@@ -105,7 +107,7 @@ Before writing executable migrations, re-inspect the live schema and existing co
 - Do not treat organization_members.role alone as proof that a person may view all child data or add players.
 - Coach profiles require an owner-verified account-to-coach mapping before coach-owned actions can be authorized.
 - Keep club/academy organization membership separate from player identity.
-- Enforce one active club affiliation maximum per player, while allowing multiple active academy affiliations per player; both remain linked to the same canonical player record.
+- Keep one canonical player account while allowing the player to self-enter multiple club and academy affiliations; do not impose a platform-side club-count restriction. Distinguish self-declared affiliations from LIORVEN-verified information.
 - Use organization-scoped foreign keys and server-derived actor IDs (auth.uid()); never trust client-supplied actor, player, coach, or organization IDs as authority.
 - Use append-only audit events for sensitive membership/linking/transfer actions.
 - Keep private media in private storage with narrowly scoped, short-lived access. Do not reuse photographer upload paths for organization/player assets without a separate policy review.
