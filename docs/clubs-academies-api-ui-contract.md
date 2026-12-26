@@ -4,7 +4,7 @@ Status: development specification only. No UI routes, RPCs, migrations, policies
 
 ## 1. Shared product rule
 
-Clubs and academies use the same experience and authorization contract. The organization type changes the identity/profile data only. Both are football-only and use the existing organization, academy/branch, team, player, affiliation, guardian, and attendance structures where verified.
+Clubs and academies use the same experience and authorization contract. The organization type changes the identity/profile data only. Both are football-only and use the existing organization, academy/branch, team, player, affiliation, guardian, and attendance structures where verified. Club and academy registration/subscription on LIORVEN is free; the platform's later revenue comes from optional paid services requested by players.
 
 Do not duplicate canonical player accounts or create a parallel team/attendance system.
 
@@ -106,7 +106,7 @@ The organization-side add action is a request, not an account-creation shortcut.
 7. Create a pending request for the owner desk. Do not change affiliation or team membership yet.
 8. Owner reviews the candidate and any required player/guardian authorization.
 9. Only the platform owner can approve or reject. Approval runs atomically, preserves the same canonical player account and existing player history, and appends an audit event.
-10. For a transfer, preserve the previous affiliation as history. Do not assume global exclusivity or simultaneous club/academy membership; follow the existing constraints and the separately approved transfer policy.
+10. Enforce the approved relationship rule: at most one active club affiliation per player, plus any number of active academy affiliations. One club and multiple academies may coexist. Adding an academy never transfers or ends another affiliation. Changing clubs requires explicit owner approval, ending the previous club affiliation as history before adding the new one atomically.
 
 Use the same workflow for clubs and academies.
 
@@ -123,7 +123,18 @@ The owner desk needs narrowly scoped server-side actions:
 
 All actions must verify owner authority server-side, lock/recheck relevant rows, validate organization type and team/branch scope, and append an immutable event. A hidden UI button is not an authorization boundary.
 
-## 7. Role-to-capability mapping
+## 7. Player affiliation cardinality
+
+- One canonical player account and one `player_records.user_id` record per player.
+- Zero or one active club affiliation per player across the entire platform.
+- Multiple active academy affiliations per player are allowed simultaneously.
+- A club affiliation may coexist with all active academy affiliations.
+- The same player cannot have duplicate active affiliations within the same academy.
+- A second active club request is blocked and routed to the owner as a club-transfer request; no silent transfer or automatic removal.
+- Leaving or joining one academy does not affect the player's club or other academy affiliations.
+- Before adding a global active-club uniqueness index, inspect existing data for conflicts and resolve them manually; never delete or end existing rows automatically.
+
+## 8. Role-to-capability mapping
 
 Do not accept a role label typed by a user as authorization. The owner grants capabilities to an authenticated member.
 
@@ -138,7 +149,7 @@ Do not accept a role label typed by a user as authorization. The owner grants ca
 
 The database currently has constrained role values that do not exactly represent every display title. Keep display title separate from authorization capability. Reconcile exact role codes and grants before writing migrations.
 
-## 8. Privacy and consent gates
+## 9. Privacy and consent gates
 
 - Public visitor sees organization profile and team names only.
 - Minor rosters and profiles are never public.
@@ -149,7 +160,7 @@ The database currently has constrained role values that do not exactly represent
 - Attendance and evaluations are private.
 - Revoked staff membership/team assignment or consent must take effect on the next authorized request.
 
-## 9. Query and performance rules
+## 10. Query and performance rules
 
 - Search and roster lists are server-paginated; never fetch all organizations or players into the browser.
 - Index only after inspecting actual query plans and existing indexes.
@@ -158,7 +169,7 @@ The database currently has constrained role values that do not exactly represent
 - Public queries must not probe whether a private account exists.
 - Keep media in private storage and issue narrowly scoped short-lived access only after authorization.
 
-## 10. Required implementation order
+## 11. Required implementation order
 
 1. Re-audit current schema, grants, policies, indexes, triggers, and SECURITY DEFINER function owners.
 2. Finalize role/capability mapping and transfer semantics against actual database constraints.
@@ -170,7 +181,7 @@ The database currently has constrained role values that do not exactly represent
 8. Run build and negative tests under anonymous, authenticated, coach, management, guardian, player, and platform-owner contexts.
 9. Verify preview behavior and keep the PR draft pending review.
 
-## 11. Acceptance tests
+## 12. Acceptance tests
 
 - Club and academy directories return only approved active public cards.
 - Name/city search and pagination work without a fixed total-result cap.
@@ -183,6 +194,10 @@ The database currently has constrained role values that do not exactly represent
 - Adult player's guardian delegation is required after adulthood.
 - Missing/withdrawn image consent blocks the relevant media output.
 - Existing player detection creates no duplicate auth account or canonical player record.
+- A player may have one active club and multiple active academies simultaneously.
+- A player cannot have active affiliations with two clubs at once.
+- Adding or ending one academy affiliation does not affect other academies or the club.
+- A club transfer is owner-approved and preserves the prior club affiliation as ended history.
 - Organization receives neutral duplicate-registration wording without private account identifiers.
 - Pending link requests do not mutate affiliations or team memberships.
 - Non-owner cannot approve or transfer, even by direct RPC invocation.
@@ -191,6 +206,6 @@ The database currently has constrained role values that do not exactly represent
 - All public and private lists are paginated and bounded.
 - No UI-only permission check is relied on for data protection.
 
-## 12. Explicit non-claims
+## 13. Explicit non-claims
 
 This contract does not mean the pages, endpoints, permissions, migrations, or tests have been implemented. No live Supabase changes, production deployment, PR merge, paid service, or public activation is authorized by this document.
