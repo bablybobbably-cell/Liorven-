@@ -4096,8 +4096,11 @@ function WorkspaceGate({ user }) {
         const player = await supabase.from("player_records").select("user_id,registration_status,verified_at").eq("user_id",user.id).maybeSingle();
         if (!alive) return;
         if (player.error) {
-          setPlayerLookupFailed(true);
-          setPlayerAccount(user.user_metadata?.account_type === "player");
+          // A player account must fail closed if its canonical record cannot be verified.
+          // Other standalone professionals must not be blocked by player_records RLS.
+          const metadataPlayer = user.user_metadata?.account_type === "player";
+          setPlayerLookupFailed(metadataPlayer);
+          setPlayerAccount(metadataPlayer);
         } else {
           setPlayerRecord(player.data || null);
           setPlayerAccount(!!player.data || user.user_metadata?.account_type === "player");
