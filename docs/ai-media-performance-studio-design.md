@@ -323,3 +323,56 @@ The owner inbox must authorize the platform owner server-side; hiding UI control
 6. Keep pricing and payment integration out of scope until explicitly approved.
 
 This section supersedes any earlier wording that described the Studio as a free self-service editor or placed its player-facing editor inside the photographer portal.
+
+
+## 13. Owner service desk — application and authorization contract
+
+This section turns the paid, owner-fulfilled model into an implementation contract. It is a design specification only; no database objects, endpoints, storage paths, or UI routes are created by this document.
+
+### Request lifecycle
+
+Use one request record per player request, with immutable event history:
+
+`draft → submitted → owner_review → quote_or_clarification → awaiting_payment → accepted → in_progress → quality_review → delivered → closed`
+
+Allowed exception states: `declined`, `cancelled`, `blocked_consent`, `source_required`, `processing_failed`, and `delivery_recalled`.
+
+- The player can create a draft, submit it, add requested source material while permitted, view its own status, and acknowledge receipt.
+- Only the platform owner can accept/decline, request clarification, set the service fee, record manual payment confirmation, start work, approve the result, issue/revoke a delivery, or close the request.
+- The fee and payment arrangement are handled by the owner. Do not add a payment gateway, wallet, subscription, marketplace, or automated payment verification.
+- Work cannot start until the owner has accepted the request, any required manual payment confirmation is recorded, and the applicable processing consent is current.
+- Delivery is private to the requesting player. Downloading or acknowledging delivery never publishes the result.
+- Publication is a separate owner-mediated action and requires independently verified, current publication permission. No default public visibility.
+
+### Minimal data model proposal
+
+- `studio_service_requests`: `id`, `player_user_id`, `service_code`, `request_status`, `player_brief`, `source_asset_refs`, `quoted_amount`, `currency_code`, `payment_status`, `owner_user_id`, `created_at`, `submitted_at`, `updated_at`, `closed_at`.
+- `studio_service_request_events`: append-only `request_id`, `actor_user_id`, `actor_role`, `event_type`, `from_status`, `to_status`, `safe_metadata`, `created_at`. No password, OTP, card, or bank credentials.
+- `studio_service_deliveries`: `id`, `request_id`, `player_user_id`, `private_storage_path`, `asset_version`, `mime_type`, `file_size`, `checksum`, `delivered_by`, `delivered_at`, `revoked_at`.
+- Consent evidence remains in its separately authorized, versioned consent ledger. Do not copy a boolean supplied by the browser as proof of guardian authority or publication permission.
+
+### Authorization rules
+
+- Resolve `player_user_id` from the authenticated session and the canonical `player_records.user_id`; never accept a client-selected player ID as authority.
+- The player can read only requests and deliveries whose `player_user_id = auth.uid()`. A player cannot write owner decisions, payment status, event history, delivery records, or publication state directly.
+- The owner inbox and every owner mutation must check the server-side platform-owner role. Hiding owner controls in the browser is not authorization.
+- All state changes go through narrow server-authorized RPCs or Edge Functions that validate actor, current state, ownership, consent and required fields, then append an event atomically.
+- Keep storage private. Use short-lived signed download links after checking request ownership and delivery status. Never store public object URLs.
+- Preserve every decision and delivery version; corrections/revocations append events rather than rewriting history.
+
+### Required negative and acceptance tests
+
+1. A player cannot read another player's request or delivery, even by guessing an ID.
+2. A player cannot set a request to accepted, paid, in-progress, delivered, or closed.
+3. A non-owner account cannot list the owner inbox or invoke owner actions.
+4. A request cannot enter processing while required consent is absent, withdrawn, disputed, or unverified.
+5. Payment cannot be marked confirmed by the player; only the owner may record the manual confirmation.
+6. A private delivery is visible only to the requesting player and authorized owner.
+7. Download and receipt acknowledgement do not change publication visibility.
+8. A revoked delivery link cannot be used to obtain a fresh signed URL.
+9. Every owner decision, status transition, payment-status change, delivery, revocation and player acknowledgement creates an append-only event.
+10. No payment credentials, OTPs, or passwords are accepted or retained.
+
+### Implementation gate
+
+Before UI implementation, establish a reproducible isolated database baseline and test the authorization contract with separate player, second-player, photographer, organization-admin and platform-owner identities. Do not apply migrations or grants to the live Supabase project as part of this stage. The player-facing route remains blocked until the distinct approved-player workspace is implemented without changing the approved player-page design.
