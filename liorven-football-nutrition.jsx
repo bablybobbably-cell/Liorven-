@@ -72,7 +72,7 @@ export default function LIORVENFootballNutrition() {
   const [recipeType, setRecipeType] = useState("الكل");
   const [activeTrainingStage, setActiveTrainingStage] = useState("before");
   const [selectedFood, setSelectedFood] = useState(null);
-  const foodCategories = ["الكل","كربوهيدرات","بروتين","بروتين نباتي","دهون","ألبان","فاكهة","خضروات"];
+  const foodCategories = ["الكل","كربوهيدرات","بروتين","بروتين نباتي","بروتين وأسماك","دهون","ألبان","فاكهة","خضروات"];
   const filteredFoods = foods.filter(food => (foodCategory === "الكل" || food.category === foodCategory) && (food.name.includes(foodSearch.trim()) || food.summary.includes(foodSearch.trim())));
   const recipeTypes = ["الكل", ...new Set(recipes.map(recipe => recipe.type))];
   const filteredRecipes = recipes.filter(recipe => (recipeType === "الكل" || recipe.type === recipeType) && (recipe.name.includes(recipeSearch.trim()) || recipe.note.includes(recipeSearch.trim()) || recipe.ingredients.some(item => item.includes(recipeSearch.trim()))));
@@ -115,7 +115,7 @@ export default function LIORVENFootballNutrition() {
     </section>
 
     <section className="nutrition-food-library" id="nutrition-food-library">
-      <div className="nutrition-section-head"><div><span className="nutrition-kicker">FOOTBALL FOOD LIBRARY</span><h2>اعرف طعامك.. واختر بوعي</h2></div><span className="nutrition-index">FOOD / 08</span></div>
+      <div className="nutrition-section-head"><div><span className="nutrition-kicker">FOOTBALL FOOD LIBRARY</span><h2>اعرف طعامك.. واختر بوعي</h2></div><span className="nutrition-index">FOOD / 26</span></div>
       <p className="nutrition-food-intro">موسوعة تعليمية مبسطة عن الأطعمة ومكوناتها واستخداماتها. المعلومات عامة ولا تحدد حصة أو خطة تناسب كل لاعب.</p>
       <div className="nutrition-food-tools"><label className="nutrition-food-search"><span>⌕</span><input value={foodSearch} onChange={e=>setFoodSearch(e.target.value)} placeholder="ابحث عن طعام..." aria-label="ابحث عن طعام"/></label><div className="nutrition-food-filters" aria-label="تصنيف الطعام">{foodCategories.map(cat=><button type="button" key={cat} aria-pressed={foodCategory===cat} onClick={()=>setFoodCategory(cat)} className={foodCategory===cat?"active":""}>{cat}</button>)}</div></div>
       <p className="nutrition-results-count" role="status" aria-live="polite">عدد النتائج: {filteredFoods.length}</p><div className="nutrition-food-grid">{filteredFoods.map(food=><button type="button" key={food.name} className={selectedFood?.name===food.name?"nutrition-food-card active":"nutrition-food-card"} onClick={()=>setSelectedFood(selectedFood?.name===food.name?null:food)}><span>{food.category}</span><b>{food.name}</b><small>{food.summary}</small><em>اعرف المزيد <ChevronLeft size={14}/></em></button>)}</div>
