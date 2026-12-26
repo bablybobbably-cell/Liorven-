@@ -97,6 +97,15 @@ Names below are proposals only and must be reconciled against the current migrat
 - `filming_assignments`: one owner-created assignment linked to a filming request and approved photographer, with assignment brief, minimum necessary event details, response and completion timestamps.
 - `filming_media_assets`: private source media references, request/assignment linkage, uploader, metadata, checksum, review state, retention and permission references.
 
+### Photographer payout contact — owner-only
+- Each photographer may submit one payout destination for receiving filming fees from the platform owner: either an InstaPay identifier/number or an e-wallet number, with an explicit destination type.
+- This is a private payout contact detail, not a public profile field and not part of the published rate card. It must never appear on the photographer's public page, to players/coaches, to other photographers, or in ordinary photographer profile reads.
+- Only the platform owner may retrieve and view the saved destination. The photographer may enter or replace it through a narrowly scoped secure submission action; after submission, the value is not returned in photographer-facing reads or responses.
+- Store the value encrypted at rest using server-side secret management; never place encryption keys in client code. Do not expose the raw value through direct table SELECT, general profile RPCs, logs, analytics, event payloads, error messages, or exports.
+- Use a dedicated owner-only read action and a restricted write action for the photographer's own profile. Record who changed the destination and when, but audit events must not contain the actual number/identifier.
+- Do not infer payment automation, a wallet balance, commission, split, escrow, or automatic settlement. The owner uses the private destination to make any agreed payout manually.
+- Define retention and secure replacement/deletion behavior before production implementation.
+
 ### Post-production
 Keep the separate `studio_service_requests`, `studio_service_request_events`, and `studio_service_deliveries` proposal from section 13 of `docs/ai-media-performance-studio-design.md`. Do not store post-production work as a photographer assignment or in the match-only `platform_photo_requests.delivery_files` field.
 
@@ -110,7 +119,8 @@ Keep the separate `studio_service_requests`, `studio_service_request_events`, an
 
 - Player/coach: create filming and post-production requests only for their own verified account scope; select a preferred photographer; read only their own requests and authorized deliveries.
 - Photographer: read only assignments explicitly created by the owner and assigned to that photographer; accept/decline; upload only to the assigned private request path. No access to the general owner inbox, unrelated requests, post-production requests, player private records, or AI output review.
-- Owner: review both queues; approve/decline; assign photographers; manage portfolio/rate publication; authorize AI processing; review and deliver outputs; manage revocation and closure.
+- Photographer payout details: photographer can submit/replace their own destination but cannot read it back after submission; owner-only retrieval is enforced server-side and at the database permission layer.
+- Owner: review both queues; approve/decline; assign photographers; manage portfolio/rate publication; view payout destinations; authorize AI processing; review and deliver outputs; manage revocation and closure.
 - All authorization is enforced server-side. Never trust a client-supplied requester ID, coach ID, player ID, photographer assignment ID, payment status, consent flag, or owner role.
 - Derive the authenticated actor from the session and resolve canonical player/coach links server-side. The preferred photographer ID is validated against an approved photographer profile; only the owner may convert it into an assignment.
 - Use narrow authenticated RPCs/Edge Functions for state transitions. No broad direct client writes to request, event, assignment, consent, payment, or delivery tables.
@@ -119,7 +129,8 @@ Keep the separate `studio_service_requests`, `studio_service_request_events`, an
 ## 7. Commercial boundaries
 
 - Photographer rate cards are the photographer's published filming prices, shown separately by match category. The owner confirms the applicable rate and terms during request review before sending an assignment.
-- Do not infer or implement a payment recipient, split, commission, escrow, or automated collection for filming from the existence of a published rate. The exact filming payment/settlement arrangement must be specified before implementation.
+- The photographer's InstaPay/e-wallet destination is visible only to the owner and is used for manual payout by the owner. It does not establish who collects the filming fee from the requester or any commission/split arrangement.
+- Do not infer or implement a payment recipient, split, commission, escrow, or automated collection for filming from the existence of a published rate. Any requester-side collection and the exact settlement arrangement must be specified before implementation.
 - Post-production is a separate paid service managed by the owner: owner sets the fee and records any payment confirmation manually.
 - No payment gateway, wallet, subscription, marketplace, commission engine, or automated payment verification is included.
 
@@ -143,6 +154,9 @@ Keep the separate `studio_service_requests`, `studio_service_request_events`, an
 16. All owner decisions, assignments, photographer responses, uploads, processing decisions, deliveries and revocations create append-only audit events.
 17. A non-owner cannot list or mutate the owner inbox.
 18. A filming rate card does not silently determine payment collection or settlement behavior.
+19. A photographer can submit or replace their own payout destination, but cannot retrieve or read the saved value after submission.
+20. Only the platform owner can retrieve the raw payout destination; players, coaches, other photographers, anonymous users and ordinary profile endpoints cannot.
+21. Payout destination values never appear in logs, audit events, public profiles, exports or error responses.
 
 ## 9. Implementation sequence
 
@@ -154,7 +168,8 @@ Keep the separate `studio_service_requests`, `studio_service_request_events`, an
 6. Implement requester filming form and preferred-photographer selection.
 7. Connect owner-created assignments to the existing photographer accept/decline/upload path without weakening its policies.
 8. Implement the separate player/coach post-production request and delivery flow.
-9. Run the full negative authorization and consent tests with separate test identities.
-10. Keep AI provider integration, paid services, live migrations and production activation disabled until separately approved.
+9. Implement the encrypted owner-only photographer payout contact and test all read/write boundaries.
+10. Run the full negative authorization and consent tests with separate test identities.
+11. Keep AI provider integration, paid services, live migrations and production activation disabled until separately approved.
 
 No implementation or production activation is claimed by this document.
