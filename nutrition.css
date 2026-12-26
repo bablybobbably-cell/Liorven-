@@ -264,3 +264,19 @@
 .nutrition-video-review-approve:disabled{border-color:#d8d5ce;background:#e8e6e0;color:#888;cursor:not-allowed}
 .nutrition-video-review-note{margin:10px 0 0!important;padding:9px 11px;background:#f0eee7;color:#68777a!important;font-size:10px!important}
 @media(max-width:560px){.nutrition-video-review{padding:12px}.nutrition-video-review-head{align-items:flex-start}}
+
+
+/* Session-only production review log for each nutrition lesson */
+.nutrition-video-production{margin:18px 0;padding:17px;border:1px solid #d8c9a8;background:#f8f6f0}
+.nutrition-video-production>p{color:#65777a;font-size:11px;line-height:1.9}
+.nutrition-video-production-list{display:grid;gap:10px}
+.nutrition-video-production-list article{padding:13px;border:1px solid #e6dfd2;background:#fff}
+.nutrition-video-production-stage{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.nutrition-video-production-stage>b{color:#183541;font-size:12px}
+.nutrition-video-production-stage label,.nutrition-video-production-fields label,.nutrition-video-production-notes{display:grid;gap:6px;color:#6b7779;font-size:10px}
+.nutrition-video-production-stage select,.nutrition-video-production-fields input,.nutrition-video-production-notes textarea{width:100%;min-width:0;box-sizing:border-box;padding:9px 10px;border:1px solid #ded8cb;background:#fbfaf7;color:#183541;font:inherit;font-size:11px}
+.nutrition-video-production-stage select{min-width:145px}
+.nutrition-video-production-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.nutrition-video-production-notes{margin-top:10px}
+.nutrition-video-production-notes textarea{resize:vertical;line-height:1.8}
+@media(max-width:560px){.nutrition-video-production{padding:12px}.nutrition-video-production-fields{grid-template-columns:1fr}.nutrition-video-production-stage{align-items:flex-start;flex-direction:column}.nutrition-video-production-stage label{width:100%}.nutrition-video-production-stage select{width:100%}}
