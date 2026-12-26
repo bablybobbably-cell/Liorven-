@@ -4412,7 +4412,7 @@ function PlayerPhysiotherapyPortal({user,players}) {
     if(inq.error){
       setItems([]);
       setNotice("متابعة الردود لم تُفعّل بعد على الخادم. لم نفتح قراءة الجدول مباشرة حفاظًا على خصوصية البيانات الصحية.");
-    } else setItems((inq.data||[]).filter(item=>playerIds.includes(item.player_id)));
+    } else setItems(inq.data||[]);
     if(dir.error)setNotice("تعذر تحميل قائمة الأطباء المفوضين: "+dir.error.message);else{
       const rows=dir.data||[];setDoctors(rows);
       if(doctorId&&!rows.some(d=>d.id===doctorId))setDoctorId("");
