@@ -1,22 +1,21 @@
-# LIORVEN — secure physiotherapy inquiry read APIs
+# LIORVEN — secure physiotherapy inbox access
 
-Status: **proposal only**. Nothing in this file has been applied to the live Supabase project.
+Status: **proposal only for the delegated-professional inbox**. No database changes were applied.
 
 ## Live-schema findings (read-only inspection, 2026-12-26)
 
 - RLS is enabled on `public.platform_physiotherapy_inquiries`.
-- The only policy currently present is `platform_physiotherapy_inquiries_owner_all`, which grants the platform-owner predicate only.
-- The table has `created_at` and `updated_at`, but no `responded_at` column.
-- `updated_at` defaults to `now()` on insert, but the current `respond_to_physiotherapy_inquiry` function does not update it when a professional replies.
-- `private.guardian_has_player_permission(player, guardian, 'view_progress')` checks active guardian links, permission, and adult delegation. Do not replace this with a client-side check.
+- The only direct-table policy is `platform_physiotherapy_inquiries_owner_all`; player and professional clients must not query the table directly.
+- A player-facing RPC already exists: `public.get_my_physiotherapy_inquiries()`. It is `STABLE SECURITY DEFINER` with a fixed search path and returns only `id, subject, status, response, created_at`. Its predicate scopes rows to the requester or a guardian with `view_progress` permission.
+- The player UI now uses that existing RPC and displays only the fields it actually returns. It does not attempt to read the table or infer a physiotherapist name.
+- No professional-inbox RPC currently exists. The professional portal must not query the table directly.
+- The table has `created_at` and `updated_at`, but no `responded_at` column. `updated_at` defaults to `now()` on insert; the current response function does not update it.
 
-Direct browser reads of this table are therefore not the correct path for either the player or delegated-professional portal.
+## Proposed SQL for the delegated-professional inbox
 
-## Proposed SQL (review before applying)
+Review before applying. This is not applied to Supabase.
 
 ```sql
--- Keep the response operation bound to the authenticated delegated professional.
--- Stamp updated_at when the reply is recorded; it is exposed as responded_at below.
 create or replace function public.respond_to_physiotherapy_inquiry(
   p_inquiry_id uuid,
   p_response text
@@ -51,43 +50,6 @@ begin
 end;
 $function$;
 
-create or replace function public.get_my_physiotherapy_inquiries()
-returns table (
-  id uuid,
-  player_id uuid,
-  subject text,
-  question text,
-  status text,
-  response text,
-  created_at timestamptz,
-  responded_at timestamptz,
-  assigned_profile_id uuid
-)
-language sql
-stable
-security definer
-set search_path = pg_catalog, public, private
-as $function$
-  select q.id, q.player_user_id, q.subject, q.question, q.status, q.response,
-         q.created_at,
-         case when q.response is not null then q.updated_at else null end,
-         q.assigned_profile_id
-  from public.platform_physiotherapy_inquiries q
-  where auth.uid() is not null
-    and exists (
-      select 1 from public.player_records pr
-      where pr.user_id = q.player_user_id
-        and pr.registration_status = 'approved'
-        and (
-          pr.user_id = auth.uid()
-          or private.guardian_has_player_permission(
-            pr.user_id, auth.uid(), 'view_progress'
-          )
-        )
-    )
-  order by q.created_at desc;
-$function$;
-
 create or replace function public.get_my_assigned_physiotherapy_inquiries()
 returns table (
   id uuid,
@@ -118,10 +80,6 @@ as $function$
   order by q.created_at desc;
 $function$;
 
-revoke all on function public.get_my_physiotherapy_inquiries() from public;
-revoke all on function public.get_my_physiotherapy_inquiries() from anon;
-grant execute on function public.get_my_physiotherapy_inquiries() to authenticated;
-
 revoke all on function public.get_my_assigned_physiotherapy_inquiries() from public;
 revoke all on function public.get_my_assigned_physiotherapy_inquiries() from anon;
 grant execute on function public.get_my_assigned_physiotherapy_inquiries() to authenticated;
@@ -129,15 +87,12 @@ grant execute on function public.get_my_assigned_physiotherapy_inquiries() to au
 
 ## Verification required before applying
 
-1. Review the existing function ownership and grants. Keep the RPCs owned by a trusted database role.
-2. Confirm the guardian helper is safe to call from the player read RPC.
-3. Unrelated authenticated user: both read RPCs return zero rows.
-4. Player: sees only inquiries for their own approved player record.
-5. Guardian with active `view_progress`: sees only inquiries for that authorized player; without it: zero rows.
-6. Delegated verified professional: sees only inquiries assigned to their own profile.
-7. Non-delegated or unverified professional: zero rows.
-8. Anonymous execution is denied.
-9. Confirm the response RPC updates `updated_at` and the read RPC returns a response timestamp only after a reply exists.
-10. Confirm no new direct-table SELECT policy is added for players or professionals.
+1. Confirm the RPC owner is a trusted database role and the function grants are limited to authenticated users.
+2. Unrelated authenticated user: zero rows.
+3. Delegated verified professional: sees only inquiries assigned to their own profile.
+4. Non-delegated or unverified professional: zero rows.
+5. Anonymous execution is denied.
+6. Confirm the response RPC updates `updated_at` and the inbox RPC returns a response timestamp only after a reply exists.
+7. Confirm no direct-table SELECT policy is added for players or professionals.
 
 Do not apply this proposal to the live project until reviewed and explicitly approved.
