@@ -3469,6 +3469,8 @@ function SocialCommunicationCenter({ user, isPlatformOwner = false }) {
   const [busy,setBusy]=useState(false);
   const [notice,setNotice]=useState("");
   const [recording,setRecording]=useState(false);
+  const [recordingCallId,setRecordingCallId]=useState(null);
+  const [recordedCallId,setRecordedCallId]=useState(null);
   const [recorder,setRecorder]=useState(null);
   const [recordedBlob,setRecordedBlob]=useState(null);
   const [recordedDuration,setRecordedDuration]=useState(0);
@@ -3592,20 +3594,20 @@ function SocialCommunicationCenter({ user, isPlatformOwner = false }) {
     else setMessages([...(data||[])].reverse());
     await refreshInboxOnly();
   }
-  async function startRecording(){
+  async function startRecording(call){
     try{
       const stream=await navigator.mediaDevices.getUserMedia({audio:true});
       const mr=new MediaRecorder(stream);
       const chunks=[];
       mr.__startedAt=Date.now();
       mr.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
-      mr.onstop=()=>{if(mr.__limitTimer)window.clearTimeout(mr.__limitTimer);setRecordedDuration(Math.max(1,Math.ceil((Date.now()-mr.__startedAt)/1000)));setRecordedBlob(new Blob(chunks,{type:mr.mimeType||"audio/webm"}));stream.getTracks().forEach(t=>t.stop());};
-      mr.start();mr.__limitTimer=window.setTimeout(()=>{if(mr.state!=="inactive"){mr.stop();setRecording(false);setNotice("انتهت مدة التسجيل القصوى (3 دقائق). يمكنك إرسال الرسالة الآن.");}},180000);setRecorder(mr);setRecording(true);setNotice("جارٍ تسجيل البريد الصوتي. أوقف التسجيل قبل الإرسال، والحد الأقصى 3 دقائق.");
+      mr.onstop=()=>{if(mr.__limitTimer)window.clearTimeout(mr.__limitTimer);setRecordedDuration(Math.max(1,Math.ceil((Date.now()-mr.__startedAt)/1000)));setRecordedBlob(new Blob(chunks,{type:mr.mimeType||"audio/webm"}));setRecordedCallId(call.id);setRecording(false);stream.getTracks().forEach(t=>t.stop());};
+      setRecordingCallId(call.id);mr.start();mr.__limitTimer=window.setTimeout(()=>{if(mr.state!=="inactive"){mr.stop();setRecording(false);setNotice("انتهت مدة التسجيل القصوى (3 دقائق). يمكنك إرسال الرسالة الآن.");}},180000);setRecorder(mr);setRecording(true);setNotice("جارٍ تسجيل البريد الصوتي. أوقف التسجيل قبل الإرسال، والحد الأقصى 3 دقائق.");
     }catch(e){setNotice("تعذر تشغيل الميكروفون. راجع إذن الميكروفون واتصال HTTPS.");}
   }
   function stopRecording(){if(recorder&&recorder.state!=="inactive")recorder.stop();setRecording(false);}
   async function sendVoicemail(call){
-    if(!recordedBlob)return;
+    if(!recordedBlob||recordedCallId!==call.id){setNotice("هذا التسجيل مرتبط باتصال فائت آخر. سجّل رسالة مستقلة لهذا الاتصال.");return;}
     const mime=(recordedBlob.type||"audio/webm").split(";")[0].trim();
     if(!["audio/webm","audio/mp4","audio/ogg","audio/mpeg"].includes(mime)){setNotice("صيغة التسجيل غير مدعومة. استخدم WebM أو MP4 أو OGG أو MP3.");return;}
     const seconds=recordedDuration;
@@ -3626,7 +3628,7 @@ function SocialCommunicationCenter({ user, isPlatformOwner = false }) {
       return;
     }
     if(saved.data?.balance_mix!==null&&saved.data?.balance_mix!==undefined)setMixBalance(Number(saved.data.balance_mix));
-    setRecordedBlob(null);setRecordedDuration(0);setNotice("تم إرسال البريد الصوتي بعد المكالمة الفائتة.");await refresh();
+    setRecordedBlob(null);setRecordedDuration(0);setRecordedCallId(null);setRecordingCallId(null);setNotice("تم إرسال البريد الصوتي بعد المكالمة الفائتة.");await refresh();
   }
   async function playVoicemail(item){
     const {data,error}=await supabase.storage.from("liorven-call-voicemail").createSignedUrl(item.voice_path,60);
@@ -3674,7 +3676,7 @@ function SocialCommunicationCenter({ user, isPlatformOwner = false }) {
       {activeTab==="voicemail"&&<><div className="panel"><div className="panel-head"><div><h2>البريد الصوتي الوارد</h2><p>تسجيلات تُترك بعد مكالمة لم يتم الرد عليها.</p></div>{mixBalance!==null&&<div aria-live="polite" style={{display:"flex",flexDirection:"column",alignItems:"flex-start",gap:4,padding:"8px 12px",borderRadius:10,background:"rgba(201,164,92,.10)",border:"1px solid rgba(201,164,92,.28)"}}><small>رصيد الباقة المتبقي</small><b>{mixBalance.toLocaleString("en-US")} MIX</b></div>}</div>
         {voicemails.length?voicemails.map(v=><div className="social-request" key={v.id}><div><b>{v.caller_name||"مستخدم LIORVEN"}</b><small>{new Date(v.created_at).toLocaleString("ar-EG")} · {v.read_at?"تم الاستماع":"جديدة"}</small><small>{v.duration_seconds? v.duration_seconds+" ثانية":"مدة غير محددة"}</small></div><button className="btn secondary small" onClick={()=>playVoicemail(v)}>استماع</button></div>):<div className="empty-state">لا توجد رسائل صوتية واردة.</div>}
       </div><div className="panel"><div className="panel-head"><div><h2>اتصالات فائتة</h2><p>يمكنك إرسال رسائل صوتية متتالية لأشخاص مختلفين؛ رسالة واحدة لكل اتصال فائت.</p></div></div>
-        {missedCalls.length?missedCalls.map(c=><div className="social-request" key={c.id}><div><b>لم يتم الرد على الاتصال</b><small>{new Date(c.created_at).toLocaleString("ar-EG")}</small></div><div className="social-actions">{recording?<button className="btn secondary small" onClick={stopRecording}>إيقاف التسجيل</button>:<button className="btn secondary small" onClick={startRecording}>تسجيل رسالة</button>}{recordedBlob&&<button className="btn primary small" disabled={busy} onClick={()=>sendVoicemail(c)}>إرسال البريد الصوتي</button>}</div></div>):<div className="empty-state">لا توجد اتصالات فائتة مسجلة.</div>}
+        {missedCalls.length?missedCalls.map(c=><div className="social-request" key={c.id}><div><b>لم يتم الرد على الاتصال</b><small>{new Date(c.created_at).toLocaleString("ar-EG")}</small></div><div className="social-actions">{recording?<button className="btn secondary small" onClick={stopRecording}>إيقاف التسجيل</button>:<button className="btn secondary small" onClick={()=>startRecording(c)}>تسجيل رسالة</button>}{recordedBlob&&<button className="btn primary small" disabled={busy} onClick={()=>sendVoicemail(c)}>إرسال البريد الصوتي</button>}</div></div>):<div className="empty-state">لا توجد اتصالات فائتة مسجلة.</div>}
       </div></>}
     </>}
     <div className="social-security-note">تُعرض المحادثات والرسائل وفق عضوية المحادثة وصلاحيات قاعدة البيانات. البريد الصوتي خاص بطرفي المكالمة فقط.</div>
