@@ -124,3 +124,24 @@ $function$;
 
 comment on function public.create_call_voicemail(uuid,text,text,integer)
   is 'Creates a voicemail after a missed call and atomically deducts 25 MIX per started minute from the sender wallet.';
+
+
+create or replace function public.get_my_mix_balance()
+returns bigint
+language sql
+stable
+security definer
+set search_path = ''
+as $function$
+  select coalesce(
+    (select w.balance_mix
+     from private.mix_wallets as w
+     where w.user_id = auth.uid()),
+    0::bigint
+  );
+$function$;
+
+revoke all on function public.get_my_mix_balance() from public, anon;
+grant execute on function public.get_my_mix_balance() to authenticated;
+comment on function public.get_my_mix_balance()
+  is 'Returns only the authenticated user MIX wallet balance for the package usage indicator.';
