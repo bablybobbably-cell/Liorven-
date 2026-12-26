@@ -140,3 +140,18 @@ All inspected physiotherapy RPCs use a fixed `search_path`. The profile and inqu
 3. Review the public passport function separately: anonymous access may be intentional for a public player passport, but its returned fields must be checked for private contact, guardian, medical, or identity-document data before changing grants.
 4. Enable leaked-password protection in Supabase Auth settings after confirming the project owner's approval and understanding any sign-in UX impact.
 5. Triage the remaining authenticated-callable `SECURITY DEFINER` functions individually. No blanket grant revocation is recommended.
+
+
+### Public player passport function — read-only review
+
+Reviewed live definition and grants for `public.get_public_player_passport(p_player_user_id uuid)`:
+
+- It is `STABLE SECURITY DEFINER` with an empty fixed `search_path`; all referenced relations are schema-qualified.
+- EXECUTE is granted to `anon` and `authenticated` (as well as the database owner/service role); no EXECUTE grant to `PUBLIC` was found. Anonymous access therefore appears intentional for a public passport endpoint.
+- The query requires `profiles.profile_visibility = 'public'`, an approved player record, and a non-null date of birth. For minors it additionally requires an active guardian link with `can_public_profile = true`.
+- The JSON projection contains: profile UUID, display name, calculated age (not date of birth), football positions, nationality, height, weight, preferred foot, jersey number, and skill/achievement title/level/year/organization.
+- It does **not** return phone, email, guardian identity/contact, medical information, or identity-document fields.
+- `player_profile_entries` currently has only owner-scoped RLS policies (select/insert/update/delete by `user_id = auth.uid()`). The passport function bypasses that RLS by design and includes every row with `entry_type='skill'` or `entry_type='achievement'`; there is no per-entry public-visibility or moderation predicate in this function. As a result, text entered into those fields becomes public whenever the passport itself is public (and, for minors, guardian public-profile consent is active).
+- The checked application source files on the development branch did not contain a call to `get_public_player_passport`; no active browser call site was located in `main.jsx` or `clubs-academies-directory.jsx`. This does not rule out an external consumer, so do not remove anonymous EXECUTE solely on this basis.
+
+**Assessment:** no direct private-contact, guardian, medical, or document leakage was found in the returned JSON. The material privacy gap is the absence of a separate publication/approval control for free-text skills and achievements. Before treating this endpoint as production-ready, either (a) explicitly define these fields as public whenever the passport is public and enforce safe-content moderation on entry creation, or (b) add an owner-controlled per-entry publication state and filter the public RPC to published entries only. Also verify the intended external/browser call site before changing anonymous access. No database changes or permission changes were made.
