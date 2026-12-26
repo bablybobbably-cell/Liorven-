@@ -1,0 +1,216 @@
+# LIORVEN Organization Access & Existing-Player Link — Implementation Proposal
+
+Status: proposal only. Prepared from a read-only Supabase metadata audit on 2026-12-26. No SQL in this document has been applied or tested against the live project.
+
+## 1. Scope
+
+This proposal covers the shared Clubs and Academies experience:
+- Public organization directory and official profile projection.
+- Team roster access for authorized staff.
+- Guardian access to their own child.
+- Existing-player detection and owner-approved organization linking/transfer.
+- Narrow, auditable server-side access contracts.
+
+It does not implement the UI, public endpoints, migrations, RLS changes, or production activation.
+
+## 2. Existing schema to reuse
+
+Confirmed structures:
+- `organizations`: organization identity; `organization_type` supports `club` and `academy`; status supports `active`, `suspended`, `archived`.
+- `academies`: academy child row with `organization_id`, name, city, status.
+- `branches`: academy branch, with composite same-organization relationship.
+- `teams`: organization-scoped teams with optional branch, age_group, sport.
+- `players`: organization-specific roster row; optional `user_id`; not the canonical LIORVEN player identity.
+- `player_records`: canonical player account record keyed by `user_id`.
+- `team_memberships`: team-to-organization-player relationship, with joined/left dates.
+- `player_affiliations`: canonical player user to club/academy organization relationship, optional academy/branch/team and optional local `players.id`; active/ended history.
+- `organization_members` and `academy_memberships`: existing organization/academy membership roles.
+- `guardian_links`: existing guardian-to-player relationship and permission flags.
+- `attendance_sessions` and `attendance_records`: existing organization/team attendance structures.
+
+Do not create replacement organization, academy, team, player, or attendance tables unless a later audit proves an actual gap.
+
+## 3. Important current authorization gaps
+
+1. Raw SELECT policies currently allow broad active organization-member reads of `players`, `team_memberships`, `attendance_sessions`, and `attendance_records`. This does not satisfy the required public/minor privacy model or assigned-team coach scope.
+2. Existing `private.can_register_players` permits a wider set of roles than the approved list (including general staff) and differs between club and academy paths. Do not reuse it unchanged for the new workflow.
+3. `private.has_organization_access(id,false)` is organization-wide membership access, not team-assignment authorization.
+4. Club president and head-coach labels are not represented as dedicated values in the current `organization_members.role` check. A title supplied by the client is not proof of authority.
+5. `coaches` has no auth-user mapping; a coach profile ID alone cannot authorize a coach login.
+6. `guardian_links` supports guardian permissions, but there is no purpose-specific media/image consent ledger in the inspected schema.
+7. `player_affiliations` has existing entity-shape and history constraints. Link/transfer code must preserve them and must inspect existing indexes/triggers before migrations.
+8. No public directory SELECT policy was found on organizations/academies. Do not solve this by granting public SELECT on raw tables.
+
+## 4. Public read model
+
+Expose a narrow public read model (a security-reviewed RPC or view with a safe wrapper) that returns only:
+- Approved active organization ID (opaque public ID if needed), organization type, public name, city, approved logo, approved short description, verification state.
+- Public team names/age-group labels only.
+- Publicly approved news, fixtures, and trial announcements.
+
+It must never return:
+- Child roster names, player IDs, birth dates, phone/email, guardian details.
+- Attendance, evaluations, private media paths, consent state, staff contact details, internal membership IDs.
+- Pending/suspended organization data as a verified public entry.
+
+Directory search:
+- Search by normalized organization name and city.
+- Paginate with a stable cursor/order; no artificial total cap, but never fetch all rows in one request.
+- Apply server-side filtering and rate limits.
+- A no-result or denied response must not disclose private organization/account existence.
+
+## 5. Permission model
+
+Use explicit, owner-controlled permission grants scoped to organization and, where applicable, team. Existing role membership is necessary but not sufficient.
+
+Approved human role labels:
+- Club president.
+- Organization administrator.
+- Technical director.
+- General/head coach.
+- Platform owner.
+
+Mapping note:
+- Until the database role model explicitly represents club president and general/head coach, map these labels through owner-approved permission grants; do not add arbitrary role strings to existing constrained columns.
+- A coach receives roster access only for teams to which they have an active staff assignment.
+- Staff without an explicit capability cannot add players or view child records merely because they are an active member.
+- Platform owner approval and transfer operations must use a server-side owner check; never trust a client role flag.
+
+Suggested capabilities:
+- `organization.profile.manage`
+- `organization.staff.manage`
+- `organization.teams.manage`
+- `organization.players.add_request`
+- `team.roster.read`
+- `team.attendance.read`
+- `team.attendance.manage`
+- `team.evaluations.read`
+- `team.evaluations.manage`
+
+Keep the capability set minimal. Assign only the permissions needed by each role. The owner controls all grants/revocations and every change is audited.
+
+## 6. Coach/team assignment prerequisite
+
+Before a coach can access a team:
+- Create an owner-verified coach-account link (or equivalent safe mapping) because `coaches` currently lacks `user_id`.
+- Create a team staff assignment with organization scope, team scope, coach profile, auth user, role, status, effective dates, and owner audit.
+- Verify the coach account is active and the assignment is active on every server-side request.
+- Revoke access immediately when the assignment or membership is suspended/ended.
+- Never accept client-supplied `coach_id`, `team_id`, or `organization_id` as proof of access.
+
+## 7. Existing-player detection and request flow
+
+### Organization-side submission
+The organization user submits the minimum identifying information needed for the owner to resolve a possible existing player. The server:
+- Derives actor from `auth.uid()`.
+- Derives organization scope from the authenticated membership/permission grant, not from a trusted client claim.
+- Checks that the caller has the specific `organization.players.add_request` capability.
+- Checks that the submitted team belongs to the same organization and, for an academy, the correct academy/branch.
+- Does not create a duplicate `player_records` account or silently create a second player identity.
+- Performs any candidate matching privately and returns only a neutral response such as: "This player may already be registered. Your request has been sent to LIORVEN management."
+- Creates a pending owner-review request with an audit event. Candidate player user IDs and match evidence are visible only to the platform owner.
+
+Do not use name-only matching as an automatic identity decision. Do not reveal whether an arbitrary phone number, email, or name belongs to an account.
+
+### Owner review
+The owner-only review screen resolves the candidate against the canonical `player_records.user_id`, checks the existing `player_affiliations`, checks any current club/academy relationship, and verifies required player/guardian authorization.
+
+The owner may:
+- Reject the request with a reason.
+- Request clarification.
+- Approve linking to the requesting organization.
+- Approve a transfer from a previous organization.
+
+### Atomic approval
+Approval must run as one server-side transaction:
+1. Confirm `private.is_platform_owner()` (or an equally strict owner authorization).
+2. Lock the link request and relevant active affiliation rows.
+3. Recheck organization status/type, candidate player, guardian/player authorization, and current affiliation.
+4. Create/update the organization-local `players` row only if needed and only for that organization; never create a new auth account or duplicate `player_records`.
+5. For a transfer, end the previous active `player_affiliations` row with `ended_at`; preserve it as history.
+6. Insert the new active `player_affiliations` row using the correct entity shape:
+   - Club: `entity_type='club'`, academy_id and branch_id null.
+   - Academy: `entity_type='academy'`, academy_id set; branch optional and validated against the same organization.
+7. Set the local player/team relationship using existing `players` and `team_memberships` only after same-organization checks.
+8. Append an immutable request event recording owner, decision, source/destination organization, player, timestamp, and reason.
+9. Commit only if all invariants pass.
+
+The existing player account, canonical player record, profile, history, and media remain the same. No silent transfer, no duplicate player account, no direct organization-to-organization move.
+
+If the current schema's uniqueness/index rules prevent more than one active affiliation, preserve that invariant unless the product owner explicitly approves a separate multi-affiliation design. Do not invent simultaneous club/academy access.
+
+## 8. Guardian and minor privacy
+
+- Guardian access requires an active verified `guardian_links` row and the appropriate permission flag.
+- A guardian can read only their linked child's allowed fields; never another child in the same team.
+- Check the player's date of birth and adulthood status server-side. When the player reaches legal adulthood, guardian authority ends unless the adult player explicitly delegates access again, in line with LIORVEN's approved rule.
+- Guardian permission to view progress does not automatically grant media publication consent.
+- Add a separate purpose-specific consent ledger for profile image, team media, public publication, and AI processing. Each consent records subject, guardian/player actor, purpose, scope, state, timestamp, and withdrawal.
+- Missing, expired, or withdrawn consent blocks the corresponding image/media use.
+- No public child roster, child profile, attendance, evaluations, or private media.
+
+## 9. RLS and RPC strategy
+
+Do not grant broad raw-table access to solve UI requirements.
+
+Preferred pattern:
+- Public: execute only the safe public directory/profile RPC; no direct raw table grants.
+- Organization users: execute narrow server-side functions that derive actor and scope, and return only allowed rows/columns.
+- Coaches: execute team-scoped functions after active coach-account mapping and team assignment checks.
+- Guardians: execute child-scoped functions after active guardian link and per-purpose permission checks.
+- Owner: execute owner-only request review and affiliation approval functions.
+- Revoke function execution from PUBLIC/anon by default; grant authenticated only where needed. Internal helper functions remain private.
+- Use explicit `search_path`, fully qualified table names, transaction-safe checks, and careful SECURITY DEFINER ownership.
+- Review all existing policies before changing them. The future migration must explicitly remove or narrow the current broad member-read policies on child roster and attendance tables, while preserving player-self and guardian-specific access.
+- Do not use a UI-only visibility check as authorization.
+
+## 10. Proposed logical records (not final SQL names)
+
+- `organization_permission_grants`: owner-managed role/capability grants, organization and optional team scope, active/revoked status, grantor, timestamps.
+- `coach_account_links`: owner-verified coach profile to auth user mapping, unique active link, audit history.
+- `team_staff_assignments`: coach/user/team/organization assignment with role, effective dates, status.
+- `organization_player_link_requests`: requester, organization, requested team/branch, minimal submitted identity evidence, owner-only matched player user ID, status, decision metadata.
+- `organization_player_link_request_events`: append-only event ledger.
+- `player_media_consents`: player/guardian, purpose, scope, state, evidence reference, created/withdrawn timestamps.
+- Optional profile/news/fixture/trial tables only after checking whether existing platform tables already cover them.
+
+Do not create these tables until a final migration plan has checked existing tables, indexes, triggers, constraints, grants, and RLS.
+
+## 11. Required negative and acceptance tests
+
+1. Anonymous user can read approved public organization card data only.
+2. Anonymous user cannot query raw organizations, academies, players, affiliations, attendance, guardian links, or memberships.
+3. Public team page reveals team names but no minor roster names.
+4. Changing organization/team/player IDs cannot cross tenant boundaries.
+5. Active organization member without an explicit capability cannot add players or read child records.
+6. A staff member cannot add players merely by claiming a title.
+7. A coach cannot read a team unless the owner-verified coach-account link and active team assignment both exist.
+8. Revoked coach assignment removes access immediately.
+9. Coach A cannot access Coach B's roster or attendance.
+10. Guardian A can read only the child linked to Guardian A with active `can_view_progress`.
+11. Guardian access expires at adulthood unless adult delegation is explicitly granted.
+12. A guardian progress permission does not authorize public image use.
+13. Missing or withdrawn purpose-specific media consent blocks the relevant image/media output.
+14. Existing player detection returns neutral wording and does not disclose account existence or identifiers.
+15. A pending link request cannot alter player affiliation or team membership.
+16. A non-owner cannot approve or execute a transfer, even by calling the RPC directly.
+17. Owner approval preserves the same canonical `player_records.user_id` and records the prior affiliation as ended history.
+18. A club cannot create an academy-shaped affiliation or vice versa.
+19. A team/branch from another organization is rejected.
+20. Concurrent duplicate link requests cannot create two active affiliations.
+21. Audit events cannot be updated, deleted, or truncated by ordinary users.
+22. The same authorization tests pass for club and academy flows.
+
+## 12. Delivery gates
+
+1. Complete a final read-only review of indexes, triggers, grants, function ownership, and current player-affiliation rows/uniqueness behavior.
+2. Confirm the approved role-to-capability matrix with actual existing role values.
+3. Write migration SQL as a separate reviewable proposal; do not execute it on live Supabase.
+4. Implement safe public projections and owner-only link-request RPCs on the development branch.
+5. Replace broad roster/attendance read access only after the new scoped paths are ready and tested.
+6. Run build, RLS tests under anon/authenticated role contexts, negative ID-tampering tests, and preview tests.
+7. Keep PR draft; no production merge, live migration, or public activation without explicit user approval.
+
+## 13. Explicit non-claims
+
+This proposal is not a deployed security system. No migration, RLS change, RPC, storage policy, UI route, or production feature described here has been applied by writing this document.
