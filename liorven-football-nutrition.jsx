@@ -10,6 +10,19 @@ const modules = [
   { id:"hydration", icon:Droplets, title:"مركز الترطيب", en:"HYDRATION HUB", desc:"افهم احتياجات السوائل التي تتغير مع الطقس والجهد والعمر.", image:"https://images.unsplash.com/photo-1523362628745-0c100150b504?auto=format&fit=crop&w=1000&q=85", tag:"وازن سوائلك" },
 ];
 
+const videoLessons = [
+  {id:"intro",group:"أساسيات التغذية",title:"كيف تدعم التغذية لاعب كرة القدم؟",duration:"2:30",summary:"مقدمة مبسطة عن تنوع الطعام وعلاقته بالطاقة والتعلم والتعافي.",points:["التنوع بدل الاعتماد على طعام واحد.","اختيار وجبات مألوفة ومتوازنة.","اختلاف الاحتياجات بين اللاعبين."]},
+  {id:"food-groups",group:"أساسيات التغذية",title:"مجموعات الطعام على مائدة اللاعب",duration:"2:45",summary:"التعرف على الكربوهيدرات والبروتين والدهون والخضروات والفاكهة.",points:["ما وظيفة كل مجموعة بصورة عامة؟","كيف نجمع أكثر من مجموعة في الوجبة؟","أمثلة من أطعمة متاحة محليًا."]},
+  {id:"before-match",group:"التدريب والمباريات",title:"ماذا آكل قبل التدريب والمباراة؟",duration:"2:40",summary:"اختيار وجبة مألوفة وتوقيت يناسب اللاعب دون تجربة أطعمة جديدة قبل اللعب.",points:["أمثلة لوجبات مألوفة.","مراعاة وقت الوجبة والهضم.","تجنب الوجبات الثقيلة غير المعتادة."]},
+  {id:"during-match",group:"التدريب والمباريات",title:"الأكل والشرب أثناء النشاط",duration:"2:20",summary:"فهم إتاحة السوائل والراحة والتعامل مع اختلاف مدة النشاط والطقس.",points:["إتاحة الماء خلال النشاط.","الانتباه للحرارة وشدة الجهد.","عدم شرب كميات كبيرة دفعة واحدة."]},
+  {id:"after-match",group:"التدريب والمباريات",title:"التغذية بعد التدريب والتعافي",duration:"2:50",summary:"أفكار عامة للجمع بين الكربوهيدرات والبروتين والسوائل بعد النشاط.",points:["وجبة متنوعة بعد اللعب.","أمثلة من مطبخ اللاعب.","النوم والراحة جزء من التعافي."]},
+  {id:"hydration",group:"الترطيب",title:"دليل الترطيب للاعب كرة القدم",duration:"2:35",summary:"مبادئ عامة للسوائل وملاحظة إشارات الجسم والتعامل مع الجو الحار.",points:["إتاحة الماء بانتظام.","علامات تستحق الانتباه وليست تشخيصًا.","متى نوقف النشاط ونطلب المساعدة؟"]},
+  {id:"youth",group:"الناشئون والأسرة",title:"تغذية الناشئين ودعم النمو",duration:"2:55",summary:"رسائل للأسرة واللاعب تضع النمو والطاقة الكافية قبل الأرقام وشكل الجسم.",points:["اختلاف الاحتياجات مع العمر والنمو.","تجنب الحميات والمقارنة.","متى نلجأ لمختص مؤهل؟"]},
+  {id:"family",group:"الناشئون والأسرة",title:"دور الأسرة في إعداد وجبات اللاعب",duration:"2:25",summary:"خطوات عملية لتوفير وجبات متنوعة ودعم استقلالية اللاعب تدريجيًا.",points:["تنظيم الوجبات بهدوء.","إشراك اللاعب في الاختيار والتحضير.","احترام خصوصية اللاعب البالغ."]},
+  {id:"food-safety",group:"سلامة الطعام",title:"سلامة الطعام من الشراء إلى التقديم",duration:"2:45",summary:"النظافة والفصل بين النيء والمطهو والطهي والتبريد الآمن.",points:["نظافة اليدين والأدوات.","منع التلوث التبادلي.","الحفظ والتعامل مع الطعام المشكوك فيه."]},
+  {id:"allergy",group:"سلامة الطعام",title:"الحساسية وقراءة ملصقات الطعام",duration:"2:15",summary:"كيف نراجع المكونات ومسببات الحساسية ونتجنب التلوث التبادلي.",points:["قراءة قائمة المكونات.","الانتباه لمسببات الحساسية.","طلب مساعدة مختص عند وجود حساسية."]}
+];
+
 const foods = [
   {name:"البيض",category:"بروتين",summary:"مصدر للبروتين وعناصر غذائية متنوعة.",uses:"يمكن إدخاله في الإفطار أو وجبة رئيسية ضمن تنوع غذائي.",allergy:"قد يسبب حساسية لدى بعض الأشخاص."},
   {name:"العدس",category:"بروتين نباتي",summary:"يوفر البروتين النباتي والكربوهيدرات والألياف.",uses:"يُستخدم في الشوربة أو مع الأرز والخضروات.",allergy:"انتبه للحساسية الفردية والتلوث التبادلي."},
@@ -72,6 +85,9 @@ export default function LIORVENFootballNutrition() {
   const [recipeType, setRecipeType] = useState("الكل");
   const [activeTrainingStage, setActiveTrainingStage] = useState("before");
   const [selectedFood, setSelectedFood] = useState(null);
+  const [videoSearch, setVideoSearch] = useState("");
+  const [videoGroup, setVideoGroup] = useState("الكل");
+  const [selectedVideo, setSelectedVideo] = useState(null);
   const foodCategories = ["الكل","كربوهيدرات","بروتين","بروتين نباتي","بروتين وأسماك","دهون","ألبان","فاكهة","خضروات"];
   const filteredFoods = foods.filter(food => (foodCategory === "الكل" || food.category === foodCategory) && (food.name.includes(foodSearch.trim()) || food.summary.includes(foodSearch.trim())));
   const recipeTypes = ["الكل", ...new Set(recipes.map(recipe => recipe.type))];
@@ -112,6 +128,22 @@ export default function LIORVENFootballNutrition() {
         </button>})}
       </div>
       <div className="nutrition-module-detail"><div><span className="nutrition-kicker">SELECTED LEARNING PATH</span><h3>{selected.title}</h3><p>{selected.desc}</p></div><span className="nutrition-detail-tag">{selected.tag}</span></div>
+    </section>
+
+    <section className="nutrition-video-library" id="nutrition-videos">
+      <div className="nutrition-section-head"><div><span className="nutrition-kicker">LIORVEN VIDEO ACADEMY</span><h2>اتعلّم بالفيديو.. خطوة بخطوة.</h2></div><span className="nutrition-index">2–3 MIN / LESSON</span></div>
+      <p className="nutrition-video-intro">خطة دروس مرئية قصيرة تغطي موضوعات الصفحة، مع فيديو مستقل لكل عنصر غذائي ووصفة. مدة كل فيديو من دقيقتين إلى ثلاث دقائق. لن نعرض فيديو غير متاح أو رابطًا وهميًا؛ تُفعّل المشاهدة عند إضافة ملف الفيديو المعتمد.</p>
+      <div className="nutrition-video-tools">
+        <label><span>⌕</span><input value={videoSearch} onChange={e=>setVideoSearch(e.target.value)} placeholder="ابحث عن درس أو طعام أو وصفة..." aria-label="ابحث في دروس الفيديو"/></label>
+        <div role="group" aria-label="تصفية دروس الفيديو">{["الكل","أساسيات التغذية","التدريب والمباريات","الترطيب","الناشئون والأسرة","سلامة الطعام","موسوعة الطعام","مطبخ اللاعب"].map(group=><button type="button" key={group} aria-pressed={videoGroup===group} className={videoGroup===group?"active":""} onClick={()=>setVideoGroup(group)}>{group}</button>)}</div>
+      </div>
+      {(() => {
+        const foodVideos = foods.map(food=>({id:"food-"+food.name,group:"موسوعة الطعام",title:"تعرف على "+food.name, duration:"2:00–2:30",summary:food.summary+" "+food.uses,points:["تعريف مبسط وفوائد عامة.","طرق إدخاله في وجبات متنوعة.","تنبيه الحساسية: "+food.allergy]}));
+        const recipeVideos = recipes.map(recipe=>({id:"recipe-"+recipe.name,group:"مطبخ اللاعب",title:"طريقة تحضير "+recipe.name,duration:"2:30–3:00",summary:recipe.note,points:["المكونات: "+recipe.ingredients.join("، "),"خطوات التحضير: "+recipe.steps.join(" "),"بدائل وتنبيهات: "+recipe.alternatives.join("، ")+ " — "+recipe.allergens]}));
+        const allLessons = [...videoLessons,...foodVideos,...recipeVideos];
+        const filtered = allLessons.filter(lesson=>(videoGroup==="الكل"||lesson.group===videoGroup)&&(lesson.title.includes(videoSearch.trim())||lesson.summary.includes(videoSearch.trim())));
+        return <><p className="nutrition-video-count" role="status" aria-live="polite">عدد الدروس: {filtered.length} من {allLessons.length}</p><div className="nutrition-video-grid">{filtered.map((lesson,index)=><article className="nutrition-video-card" key={lesson.id}><div className="nutrition-video-thumb"><span className="nutrition-video-play"><Play size={19}/></span><small>{lesson.duration}</small><b>{String(index+1).padStart(2,"0")}</b></div><div className="nutrition-video-card-copy"><small>{lesson.group}</small><h3>{lesson.title}</h3><p>{lesson.summary}</p><button type="button" onClick={()=>setSelectedVideo(selectedVideo?.id===lesson.id?null:lesson)} aria-expanded={selectedVideo?.id===lesson.id}>عرض محتوى الدرس <ChevronLeft size={15}/></button></div></article>)}</div>{filtered.length===0&&<p className="nutrition-video-empty">لا توجد دروس مطابقة. جرّب كلمة بحث أخرى.</p>}{selectedVideo&&<div className="nutrition-video-detail" aria-live="polite"><div><span className="nutrition-kicker">LESSON PLAN · {selectedVideo.duration}</span><h3>{selectedVideo.title}</h3><p>{selectedVideo.summary}</p><ul>{selectedVideo.points.map(point=><li key={point}>{point}</li>)}</ul><p className="nutrition-video-status"><Play size={15}/> محتوى الدرس جاهز للتسجيل والإنتاج؛ ملف الفيديو لم يُرفع بعد.</p></div><button type="button" onClick={()=>setSelectedVideo(null)} aria-label="إغلاق محتوى الدرس">إغلاق ×</button></div>}</>;
+      })()}
     </section>
 
     <section className="nutrition-food-library" id="nutrition-food-library">
