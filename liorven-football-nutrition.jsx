@@ -39,9 +39,9 @@ const foods = [
 ];
 
 const trainingStages = [
-  {id:"before",number:"01",title:"قبل التدريب أو المباراة",subtitle:"استعداد وطاقة",summary:"اختر وجبة مألوفة ومتوازنة تمنحك الطاقة وتناسب وقتك وقدرتك على الهضم.",ideas:["أرز أو مكرونة مع دجاج مطهو جيدًا.","خبز مع بيض مطهو وخضروات.","شوفان بالحليب أو بديل مناسب مع فاكهة."],tip:"تجنب تجربة طعام جديد أو وجبة ثقيلة غير معتادة قبل المشاركة مباشرة."},
-  {id:"during",number:"02",title:"أثناء النشاط",subtitle:"سوائل واستمرارية",summary:"اجعل شرب السوائل متاحًا بانتظام، وعدّل احتياجك بحسب الحرارة وشدة الجهد ومدة اللعب.",ideas:["ماء متاح قبل وأثناء وبعد النشاط.","في الأجواء الحارة أو الجهد الطويل، انتبه لفقد السوائل والأملاح.","اتبع إرشادات الجهاز الطبي أو المختص عند وجود حالة صحية."],tip:"لا تنتظر العطش الشديد، ولا تفرض كميات كبيرة من الماء دفعة واحدة."},
-  {id:"after",number:"03",title:"بعد التدريب أو المباراة",subtitle:"تعافٍ وتغذية",summary:"اجمع بين مصدر للكربوهيدرات ومصدر للبروتين، مع سوائل ووجبة متنوعة.",ideas:["أرز مع عدس أو دجاج وخضروات.","ساندويتش بيض مع فاكهة.","زبادي مع شوفان وفاكهة إذا كان مناسبًا لك."],tip:"الراحة والنوم والتغذية المنتظمة جزء من التعافي، ولا توجد وجبة سحرية تعوّضها."}
+  {id:"before",number:"01",title:"قبل التدريب أو المباراة",subtitle:"استعداد وطاقة",summary:"اختر وجبة مألوفة ومتوازنة تمنحك الطاقة وتناسب وقتك وقدرتك على الهضم.",ideas:["أرز أو مكرونة مع دجاج مطهو جيدًا.","خبز مع بيض مطهو وخضروات.","شوفان بالحليب أو بديل مناسب مع فاكهة."],recipeNames:["شوفان بالحليب والفاكهة","ساندويتش البيض والخضروات"],tip:"تجنب تجربة طعام جديد أو وجبة ثقيلة غير معتادة قبل المشاركة مباشرة."},
+  {id:"during",number:"02",title:"أثناء النشاط",subtitle:"سوائل واستمرارية",summary:"اجعل شرب السوائل متاحًا بانتظام، وعدّل احتياجك بحسب الحرارة وشدة الجهد ومدة اللعب.",ideas:["ماء متاح قبل وأثناء وبعد النشاط.","في الأجواء الحارة أو الجهد الطويل، انتبه لفقد السوائل والأملاح.","اتبع إرشادات الجهاز الطبي أو المختص عند وجود حالة صحية."],recipeNames:[],tip:"لا تنتظر العطش الشديد، ولا تفرض كميات كبيرة من الماء دفعة واحدة."},
+  {id:"after",number:"03",title:"بعد التدريب أو المباراة",subtitle:"تعافٍ وتغذية",summary:"اجمع بين مصدر للكربوهيدرات ومصدر للبروتين، مع سوائل ووجبة متنوعة.",ideas:["أرز مع عدس أو دجاج وخضروات.","ساندويتش بيض مع فاكهة.","زبادي مع شوفان وفاكهة إذا كان مناسبًا لك."],recipeNames:["طبق الأرز والدجاج والخضروات","شوربة العدس بالخضروات","ساندويتش البيض والخضروات"],tip:"الراحة والنوم والتغذية المنتظمة جزء من التعافي، ولا توجد وجبة سحرية تعوّضها."}
 ];
 
 const youthGuides = {
@@ -125,6 +125,8 @@ export default function LIORVENFootballNutrition() {
       {trainingStages.filter(stage=>stage.id===activeTrainingStage).map(stage=><div className="nutrition-training-panel" key={stage.id} role="tabpanel">
         <div className="nutrition-training-panel-heading"><span>{stage.number} / MATCH DAY GUIDE</span><h3>{stage.title}</h3><p>{stage.summary}</p></div>
         <div className="nutrition-training-ideas"><h4>أفكار من أطعمة متاحة</h4><ul>{stage.ideas.map(idea=><li key={idea}>{idea}</li>)}</ul></div>
+        {stage.recipeNames.length>0&&<div className="nutrition-training-recipes"><h4>وصفات من مطبخ اللاعب</h4><div>{stage.recipeNames.map(name=>{const recipe=recipes.find(item=>item.name===name);return recipe?<button type="button" key={name} onClick={()=>setSelectedRecipe(recipe)}>{name}<ChevronLeft size={14}/></button>:null;})}</div></div>}
+        {stage.id==="during"&&<a className="nutrition-training-hydration-link" href="#nutrition-hydration">افتح دليل الترطيب <ArrowLeft size={15}/></a>}
         <div className="nutrition-training-tip"><ShieldCheck size={18}/><p>{stage.tip}</p></div>
       </div>)}
       <p className="nutrition-training-note">تختلف الاحتياجات حسب العمر والحالة الصحية والطقس والجهد ومدة النشاط. حالات الحساسية أو الأمراض أو الأعراض غير المعتادة تحتاج إلى توجيه مختص مؤهل.</p>
