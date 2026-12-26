@@ -280,3 +280,16 @@
 .nutrition-video-production-notes{margin-top:10px}
 .nutrition-video-production-notes textarea{resize:vertical;line-height:1.8}
 @media(max-width:560px){.nutrition-video-production{padding:12px}.nutrition-video-production-fields{grid-template-columns:1fr}.nutrition-video-production-stage{align-items:flex-start;flex-direction:column}.nutrition-video-production-stage label{width:100%}.nutrition-video-production-stage select{width:100%}}
+
+
+/* Session-only production overview */
+.nutrition-production-dashboard{margin:18px 0 22px;padding:18px;border:1px solid rgba(197,164,99,.35);background:linear-gradient(135deg,#102b3b,#183d4b);color:#fff;box-shadow:0 12px 30px rgba(13,35,48,.12)}
+.nutrition-production-dashboard-head{display:flex;justify-content:space-between;align-items:end;gap:12px;margin-bottom:14px}
+.nutrition-production-dashboard-head h3{margin:5px 0 0;color:#fff;font-size:18px}
+.nutrition-production-dashboard-head small{color:#cbb783;font-size:10px}
+.nutrition-production-dashboard-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.nutrition-production-dashboard-grid>div{display:grid;gap:5px;padding:13px 10px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.06)}
+.nutrition-production-dashboard-grid b{color:#e6c77f;font-size:25px;line-height:1}
+.nutrition-production-dashboard-grid span{color:#e1e9e8;font-size:10px}
+.nutrition-production-dashboard>p{margin:12px 0 0;color:#bdcdcf;font-size:10px;line-height:1.8}
+@media(max-width:560px){.nutrition-production-dashboard{padding:13px}.nutrition-production-dashboard-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.nutrition-production-dashboard-head h3{font-size:15px}}
