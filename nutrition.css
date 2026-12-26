@@ -109,3 +109,16 @@
 .nutrition-hydration-safety b{color:#e7d4a7}
 .nutrition-hydration-note{margin:14px 0 0;color:#68777c;font-size:10px;line-height:1.9}
 @media(max-width:700px){.nutrition-hydration-grid{grid-template-columns:1fr}.nutrition-hydration-card{min-height:0;padding:20px}.nutrition-hydration-safety{padding:14px}}
+
+
+/* Youth and family learning guidance */
+.nutrition-youth-guide{display:grid;gap:14px;margin-top:20px;max-width:650px}
+.nutrition-youth-guide>div:first-child{padding:18px 20px;border:1px solid #d7b56d66;background:#ffffff0a}
+.nutrition-youth-guide>div:first-child>span{color:#d7b56d;font-size:10px;font-weight:800}
+.nutrition-youth-guide h3{margin:8px 0;color:#f2e7cb;font-size:18px}
+.nutrition-youth-guide>div:first-child>p{margin:0;color:#c0cdd0;font-size:12px;line-height:2}
+.nutrition-youth-family{display:flex;align-items:flex-start;gap:10px;padding:15px 17px;background:#123746;border-right:2px solid #5bc4b6}
+.nutrition-youth-family svg{flex:none;margin-top:2px;color:#5bc4b6}
+.nutrition-youth-family p{margin:0;color:#d0dcda;font-size:11px;line-height:2}
+.nutrition-youth-family b{color:#e7d4a7}
+@media(max-width:560px){.nutrition-youth-guide>div:first-child{padding:15px}.nutrition-youth-family{padding:13px}}
