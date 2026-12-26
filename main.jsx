@@ -4011,6 +4011,81 @@ function SupportProfessionalReplyInbox(){
   return <><PublicSupportBoard networkType="mental_health" canRespond={access.some(p=>p.network_type==="mental_health"&&p.can_respond)}/><PublicSupportBoard networkType="behavioral" canRespond={access.some(p=>p.network_type==="behavioral"&&p.can_respond)}/><section className="panel"><div className="panel-head"><div><h2>الطلبات السرية المسندة إليك</h2><p>لا تظهر لك إلا الطلبات التي أسندتها إدارة LIORVEN إلى ملفك المهني.</p></div><button className="btn secondary small" onClick={refresh} disabled={loading}>تحديث</button></div>{notice&&<div className="notice" role="status">{notice}</div>}{access.map(p=><small key={p.profile_id}>{p.full_name} · {p.network_type==="behavioral"?"تعديل السلوك":"الصحة النفسية"} · {p.can_respond?"صلاحية الرد مفعّلة":"صلاحية الرد غير مفعّلة"}</small>)}{items.map(q=><article className="support-inquiry" key={q.id}><b>{q.subject}</b><small>{q.network_type==="behavioral"?"تعديل السلوك":"الصحة النفسية"} · {new Date(q.created_at).toLocaleString("ar-EG")}</small><p>{q.message}</p>{q.professional_response?<div className="physio-response"><b>ردك المسجل</b><p>{q.professional_response}</p></div>:q.status!=="closed"?<><textarea rows="4" maxLength="5000" value={drafts[q.id]||""} onChange={e=>setDrafts(x=>({...x,[q.id]:e.target.value}))} placeholder="اكتب ردك المهني..."/><button className="btn primary" disabled={loading} onClick={()=>respond(q.id)}>إرسال الرد</button></>:<small>الطلب مغلق.</small>}</article>)}{!loading&&!items.length&&<div className="empty-state">لا توجد طلبات مسندة إليك حاليًا.</div>}</section></>;
 }
 
+function PlayerFootballHistoryPanel({ user, dateOfBirth }) {
+  const [entries,setEntries] = useState([]);
+  const [form,setForm] = useState({activity_type:"academy",entity_name:"",team_name:"",city:"",country:"",started_on:"",ended_on:"",is_current:false,description:""});
+  const [editingId,setEditingId] = useState(null);
+  const [loading,setLoading] = useState(true);
+  const [saving,setSaving] = useState(false);
+  const [notice,setNotice] = useState("");
+  const [tableReady,setTableReady] = useState(true);
+  const age = dateOfBirth ? (()=>{const born=new Date(dateOfBirth+"T00:00:00");const now=new Date();let years=now.getFullYear()-born.getFullYear();if(now.getMonth()<born.getMonth()||(now.getMonth()===born.getMonth()&&now.getDate()<born.getDate()))years--;return years;})() : null;
+  const minor = age !== null && age < 18;
+  const activityLabels = {club:"نادي",academy:"أكاديمية",amateur_team:"فريق هاوٍ",football_school:"مدرسة كرة",trial:"اختبار أو تجربة",camp:"معسكر",other:"نشاط كروي آخر"};
+  async function refresh() {
+    setLoading(true);
+    const {data,error}=await supabase.from("player_football_history_entries").select("id,activity_type,entity_name,team_name,city,country,started_on,ended_on,is_current,description,verification_status,created_at").eq("player_user_id",user.id).order("started_on",{ascending:false,nullsFirst:false}).order("created_at",{ascending:false});
+    if(error) {
+      const missing=error.code==="42P01"||error.code==="PGRST205"||/player_football_history_entries.*(not found|does not exist|schema cache)/i.test(error.message||"");
+      setTableReady(!missing);
+      setNotice(missing?"واجهة التاريخ الكروي جاهزة، لكن جدول قاعدة البيانات وسياسات الحماية لم يُنشآ بعد. لم يتم حفظ أي بيانات.":"تعذر تحميل التاريخ الكروي. راجع صلاحيات الحساب وقاعدة البيانات.");
+      setEntries([]);
+    } else {setTableReady(true);setEntries(Array.isArray(data)?data:[]);setNotice("");}
+    setLoading(false);
+  }
+  useEffect(()=>{refresh();},[user.id]);
+  function resetForm(){setForm({activity_type:"academy",entity_name:"",team_name:"",city:"",country:"",started_on:"",ended_on:"",is_current:false,description:""});setEditingId(null);}
+  async function saveEntry(event){
+    event.preventDefault();setNotice("");
+    const name=form.entity_name.trim();
+    if(name.length<2||name.length>160){setNotice("اكتب اسم الجهة من حرفين إلى 160 حرفًا.");return;}
+    if(form.started_on&&form.ended_on&&form.ended_on<form.started_on){setNotice("تاريخ النهاية لا يمكن أن يسبق البداية.");return;}
+    const payload={activity_type:form.activity_type,entity_name:name,team_name:form.team_name.trim()||null,city:form.city.trim()||null,country:form.country.trim()||null,started_on:form.started_on||null,ended_on:form.is_current?null:(form.ended_on||null),is_current:Boolean(form.is_current),description:form.description.trim()||null,verification_status:"player_declared",verified_by:null,verified_at:null,verification_note:null};
+    setSaving(true);
+    const query=editingId?supabase.from("player_football_history_entries").update(payload).eq("id",editingId).eq("player_user_id",user.id):supabase.from("player_football_history_entries").insert({...payload,player_user_id:user.id,created_by_user_id:user.id});
+    const {error}=await query;setSaving(false);
+    if(error){setNotice("تعذر حفظ السجل. قاعدة البيانات أو صلاحيات الحفظ لم تُفعّل بعد.");return;}
+    resetForm();setNotice("تم حفظ النشاط كبيان أدخله اللاعب ولم يتم التحقق منه.");await refresh();
+  }
+  function editEntry(entry){setEditingId(entry.id);setForm({activity_type:entry.activity_type||"other",entity_name:entry.entity_name||"",team_name:entry.team_name||"",city:entry.city||"",country:entry.country||"",started_on:entry.started_on||"",ended_on:entry.ended_on||"",is_current:Boolean(entry.is_current),description:entry.description||""});setNotice("");}
+  async function deleteEntry(id){
+    if(!window.confirm("حذف هذا النشاط من تاريخك الكروي؟"))return;
+    const {error}=await supabase.from("player_football_history_entries").delete().eq("id",id).eq("player_user_id",user.id);
+    if(error){setNotice("تعذر حذف السجل. حاول مرة أخرى.");return;}
+    if(editingId===id)resetForm();setNotice("تم حذف السجل.");await refresh();
+  }
+  return <section className="profile-history player-football-history">
+    <h3>تاريخي الكروي</h3>
+    <p className="security-muted">سجّل كل الأندية والأكاديميات والفرق الهاوية، حتى لو لم تكن الجهة مشتركة في LIORVEN. لا يوجد حد لعدد السجلات.</p>
+    {minor?<div className="profile-note">إضافة تاريخ القاصر تنتظر تفعيل موافقة ولي الأمر وصلاحياته المعتمدة.</div>:<>
+      <form className="auth-form" onSubmit={saveEntry}>
+        <label>نوع النشاط<select value={form.activity_type} onChange={e=>setForm({...form,activity_type:e.target.value})}>{Object.entries(activityLabels).map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label>
+        <label>اسم النادي أو الأكاديمية أو الفريق *<input required maxLength={160} value={form.entity_name} onChange={e=>setForm({...form,entity_name:e.target.value})} placeholder="اكتب الاسم حتى لو غير مسجل في LIORVEN"/></label>
+        <label>اسم الفريق أو المجموعة<input maxLength={120} value={form.team_name} onChange={e=>setForm({...form,team_name:e.target.value})}/></label>
+        <div className="profile-grid">
+          <label>المدينة<input maxLength={80} value={form.city} onChange={e=>setForm({...form,city:e.target.value})}/></label>
+          <label>الدولة<input maxLength={80} value={form.country} onChange={e=>setForm({...form,country:e.target.value})}/></label>
+          <label>من تاريخ<input type="date" value={form.started_on} onChange={e=>setForm({...form,started_on:e.target.value})}/></label>
+          <label>حتى تاريخ<input type="date" value={form.ended_on} disabled={form.is_current} onChange={e=>setForm({...form,ended_on:e.target.value})}/></label>
+        </div>
+        <label><input type="checkbox" checked={form.is_current} onChange={e=>setForm({...form,is_current:e.target.checked,ended_on:e.target.checked?"":form.ended_on})}/> ما زلت أمارس هذا النشاط</label>
+        <label>ملاحظات اختيارية<textarea rows="2" maxLength={1000} value={form.description} onChange={e=>setForm({...form,description:e.target.value})}/></label>
+        <div className="modal-actions"><button className="btn primary" disabled={saving||loading||!tableReady}>{saving?"جارٍ الحفظ...":editingId?"حفظ التعديلات":"إضافة إلى تاريخي الكروي"}</button>{editingId&&<button type="button" className="btn secondary" onClick={resetForm}>إلغاء التعديل</button>}</div>
+      </form>
+    </>}
+    {notice&&<p className="auth-notice" role="status">{notice}</p>}
+    <h4>الأنشطة المسجلة</h4>
+    {loading?<p>جارٍ تحميل التاريخ الكروي...</p>:entries.length?<div className="auth-alert">{entries.map(entry=><article key={entry.id} className="player-history-entry">
+      <b>{activityLabels[entry.activity_type]||"نشاط كروي"} — {entry.entity_name}</b>
+      {entry.team_name&&<p>{entry.team_name}</p>}
+      <small>{entry.started_on||"بداية غير محددة"} — {entry.is_current?"مستمر":entry.ended_on||"نهاية غير محددة"} · {entry.verification_status==="verified"?"تم التحقق بواسطة LIORVEN":"أدخله اللاعب — غير موثق"}</small>
+      {entry.description&&<p>{entry.description}</p>}
+      <div className="modal-actions"><button type="button" className="btn secondary" onClick={()=>editEntry(entry)}>تعديل</button><button type="button" className="btn secondary" onClick={()=>deleteEntry(entry.id)}>حذف</button></div>
+    </article>)}</div>:<p className="security-muted">لم تضف أنشطة كروية بعد.</p>}
+  </section>;
+}
+
+
 function PlayerWorkspace({ user, playerRecord }) {
   const playerName = user?.user_metadata?.full_name || user?.user_metadata?.name || "لاعب LIORVEN";
   return <div className="auth-screen" dir="rtl">
@@ -4018,6 +4093,7 @@ function PlayerWorkspace({ user, playerRecord }) {
       <div className="auth-brand"><div className="brand-mark">L</div><div><b>LIORVEN</b><small>مساحة اللاعب</small></div></div>
       <h1>أهلاً بيك، {playerName}</h1>
       <p className="auth-sub">تم اعتماد ملفك والتحقق منه. دي مساحة حسابك للاعب.</p>
+      <PlayerFootballHistoryPanel user={user} dateOfBirth={playerRecord?.date_of_birth}/>
       <section className="auth-form" aria-label="حالة الحساب">
         <div><b>حالة الملف</b><p>معتمد وموثّق</p></div>
         <div><b>استوديو LIORVEN</b><p>خدمات مدفوعة تُطلب من المنصة، وينفّذها ويسلّمها مالك LIORVEN. استقبال الطلبات غير متاح حتى اكتمال نظام الصلاحيات والتسليم الخاص.</p></div>
@@ -4095,7 +4171,7 @@ function WorkspaceGate({ user }) {
       const rows = data || [];
       const activeMembership = rows.find(row => row.role === "platform_owner") || rows[0] || null;
       if (!activeMembership) {
-        const player = await supabase.from("player_records").select("user_id,registration_status,verified_at").eq("user_id",user.id).maybeSingle();
+        const player = await supabase.from("player_records").select("user_id,date_of_birth,registration_status,verified_at").eq("user_id",user.id).maybeSingle();
         if (!alive) return;
         if (player.error) {
           // A player account must fail closed if its canonical record cannot be verified.
@@ -4573,6 +4649,7 @@ function PlayerSelfRegistrationStart({user}) {
         {affiliations.length>0&&<div className="auth-alert"><b>انتماءاتك المسجلة</b>{affiliations.map(x=><p key={x.id}>{x.entity_type==="academy"?"أكاديمية":"نادي"} · {new Date(x.joined_at).toLocaleDateString("ar-EG")}</p>)}</div>}
       </>}
     </>}
+    {record&&<PlayerFootballHistoryPanel user={user} dateOfBirth={record.date_of_birth}/>}
     {notice&&<p className="auth-notice" role="status">{notice}</p>}
     <button className="btn secondary auth-submit" onClick={()=>supabase.auth.signOut()}>تسجيل الخروج</button>
   </div></div>;
