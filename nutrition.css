@@ -321,3 +321,11 @@
 .nutrition-video-name-suggestion b{color:#d7b979;direction:ltr;unicode-bidi:embed}
 .nutrition-video-name-suggestion button{flex:none;padding:8px 11px;border:1px solid #b99757;background:transparent;color:#f6f1e5;font:inherit;font-size:10px;cursor:pointer}
 @media(max-width:520px){.nutrition-video-name-suggestion{align-items:stretch;flex-direction:column}.nutrition-video-name-suggestion button{width:100%}}
+
+
+/* Session-only media catalog status; filenames are records, not uploaded assets */
+.nutrition-video-file-state{display:grid;gap:6px;margin:0 0 12px}
+.nutrition-video-file-state>span{justify-self:start;padding:5px 8px;border:1px solid #d9d2c4;background:#f5f2e9;color:#7a6a4b;font-size:10px;font-weight:700}
+.nutrition-video-file-state>span.has-record{border-color:#8eb8a8;background:#edf6f1;color:#27664f}
+.nutrition-video-file-state>span.awaiting{border-color:#dfd4bd;background:#f8f4eb;color:#8b7042}
+.nutrition-video-file-state>small{color:#718086;font-size:9px;line-height:1.6;overflow-wrap:anywhere;direction:ltr;text-align:right}
