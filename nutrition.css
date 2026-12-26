@@ -24,3 +24,20 @@
 @media(max-width:900px){.nutrition-hero{grid-template-columns:1fr;padding-top:55px}.nutrition-hero-visual{min-height:390px;margin-top:20px}.nutrition-hero-photo{width:270px}.nutrition-orbit{width:360px;height:290px}.nutrition-intro{grid-template-columns:1fr;gap:20px;padding-top:65px;padding-bottom:65px}.nutrition-module-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.nutrition-module-card{height:280px}.nutrition-module-card:last-child{grid-column:span 2}.nutrition-kitchen,.nutrition-youth{grid-template-columns:1fr}.nutrition-kitchen-image{min-height:340px}.nutrition-youth-art{min-height:350px}.nutrition-safety{align-items:flex-start}.nutrition-safety-seal{display:none}}
 @media(max-width:560px){.nutrition-hero{padding:45px 20px 76px}.nutrition-hero h1{font-size:43px}.nutrition-proof{gap:12px}.nutrition-proof span{font-size:9px}.nutrition-hero-visual{min-height:320px}.nutrition-hero-photo{width:220px}.nutrition-orbit{width:290px;height:230px}.nutrition-float{font-size:10px;padding:9px 11px}.nutrition-stamp{width:72px;height:72px;right:12%;font-size:9px}.nutrition-stamp b{font-size:13px}.nutrition-hero-foot span:last-child{display:none}.nutrition-intro,.nutrition-modules,.nutrition-recipes{padding:58px 20px}.nutrition-section-head{align-items:flex-start;gap:10px}.nutrition-module-grid{gap:9px}.nutrition-module-card{height:245px}.nutrition-card-copy{right:12px;left:10px;bottom:16px}.nutrition-card-copy b{font-size:14px}.nutrition-card-copy>span{font-size:10px}.nutrition-card-icon{width:32px;height:32px;top:12px;right:12px}.nutrition-module-detail{align-items:flex-start;flex-direction:column;padding:17px}.nutrition-kitchen-copy,.nutrition-youth-copy{padding:55px 22px}.nutrition-kitchen-stats{gap:18px}.nutrition-recipe-grid{grid-template-columns:1fr}.nutrition-recipe-image{height:210px}.nutrition-safety{padding:25px 20px;gap:14px}.nutrition-safety h2{font-size:16px}.nutrition-footer{font-size:8px;gap:10px}.nutrition-footer span:last-child{font-size:7px}}
 @media(prefers-reduced-motion:reduce){.nutrition-page *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+
+.nutrition-recipe-open{display:inline-flex;align-items:center;gap:6px;padding:0;border:0;background:transparent;color:#8e7548;font-size:10px;font-weight:800;cursor:pointer}
+.nutrition-recipe-open:hover{color:#426f68}
+.nutrition-recipe-detail{margin-top:24px;padding:26px;background:#fff;border:1px solid #d9d4c8;box-shadow:0 16px 40px #162c3512;animation:nutritionDetailIn .28s ease-out}
+.nutrition-recipe-detail-head{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-bottom:18px;border-bottom:1px solid #ece9e1}
+.nutrition-recipe-detail-head h3{margin:7px 0 0;font-size:22px;color:#102332}
+.nutrition-recipe-detail-head>button{border:1px solid #d8d3c8;background:#f7f5ef;color:#52616a;padding:8px 13px;cursor:pointer;font-size:11px}
+.nutrition-recipe-detail-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;padding:20px 0}
+.nutrition-recipe-detail-grid h4{margin:0 0 12px;color:#967b49;font-size:14px}
+.nutrition-recipe-detail-grid ul,.nutrition-recipe-detail-grid ol{margin:0;padding-right:20px;color:#52616a;font-size:12px;line-height:2.1}
+.nutrition-recipe-detail-grid li{padding-right:3px;margin-bottom:5px}
+.nutrition-recipe-allergen{display:flex;align-items:flex-start;gap:9px;padding:13px 15px;background:#f5f1e7;color:#65583e;font-size:11px;line-height:1.9}
+.nutrition-recipe-allergen svg{flex:none;color:#9b7e47;margin-top:2px}
+.nutrition-recipe-disclaimer{margin:12px 0 0;color:#7b8589;font-size:10px;line-height:1.9}
+@keyframes nutritionDetailIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:700px){.nutrition-recipe-detail{padding:18px}.nutrition-recipe-detail-grid{grid-template-columns:1fr;gap:16px}.nutrition-recipe-detail-head h3{font-size:18px}}
