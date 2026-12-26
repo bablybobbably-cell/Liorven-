@@ -376,3 +376,43 @@ Allowed exception states: `declined`, `cancelled`, `blocked_consent`, `source_re
 ### Implementation gate
 
 Before UI implementation, establish a reproducible isolated database baseline and test the authorization contract with separate player, second-player, photographer, organization-admin and platform-owner identities. Do not apply migrations or grants to the live Supabase project as part of this stage. The player-facing route remains blocked until the distinct approved-player workspace is implemented without changing the approved player-page design.
+
+
+## 14. Approved-player workspace route — implementation map
+
+A second source inspection of `WorkspaceGate` and `PlayerSelfRegistrationStart` confirms the routing gap and defines the safe route boundary.
+
+### Current behavior observed
+- `WorkspaceGate` loads active organization membership first. A platform-owner membership takes precedence.
+- For an account without membership, it checks `player_records` only for `user_id` and sets `playerAccount` when a row exists or auth metadata says `account_type = player`.
+- A player account is routed to `PlayerSelfRegistrationStart` regardless of whether its record is already approved.
+- `PlayerSelfRegistrationStart` loads the canonical row using `player_records.user_id = user.id`; it considers the record eligible only when `registration_status = approved` and `verified_at` is present.
+- There is no dedicated approved-player home component in the current source. The organization `DashboardApp` is not a safe substitute.
+
+### Required routing decision
+Resolve route using the authenticated user and server-returned record, in this priority:
+1. Active `platform_owner` membership → existing owner dashboard.
+2. Other active organization membership → existing organization workspace.
+3. No membership + player account + canonical player record not approved/verified → existing `PlayerSelfRegistrationStart`.
+4. No membership + player account + canonical record approved and `verified_at` present → new dedicated `PlayerWorkspace`.
+5. Non-player professional/social account → preserve its existing portal routing.
+6. Unknown/incomplete account → preserve existing workspace setup behavior.
+
+The record lookup must select only the fields required for routing and be constrained by `user.id`. Treat query errors as a closed gate: do not expose the player workspace or Studio request actions when approval status cannot be verified.
+
+### PlayerWorkspace boundary
+- Add a new component without changing the approved player profile page layout or the coach page.
+- The component receives the authenticated `user` and a server-loaded canonical player record; it must not accept a player ID from form input, URL parameters, local storage, or editable profile state.
+- Initial scope is a simple player home and a paid Studio service-request/status/delivery area. Do not add a general organization dashboard, marketplace, or unrelated modules.
+- The Studio request area remains unavailable until its server-side request and delivery authorization contract is implemented and tested. A front-end-only request form is not an acceptable substitute.
+- Existing registration, document upload, affiliation, physiotherapy, professional and social portal routes must retain their current precedence and behavior.
+- Never route a platform owner or organization member into PlayerWorkspace merely because their account metadata says player.
+
+### Safe implementation sequence
+1. Add and test the approved-record lookup and explicit route branch in `WorkspaceGate`.
+2. Add a minimal `PlayerWorkspace` shell that preserves the approved player visual system; do not redesign the existing player profile.
+3. Keep Studio request submission disabled until the owner-only server operations, player-owned reads, private delivery and append-only audit events exist.
+4. Verify routing with separate test identities: approved player, pending player, rejected player, no-record player, ordinary organization member, platform owner, photographer and professional account.
+5. Verify query failure is fail-closed and no player can supply another user's canonical ID.
+
+No code, database schema, grants, policies, storage objects or production routes are changed by this design note.
