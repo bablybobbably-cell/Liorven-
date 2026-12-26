@@ -1,4 +1,5 @@
 import { normalizeAcademyProgress } from "./academy-progress.js";
+import ClubsAcademiesDirectory from "./clubs-academies-directory.jsx";
 import { SUPPORTED_LOCALES, getLocaleDirection, normalizeLocale, translate } from "./i18n.js";
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@supabase/supabase-js";
@@ -441,6 +442,7 @@ function DashboardApp({ workspace = null }) {
           active === "official_docs" ? <OfficialDocuments players={data.players} coaches={data.coaches} /> :
           active === "highlight_reels" ? <HighlightReels players={data.players} /> :
           active === "photographers" ? <PhotographersNetwork teams={data.teams} players={data.players} isOwner={workspace?.role === "platform_owner"} /> :
+          active === "pages_network" ? <ClubsAcademiesDirectory /> :
           active === "updates" ? <UpdatesSection /> :
           active === "accounts" ? <AccountsSection workspace={workspace} /> :
           <Section active={active} title={activeItem.label} rows={rows} search={search} setSearch={setSearch}
