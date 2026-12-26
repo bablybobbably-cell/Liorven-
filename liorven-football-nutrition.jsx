@@ -68,10 +68,15 @@ export default function LIORVENFootballNutrition() {
   const [selectedRecipe, setSelectedRecipe] = useState(null);
   const [foodSearch, setFoodSearch] = useState("");
   const [foodCategory, setFoodCategory] = useState("الكل");
+  const [recipeSearch, setRecipeSearch] = useState("");
+  const [recipeType, setRecipeType] = useState("الكل");
   const [activeTrainingStage, setActiveTrainingStage] = useState("before");
   const [selectedFood, setSelectedFood] = useState(null);
   const foodCategories = ["الكل","كربوهيدرات","بروتين","بروتين نباتي","دهون","ألبان","فاكهة","خضروات"];
   const filteredFoods = foods.filter(food => (foodCategory === "الكل" || food.category === foodCategory) && (food.name.includes(foodSearch.trim()) || food.summary.includes(foodSearch.trim())));
+  const recipeTypes = ["الكل", ...new Set(recipes.map(recipe => recipe.type))];
+  const filteredRecipes = recipes.filter(recipe => (recipeType === "الكل" || recipe.type === recipeType) && (recipe.name.includes(recipeSearch.trim()) || recipe.note.includes(recipeSearch.trim()) || recipe.ingredients.some(item => item.includes(recipeSearch.trim()))));
+  const visibleRecipes = showAll || recipeSearch.trim() || recipeType !== "الكل" ? filteredRecipes : filteredRecipes.slice(0, 3);
   const selected = useMemo(() => modules.find(x => x.id === activeModule) || modules[0], [activeModule]);
   return <div className="nutrition-page" dir="rtl">
     <section className="nutrition-hero">
@@ -151,7 +156,9 @@ export default function LIORVENFootballNutrition() {
 
     <section className="nutrition-recipes" id="nutrition-recipes">
       <div className="nutrition-section-head"><div><span className="nutrition-kicker">FROM OUR KITCHEN</span><h2>أفكار تبدأ منها</h2></div><button className="nutrition-view-all" onClick={()=>setShowAll(v=>!v)}>{showAll?"عرض أقل":"عرض كل الأفكار"} <ArrowLeft size={16}/></button></div>
-      <div className="nutrition-recipe-grid">{(showAll?recipes:recipes.slice(0,3)).map((r,i)=><article className="nutrition-recipe" key={i}><div className="nutrition-recipe-image"><img src={r.image} alt={r.name}/><span><Play size={13}/> وصفة تعليمية</span></div><div className="nutrition-recipe-body"><small>{r.type}</small><h3>{r.name}</h3><p>{r.note}</p><div><span><Clock3 size={14}/> {r.time}</span><button type="button" className="nutrition-recipe-open" onClick={()=>setSelectedRecipe(selectedRecipe?.name===r.name?null:r)}>عرض الوصفة <ChevronLeft size={14}/></button></div></div></article>)}</div>
+      <div className="nutrition-food-tools"><label className="nutrition-food-search"><span>⌕</span><input value={recipeSearch} onChange={e=>setRecipeSearch(e.target.value)} placeholder="ابحث باسم الوصفة أو مكوناتها..." aria-label="ابحث في الوصفات"/></label><div className="nutrition-food-filters" aria-label="تصنيف الوصفات">{recipeTypes.map(type=><button type="button" key={type} onClick={()=>setRecipeType(type)} className={recipeType===type?"active":""}>{type}</button>)}</div></div>
+      <div className="nutrition-recipe-grid">{visibleRecipes.map((r,i)=><article className="nutrition-recipe" key={r.name}><div className="nutrition-recipe-image"><img src={r.image} alt={r.name}/><span><Play size={13}/> وصفة تعليمية</span></div><div className="nutrition-recipe-body"><small>{r.type}</small><h3>{r.name}</h3><p>{r.note}</p><div><span><Clock3 size={14}/> {r.time}</span><button type="button" className="nutrition-recipe-open" onClick={()=>setSelectedRecipe(selectedRecipe?.name===r.name?null:r)}>عرض الوصفة <ChevronLeft size={14}/></button></div></div></article>)}</div>
+      {visibleRecipes.length===0&&<p className="nutrition-food-empty">لا توجد وصفة مطابقة. جرّب مكونًا أو تصنيفًا آخر.</p>}
       {selectedRecipe&&<div className="nutrition-recipe-detail" aria-live="polite"><div className="nutrition-recipe-detail-head"><div><span className="nutrition-kicker">RECIPE GUIDE</span><h3>{selectedRecipe.name}</h3></div><button type="button" onClick={()=>setSelectedRecipe(null)} aria-label="إغلاق تفاصيل الوصفة">إغلاق ×</button></div><div className="nutrition-recipe-detail-grid"><div><h4>المكونات</h4><ul>{selectedRecipe.ingredients.map(x=><li key={x}>{x}</li>)}</ul></div><div><h4>طريقة التحضير</h4><ol>{selectedRecipe.steps.map(x=><li key={x}>{x}</li>)}</ol></div><div><h4>بدائل مرنة</h4><ul>{selectedRecipe.alternatives.map(x=><li key={x}>{x}</li>)}</ul></div></div><p className="nutrition-recipe-allergen"><ShieldCheck size={16}/> تنبيه الحساسية: {selectedRecipe.allergens}</p><p className="nutrition-recipe-disclaimer">هذه وصفة تعليمية عامة؛ الكميات والملاءمة تختلف حسب العمر والاحتياجات والحالة الصحية. لا تُستخدم كخطة غذائية شخصية.</p></div>}
     </section>
 
