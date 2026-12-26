@@ -115,7 +115,6 @@ The current function already has EXECUTE for `authenticated` and no EXECUTE gran
 - Professional portal calls `public.get_my_assigned_physiotherapy_inquiries()`; until the SQL above is reviewed, applied, and tested, the UI intentionally shows a safe unavailable message.
 - No production database mutation, deployment, or PR merge has occurred.
 
-
 ## Additional read-only security audit — 2026-12-26
 
 The current Supabase security issue report was reviewed. It reports 64 authenticated-callable `SECURITY DEFINER` functions, one anonymous-callable public passport function, and leaked-password protection disabled. These are lint findings, not proof that all 64 functions are exploitable. Do not revoke all authenticated EXECUTE grants in bulk: many RPCs are deliberately callable and enforce authorization internally.
@@ -141,7 +140,6 @@ All inspected physiotherapy RPCs use a fixed `search_path`. The profile and inqu
 4. Enable leaked-password protection in Supabase Auth settings after confirming the project owner's approval and understanding any sign-in UX impact.
 5. Triage the remaining authenticated-callable `SECURITY DEFINER` functions individually. No blanket grant revocation is recommended.
 
-
 ### Public player passport function — read-only review
 
 Reviewed live definition and grants for `public.get_public_player_passport(p_player_user_id uuid)`:
@@ -156,7 +154,6 @@ Reviewed live definition and grants for `public.get_public_player_passport(p_pla
 
 **Assessment:** no direct private-contact, guardian, medical, or document leakage was found in the returned JSON. The material privacy gap is the absence of a separate publication/approval control for free-text skills and achievements. Before treating this endpoint as production-ready, either (a) explicitly define these fields as public whenever the passport is public and enforce safe-content moderation on entry creation, or (b) add an owner-controlled per-entry publication state and filter the public RPC to published entries only. Also verify the intended external/browser call site before changing anonymous access. No database changes or permission changes were made.
 
-
 ### Medical-network RPC review — read-only
 
 Reviewed the live definitions, EXECUTE ACLs, and RLS policies for the five core medical-network functions:
@@ -170,7 +167,6 @@ Reviewed the live definitions, EXECUTE ACLs, and RLS policies for the five core 
 Both `platform_medical_inquiries` and `platform_medical_professionals` have RLS enabled and currently expose only owner-wide policies guarded by `private.is_platform_owner()`. No broad professional SELECT policy was found. The shared guardian permission helper uses a fixed empty search_path and checks active guardian links, the requested permission, and adult delegation timestamps for players who have reached adulthood.
 
 **Assessment:** the inspected medical inquiry RPCs have appropriate caller/assignment/guardian checks and limited projections. Keep direct table reads closed; continue using these scoped RPCs. This review did not test with separate live user sessions, so it is a definition-and-policy audit, not an end-to-end authorization test. No schema, grant, policy, or data changes were made.
-
 
 ### Private support / behavioral and mental-health inquiry review — read-only
 
@@ -188,7 +184,6 @@ Both private-support tables have RLS enabled and only owner-wide policies guarde
 
 **Assessment:** no cross-user inquiry exposure or direct contact-field leakage was found in these five functions. This is a static definition/policy review; separate-account runtime tests have not been performed. No database schema, grants, policies, or data were changed.
 
-
 ### Public behavioral / mental-health board — publication-control finding
 
 Reviewed the public-board RPCs, table policies, constraints, defaults, and triggers:
@@ -201,4 +196,18 @@ Reviewed the public-board RPCs, table policies, constraints, defaults, and trigg
 
 **High-priority publication finding:** `platform_support_public_posts.status` currently defaults to `'published'`. The submit RPC does not override this status, and there is no trigger on the table. Therefore, after a player/guardian gives public consent and submits, the post becomes publicly readable immediately through the public-board RPC. This bypasses LIORVEN's required AI moderation / owner review before publication. Public consent is not a substitute for content moderation, particularly for behavioral and mental-health content.
 
-**Recommendation — not applied:** change the submission workflow so new posts are non-public by default (for example, a pending/review state), and expose them through `get_public_support_board` only after the required moderation and owner approval. This requires coordinated review of the status constraint, table default, admin moderation workflow, and public RPC filter. Do not change the live table or RPC until explicitly approved and tested. No database changes, grants, policies, or data were changed in this audit.
+**Recommendation — not applied:** change the submission workflow so new posts are non-public by default (for example, a pending/review state), and expose them through `get_public_support_board` only after the required moderation and owner approval. This requires coordinated review of the status constraint, table default, admin moderation workflow, and public RPC filter. Do not change the live table or RPC until explicitly approved and tested. No database changes, grants, policies, or data were changed.
+
+### Owner moderation-path follow-up — read-only review
+
+A second read-only catalog scan searched every stored function definition that references `platform_support_public_posts` or `platform_support_public_replies`, and inspected their grants, table triggers, policies, and constraints.
+
+- The only four functions referencing these public-board tables are `get_public_support_board`, `get_public_support_post_replies`, `respond_to_public_support_post`, and `submit_public_support_post`.
+- No dedicated owner approval, moderation, or publication RPC was found in that scan.
+- Neither public-post nor public-reply table has a user-defined trigger.
+- Both tables have only owner-wide RLS policies guarded by `private.is_platform_owner()`; this means an owner can manage rows directly through an appropriately privileged database interface, but it does not establish an in-app moderation workflow.
+- The post status constraint currently permits only `published` and `hidden`; there is no `pending` or `rejected` state in the live constraint.
+- The four RPCs have EXECUTE for `authenticated`, `postgres`, and `service_role`; no `anon` or `PUBLIC` grant was found.
+- The professional reply RPC checks that the target post is already `published`, and requires the caller's linked professional profile to remain verified, published, and delegated. It upserts one reply per professional per post.
+
+**Assessment:** no separate in-app owner moderation path is evidenced by the database functions/triggers inspected. The direct owner RLS policy is not a substitute for a controlled review queue, moderation reason, appeal path, and explicit publish action. This catalog scan cannot rule out moderation implemented outside the database (for example, an application server or dashboard workflow); verify those call sites before designing the final fix. No schema, grants, policies, triggers, rows, deployment, or PR merge were changed.
