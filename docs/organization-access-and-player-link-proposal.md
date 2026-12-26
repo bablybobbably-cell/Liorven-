@@ -137,7 +137,7 @@ Approval must run as one server-side transaction:
 8. Append an immutable request event recording owner, decision, source/destination organization, player, timestamp, and reason.
 9. Commit only if all invariants pass.
 
-The existing player account, canonical player record, profile, history, and media remain the same. No silent transfer, no duplicate player account, no direct organization-to-organization move.
+The existing player account and canonical player record remain the same. This owner-approved flow applies only to an organization-requested institutional roster link/transfer; it must not rewrite, delete, or restrict the player's separate self-declared career-history entries. No silent institutional transfer, no duplicate player account, no direct organization-to-organization move.
 
 Existing affiliation indexes must be understood before changing them. Do not add a global one-active-club index: the product owner has explicitly rejected platform-side restrictions on how many clubs or academies a player may self-enter. Existing per-organization duplicate protection may remain as a data-integrity safeguard against duplicate rows for the same player and same organization, but must not prevent distinct club or academy affiliations. The UI and passport must clearly distinguish self-declared affiliation from verified status.
 
@@ -207,9 +207,9 @@ Do not create these tables until a final migration plan has checked existing tab
 15. A pending link request cannot alter player affiliation or team membership.
 16. A non-owner cannot approve or execute a transfer, even by calling the RPC directly.
 17. Owner approval preserves the same canonical `player_records.user_id` and records any ended club affiliation as history.
-18. One player cannot have two active club affiliations, including across different club organizations.
-19. A player can have multiple active academy affiliations simultaneously, and these can coexist with one active club affiliation.
-20. Adding or removing one academy affiliation does not change any other academy or club affiliation.
+18. A player can save more than one club-history entry, including multiple clubs, without a platform-side one-club restriction.
+19. A player can save more than one academy-history entry and can record amateur teams alongside club and academy history.
+20. Saving a history entry works even when the named club, academy, or amateur team is not registered on LIORVEN; the entry is labelled self-declared/unverified until independently checked.
 21. A club transfer requires owner approval and preserves the previous club affiliation as ended history.
 22. A club cannot create an academy-shaped affiliation or vice versa.
 23. A team/branch from another organization is rejected.
