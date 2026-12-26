@@ -3472,6 +3472,13 @@ function SocialCommunicationCenter({ user, isPlatformOwner = false }) {
   const [recorder,setRecorder]=useState(null);
   const [recordedBlob,setRecordedBlob]=useState(null);
   const [recordedDuration,setRecordedDuration]=useState(0);
+  const [mixBalance,setMixBalance]=useState(null);
+
+  async function refreshMixBalance(){
+    if(!supabase||!user?.id)return;
+    const {data,error}=await supabase.rpc("get_my_mix_balance");
+    if(!error&&data!==null)setMixBalance(Number(data));
+  }
 
   async function refresh() {
     if(!supabase||!user?.id){setLoading(false);setNotice("يلزم تسجيل الدخول وربط قاعدة البيانات لتشغيل مركز التواصل.");return;}
@@ -3482,6 +3489,7 @@ function SocialCommunicationCenter({ user, isPlatformOwner = false }) {
       supabase.rpc("get_my_call_voicemails"),
       supabase.from("call_sessions").select("id,conversation_id,caller_user_id,callee_user_id,status,created_at").eq("caller_user_id",user.id).eq("status","missed").order("created_at",{ascending:false}).limit(50)
     ]);
+    await refreshMixBalance();
     const firstError=[inbox,req,voice,calls].find(x=>x.error);
     if(firstError)setNotice("تعذر تحميل بعض بيانات التواصل: "+firstError.error.message);
     const rows=inbox.data||[];
@@ -3607,7 +3615,7 @@ function SocialCommunicationCenter({ user, isPlatformOwner = false }) {
       setNotice(reason.includes("mix_insufficient_balance")?"رصيد MIX في باقتك غير كافٍ لإرسال البريد الصوتي.":reason.includes("voicemail_already_sent")?"تم إرسال بريد صوتي لهذه المكالمة من قبل.":"تعذر تسجيل البريد الصوتي: "+reason);
       return;
     }
-    setRecordedBlob(null);setRecordedDuration(0);setNotice("تم إرسال البريد الصوتي بعد المكالمة الفائتة.");await refresh();
+    setRecordedBlob(null);setRecordedDuration(0);setNotice("تم إرسال البريد الصوتي بعد المكالمة الفائتة.");await refresh();await refreshMixBalance();
   }
   async function playVoicemail(item){
     const {data,error}=await supabase.storage.from("liorven-call-voicemail").createSignedUrl(item.voice_path,60);
@@ -3652,7 +3660,7 @@ function SocialCommunicationCenter({ user, isPlatformOwner = false }) {
         <div className="panel-head"><div><h2>الطلبات المرسلة</h2></div></div>
         {outgoing.length?outgoing.map(r=><div className="social-request" key={r.id}><div><b>حساب {r.recipient_user_id.slice(0,8)}</b><small>{new Date(r.created_at).toLocaleString("ar-EG")} · بانتظار الرد</small></div></div>):<div className="empty-state">لا توجد طلبات مرسلة معلقة.</div>}
       </div>}
-      {activeTab==="voicemail"&&<><div className="panel"><div className="panel-head"><div><h2>البريد الصوتي الوارد</h2><p>تسجيلات تُترك بعد مكالمة لم يتم الرد عليها.</p></div></div>
+      {activeTab==="voicemail"&&<><div className="panel"><div className="panel-head"><div><h2>البريد الصوتي الوارد</h2><p>تسجيلات تُترك بعد مكالمة لم يتم الرد عليها.</p></div>{mixBalance!==null&&<div className="social-balance-indicator" aria-live="polite"><small>رصيد الباقة المتبقي</small><b>{mixBalance.toLocaleString("en-US")} MIX</b></div>}</div>
         {voicemails.length?voicemails.map(v=><div className="social-request" key={v.id}><div><b>{v.caller_name||"مستخدم LIORVEN"}</b><small>{new Date(v.created_at).toLocaleString("ar-EG")} · {v.read_at?"تم الاستماع":"جديدة"}</small><small>{v.duration_seconds? v.duration_seconds+" ثانية":"مدة غير محددة"}</small></div><button className="btn secondary small" onClick={()=>playVoicemail(v)}>استماع</button></div>):<div className="empty-state">لا توجد رسائل صوتية واردة.</div>}
       </div><div className="panel"><div className="panel-head"><div><h2>اتصالات فائتة</h2><p>يمكنك ترك بريد صوتي بعد مكالمة لم يتم الرد عليها.</p></div></div>
         {missedCalls.length?missedCalls.map(c=><div className="social-request" key={c.id}><div><b>لم يتم الرد على الاتصال</b><small>{new Date(c.created_at).toLocaleString("ar-EG")}</small></div><div className="social-actions">{recording?<button className="btn secondary small" onClick={stopRecording}>إيقاف التسجيل</button>:<button className="btn secondary small" onClick={startRecording}>تسجيل رسالة</button>}{recordedBlob&&<button className="btn primary small" disabled={busy} onClick={()=>sendVoicemail(c)}>إرسال البريد الصوتي</button>}</div></div>):<div className="empty-state">لا توجد اتصالات فائتة مسجلة.</div>}
