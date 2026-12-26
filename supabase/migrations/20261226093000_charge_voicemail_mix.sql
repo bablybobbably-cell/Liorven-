@@ -34,7 +34,6 @@ as $function$
 declare
   v_uid uuid := auth.uid();
   v_call public.call_sessions%rowtype;
-  v_existing_id uuid;
   v_voicemail_id uuid;
   v_balance bigint;
   v_cost bigint;
