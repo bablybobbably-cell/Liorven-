@@ -3573,16 +3573,17 @@ function NotificationsCenter({ organizationId, user }) {
 
 function SocialInboxBadge({ user, onClick }) {
   const [count,setCount]=useState(0);
-  const [platformCount,setPlatformCount]=useState(0);
   useEffect(()=>{
     if(!supabase||!user?.id)return;
     let alive=true;
     const load=async()=>{
       const [m,v]=await Promise.all([
-        supabase.from("social_messages").select("id",{count:"exact",head:true}).neq("sender_user_id",user.id).is("read_at",null),
-        supabase.from("social_voicemails").select("id",{count:"exact",head:true}).eq("recipient_user_id",user.id).is("read_at",null)
+        supabase.rpc("get_message_inbox"),
+        supabase.rpc("get_my_call_voicemails")
       ]);
-      if(alive)setCount((m.count||0)+(v.count||0));
+      const unreadMessages=(m.data||[]).reduce((sum,row)=>sum+Number(row.unread_messages_count||0),0);
+      const unreadVoicemails=(v.data||[]).filter(row=>row.recipient_user_id===user.id&&!row.read_at).length;
+      if(alive)setCount(unreadMessages+unreadVoicemails);
     };
     load(); const timer=window.setInterval(load,30000);
     return ()=>{alive=false;window.clearInterval(timer);};
