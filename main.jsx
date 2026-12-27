@@ -3675,13 +3675,13 @@ function SocialCommunicationCenter({ user, isPlatformOwner = false }) {
   async function toggleFavorite(person) {
     const isFavorite=favorites.some(f=>f.user_id===person.user_id);
     setBusy(true);
-    const result=isFavorite
-      ? await supabase.from("social_favorites").delete().eq("user_id",user.id).eq("favorite_user_id",person.user_id)
-      : await supabase.from("social_favorites").insert({user_id:user.id,favorite_user_id:person.user_id});
+    const result=await supabase.rpc(isFavorite?"remove_social_favorite":"add_social_favorite",{p_favorite_user_id:person.user_id});
     setBusy(false);
-    if(result.error){setNotice("تعذر تحديث المفضلين. تأكد من تطبيق Migration 053 وأن الحساب مؤهل: "+result.error.message);return;}
+    if(result.error){setNotice("تعذر تحديث المفضلين: "+result.error.message);return;}
     setNotice(isFavorite?"تمت إزالة الحساب من المفضلين.":"تمت إضافة الحساب إلى مفضلينك.");
-    const {data}=await supabase.rpc("get_my_social_favorites"); if(!data) {setNotice("تم التحديث، لكن تعذر إعادة تحميل القائمة.");return;} setFavorites(data);
+    const {data,error}=await supabase.rpc("get_my_social_favorites");
+    if(error){setNotice("تم التحديث، لكن تعذر إعادة تحميل القائمة: "+error.message);return;}
+    setFavorites(data||[]);
   }
   function viewProfile(person){setSelectedProfile(person);setActiveTab("directory");}
   function switchProfileRole(person){const other=[...directory,...favorites].find(p=>p.user_id===person.user_id&&p.account_type!==person.account_type);if(other)setSelectedProfile(other);}
