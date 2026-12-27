@@ -4510,6 +4510,7 @@ function PlayerSelfRegistrationStart({user}) {
       </>}
     </>}
     {notice&&<p className="auth-notice" role="status">{notice}</p>}
+    {record?.registration_status==="approved"&&record?.verified_at&&<PlayerOpportunitiesCenter user={user} organizationId={null} role={null}/>}
     <button className="btn secondary auth-submit" onClick={()=>supabase.auth.signOut()}>تسجيل الخروج</button>
   </div></div>;
 }
