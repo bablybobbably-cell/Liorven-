@@ -1502,6 +1502,60 @@ function DoctorsNetwork({isOwner=false}) {
   </div>;
 }
 
+function MedicalInjuryAdvisor({ players = [] }) {
+  const [mode,setMode]=useState("text");
+  const [playerId,setPlayerId]=useState(players[0]?.player_id||"");
+  const [bodyArea,setBodyArea]=useState("");
+  const [onset,setOnset]=useState("");
+  const [description,setDescription]=useState("");
+  const [severity,setSeverity]=useState("moderate");
+  const [redFlags,setRedFlags]=useState([]);
+  const [file,setFile]=useState(null);
+  const [preview,setPreview]=useState(null);
+  const [notice,setNotice]=useState("");
+  const prices={text:5,voice:10,visual:20,photo:40,video:50};
+  const labels={text:"شرح الإصابة كتابة",voice:"رسالة صوتية",visual:"استشارة مرئية",photo:"رفع صور",video:"رفع فيديو"};
+  const fileRules={voice:{accept:"audio/*",max:20},photo:{accept:"image/*",max:20},video:{accept:"video/*",max:50}};
+  const urgentOptions=["ألم شديد جدًا أو متزايد بسرعة","تشوه واضح أو اشتباه كسر","عدم القدرة على الوقوف أو تحميل الوزن","فقدان الإحساس أو ضعف مفاجئ","جرح عميق أو نزيف لا يتوقف"];
+  function toggleFlag(value){setRedFlags(current=>current.includes(value)?current.filter(x=>x!==value):[...current,value]);}
+  function handleSubmit(event){
+    event.preventDefault();setNotice("");
+    if(!playerId&&players.length){setNotice("اختر ملف اللاعب أولًا.");return;}
+    if(!bodyArea.trim()||!description.trim()){setNotice("أكمل موضع الإصابة ووصف ما حدث.");return;}
+    if(["voice","photo","video"].includes(mode)&&!file){setNotice("اختر الملف المطلوب قبل المعاينة.");return;}
+    if(file){
+      const limit=(fileRules[mode]?.max||20)*1024*1024;
+      if(file.size>limit){setNotice("حجم الملف أكبر من الحد المسموح لهذه المعاينة.");return;}
+      if(mode==="photo"&&!file.type.startsWith("image/")||mode==="video"&&!file.type.startsWith("video/")||mode==="voice"&&!file.type.startsWith("audio/")){setNotice("نوع الملف لا يتوافق مع الخدمة المختارة.");return;}
+    }
+    setPreview({mode,label:labels[mode],price:prices[mode],player:players.find(p=>p.player_id===playerId)?.full_name||"ملف اللاعب",bodyArea:bodyArea.trim(),onset,description:description.trim(),severity,redFlags:[...redFlags],fileName:file?.name||null});
+    setNotice("تم إعداد معاينة الطلب على هذا الجهاز فقط. لم يتم إرسال بيانات صحية أو رفع ملف أو خصم MIX.");
+  }
+  return <section className="panel medical-advisor-panel">
+    <div className="panel-head"><div><h2>المستشار الذكي للإصابات الرياضية</h2><p>إرشاد أولي منظم لمساعدتك على تحديد الخطوة المناسبة، دون تشخيص طبي.</p></div><Brain/></div>
+    <div className="medical-advisor-intro"><ShieldCheck size={19}/><p>إذا كانت الإصابة خطيرة أو ظهرت علامة طارئة، لا تنتظر رد المستشار؛ اطلب الرعاية الطبية العاجلة.</p></div>
+    <form className="physio-form" onSubmit={handleSubmit}>
+      <div className="medical-advisor-modes">
+        {Object.entries(labels).map(([key,label])=><button type="button" key={key} className={mode===key?"medical-mode active":"medical-mode"} onClick={()=>{setMode(key);setFile(null);setPreview(null);}}><b>{label}</b><span>{prices[key]} MIX</span></button>)}
+      </div>
+      {players.length>0&&<label>ملف اللاعب<select value={playerId} onChange={e=>setPlayerId(e.target.value)}>{players.map(p=><option key={p.player_id} value={p.player_id}>{p.full_name}{p.is_minor?" — قاصر":""}</option>)}</select></label>}
+      <div className="physio-grid">
+        <label>موضع الإصابة *<input required maxLength="100" value={bodyArea} onChange={e=>{setBodyArea(e.target.value);setPreview(null);}} placeholder="مثال: الركبة اليمنى"/></label>
+        <label>متى بدأت الإصابة؟<select value={onset} onChange={e=>setOnset(e.target.value)}><option value="">اختر</option><option value="أثناء التدريب">أثناء التدريب</option><option value="أثناء المباراة">أثناء المباراة</option><option value="بعد النشاط الرياضي">بعد النشاط الرياضي</option><option value="تدريجيًا">بدأت تدريجيًا</option><option value="غير محدد">غير متأكد</option></select></label>
+        <label>شدة الألم حسب وصفك<select value={severity} onChange={e=>setSeverity(e.target.value)}><option value="mild">خفيف</option><option value="moderate">متوسط</option><option value="severe">شديد</option><option value="none">لا يوجد ألم حاليًا</option></select></label>
+        <label className="full">اشرح ما حدث والأعراض الحالية *<textarea required rows="4" maxLength="2500" value={description} onChange={e=>{setDescription(e.target.value);setPreview(null);}} placeholder="اكتب كيف حدثت الإصابة، وما الذي تشعر به الآن، وما الأنشطة التي أصبحت صعبة..."/></label>
+      </div>
+      {fileRules[mode]&&<label className="medical-file-field">الملف المطلوب<input type="file" accept={fileRules[mode].accept} onChange={e=>{setFile(e.target.files?.[0]||null);setPreview(null);}}/><small>الحد الأقصى للمعاينة: {fileRules[mode].max} ميجابايت. لن يتم رفع الملف في هذه المرحلة.</small>{file&&<span>{file.name}</span>}</label>}
+      {mode==="visual"&&<div className="medical-advisor-intro"><Video size={18}/><p>الاستشارة المرئية المباشرة بسعر 20 MIX. واجهة الحجز والاتصال ستُربط بعد تجهيز خدمة المكالمات الطبية.</p></div>}
+      <div className="medical-redflags"><b>هل يوجد أي مما يلي؟</b><p>حدد ما ينطبق، لتوضيح الحالات التي تحتاج تقييمًا عاجلًا.</p>{urgentOptions.map(item=><label key={item}><input type="checkbox" checked={redFlags.includes(item)} onChange={()=>toggleFlag(item)}/>{item}</label>)}</div>
+      {redFlags.length>0&&<div className="medical-urgent" role="alert"><AlertCircle size={18}/><span>وجود إحدى هذه العلامات يستدعي تقييمًا طبيًا عاجلًا. لا تعتمد على المستشار الذكي لتحديد سلامة الإصابة.</span></div>}
+      <div className="medical-advisor-footer"><span>سعر الخدمة المختارة: <b>{prices[mode]} MIX</b></span><button className="btn primary" type="submit">معاينة الطلب</button></div>
+    </form>
+    {notice&&<div className="notice" role="status">{notice}</div>}
+    {preview&&<div className="medical-preview"><div className="panel-head"><div><h3>معاينة طلب الإرشاد</h3><p>مراجعة البيانات قبل ربط الخدمة الفعلية.</p></div><FileText/></div><div className="medical-preview-grid"><span>الخدمة</span><b>{preview.label}</b><span>اللاعب</span><b>{preview.player}</b><span>موضع الإصابة</span><b>{preview.bodyArea}</b><span>بداية الإصابة</span><b>{preview.onset||"لم يحدد"}</b><span>شدة الألم</span><b>{({mild:"خفيف",moderate:"متوسط",severe:"شديد",none:"لا يوجد ألم"})[preview.severity]}</b><span>الملف</span><b>{preview.fileName||"لا يوجد"}</b><span>السعر المعلن</span><b>{preview.price} MIX</b></div>{preview.redFlags.length>0&&<p className="medical-preview-alert">علامات تستدعي تقييمًا عاجلًا: {preview.redFlags.join("، ")}</p>}<p className="medical-preview-note">هذه معاينة محلية فقط؛ لا يوجد تحليل ذكاء اصطناعي أو حفظ أو رفع ملفات أو خصم رصيد في هذه النسخة.</p></div>}
+  </section>;
+}
+
 function PhysiotherapyPublicNetwork(){
   const [players,setPlayers]=useState([]);
   const [professionals,setProfessionals]=useState([]);
@@ -1546,6 +1600,7 @@ function PhysiotherapyPublicNetwork(){
   return <div className="support-network-page" dir="rtl">
     <div className="page-heading"><div><div className="eyebrow">LIORVEN PHYSIOTHERAPY NETWORK</div><h1>شبكة العلاج الطبيعي</h1><p>دليل أخصائيي العلاج الطبيعي الرياضي المعتمدين والاستفسارات الخاصة.</p></div><button className="btn secondary" onClick={refresh} disabled={loading}><RefreshCw size={16}/>تحديث</button></div>
     <div className="support-privacy"><ShieldCheck size={20}/><div><b>خصوصية الاستفسارات</b><p>لا يرى الاستفسار إلا صاحبه أو ولي الأمر المخوّل والأخصائي المفوض الذي اخترته. لا يحصل الأخصائي على وصول عام إلى ملف اللاعب أو بياناته.</p></div></div>
+    <MedicalInjuryAdvisor players={players}/>
     {notice&&<div className="notice" role="status">{notice}</div>}
     <section className="panel"><div className="panel-head"><div><h2>الأخصائيون المفوضون</h2><p>تظهر الملفات التي تم التحقق منها وربطها بحساب LIORVEN وتفويضها للرد فقط.</p></div><Stethoscope/></div>
       {loading?<div className="empty-state">جارٍ تحميل الدليل...</div>:professionals.length===0?<div className="empty-state">لا يوجد أخصائيون مفوضون حاليًا.</div>:<div className="physio-doctor-directory">{professionals.map(p=><article className="physio-doctor-card" key={p.id}><div><b>{p.full_name}</b><small>{p.specialty}{p.city?" · "+p.city:""}</small>{p.qualifications&&<small>المؤهلات: {p.qualifications}</small>}{p.experience_years!==null&&<small>الخبرة: {p.experience_years} سنة</small>}</div><span className="physio-status verified">مفوض للرد</span></article>)}</div>}
