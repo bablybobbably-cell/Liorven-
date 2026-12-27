@@ -4045,11 +4045,11 @@ function PlayerOpportunitiesCenter({ user, organizationId, role }) {
     const record = !recordResult.error ? recordResult.data : null;
     setPlayerRegistration(record);
     const approvedRecord = record?.registration_status === "approved" && Boolean(record?.verified_at);
-    setPlayer(rosterPlayer || (approvedRecord ? {
+    setPlayer(approvedRecord ? (rosterPlayer || {
       id:null,full_name:profileResult.data?.display_name||"لاعب LIORVEN",
       birth_date:record.date_of_birth,primary_position:record.playing_position,
       secondary_position:"",nationality:record.nationality,status:"active"
-    } : null));
+    }) : null);
     const [mine,orgApps] = await Promise.all([
       supabase.from("player_opportunity_applications").select("id,opportunity_id,status,created_at").eq("player_user_id",user.id).order("created_at",{ascending:false}).limit(100),
       canManage && organizationId
