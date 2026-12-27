@@ -10,6 +10,7 @@ CREATE TABLE IF NOT EXISTS public.nutrition_resources (
   title text NOT NULL CHECK (char_length(btrim(title)) BETWEEN 3 AND 180),
   summary text NOT NULL DEFAULT '' CHECK (char_length(summary) <= 700),
   body text NOT NULL DEFAULT '' CHECK (char_length(body) <= 30000),
+  translations jsonb NOT NULL DEFAULT '{}'::jsonb CHECK (jsonb_typeof(translations)='object'),
   content_type text NOT NULL DEFAULT 'article' CHECK (content_type IN ('article','video','recipe','meal_plan','quiz')),
   media_url text CHECK (media_url IS NULL OR media_url ~ '^https://'),
   duration_minutes integer CHECK (duration_minutes IS NULL OR duration_minutes BETWEEN 1 AND 240),
