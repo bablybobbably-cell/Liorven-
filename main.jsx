@@ -3499,12 +3499,21 @@ function NotificationsCenter({ organizationId, user }) {
       const labels = {
         new_message: ["رسالة جديدة", "لديك رسالة جديدة. افتح LIORVEN لعرضها."],
         player_registration_status_changed: ["تحديث حالة التسجيل", "تم تحديث حالة تسجيل اللاعب."],
+        player_opportunity_application_submitted: ["تم إرسال طلب اهتمام", "تم إرسال طلبك إلى الجهة المعلنة."],
+        player_opportunity_new_application: ["طلب اهتمام جديد", "تلقى إعلانك طلب اهتمام من لاعب."],
+        player_opportunity_application_status: ["تحديث طلب فرصة", "تم تحديث حالة طلبك."],
       };
       setItems((data || []).map(n => {
         const [title, fallback] = labels[n.notification_type] || ["إشعار جديد", "لديك تحديث جديد في LIORVEN."];
         const status = n.notification_data?.status;
         const statusText = status === "approved" ? "تمت الموافقة على التسجيل." : status === "rejected" ? "التسجيل يحتاج إلى تعديل." : status === "pending" ? "التسجيل قيد المراجعة." : fallback;
-        return { ...n, title, body: n.notification_type === "player_registration_status_changed" ? statusText : fallback };
+        const opportunityStatus = {under_review:"طلبك قيد المراجعة.",shortlisted:"تم إدراجك في القائمة المختصرة.",contacted:"الجهة المعلنة سجلت أنها تواصلت معك.",accepted:"تم قبول طلبك.",rejected:"لم يتم قبول طلبك هذه المرة."};
+        const body = n.notification_type === "player_registration_status_changed" ? statusText
+          : n.notification_type === "player_opportunity_application_status" ? (opportunityStatus[status] || fallback)
+          : n.notification_type === "player_opportunity_new_application" ? ((n.notification_data?.player_name || "لاعب") + " أرسل طلب اهتمام بفرصتك: " + (n.notification_data?.title || ""))
+          : n.notification_type === "player_opportunity_application_submitted" ? ("تم إرسال طلبك إلى: " + (n.notification_data?.title || "الفرصة المحددة") + ".")
+          : fallback;
+        return { ...n, title, body };
       }));
       setNotice("");
     }
