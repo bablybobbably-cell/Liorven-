@@ -32,7 +32,7 @@ begin
   if v_uid is null or not private.is_platform_owner() then
     raise exception 'Platform owner access required';
   end if;
-  if p_decision not in ('approve','reject') then
+  if p_decision is null or p_decision not in ('approve','reject') then
     raise exception 'Invalid publication decision';
   end if;
   if p_reason is null or char_length(btrim(p_reason)) not between 5 and 500 then
@@ -195,7 +195,7 @@ begin
   if v_uid is null or not private.is_platform_owner() then
     raise exception 'Platform owner access required';
   end if;
-  if p_decision not in ('accept','reject') then raise exception 'Invalid appeal decision'; end if;
+  if p_decision is null or p_decision not in ('accept','reject') then raise exception 'Invalid appeal decision'; end if;
   if p_reason is null or char_length(btrim(p_reason)) not between 5 and 500 then
     raise exception 'A review reason of 5 to 500 characters is required';
   end if;
