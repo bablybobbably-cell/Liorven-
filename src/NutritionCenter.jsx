@@ -15,7 +15,7 @@ const SECTIONS = [
 ];
 
 const EMPTY = {category_key:"food_encyclopedia",title:"",summary:"",body:"",content_type:"article",media_url:"",duration_minutes:"",is_free:true,price_mix:"",status:"draft"};
-export default function NutritionCenter({supabase,user,isOwner=false}) {
+export default function NutritionCenter({supabase,user,isOwner=false,role=""}) {
   const [resources,setResources]=useState([]);
   const [profile,setProfile]=useState({goals:"",food_preferences:"",allergy_notes:""});
   const [selected,setSelected]=useState("food_encyclopedia");
@@ -26,13 +26,30 @@ export default function NutritionCenter({supabase,user,isOwner=false}) {
   const [notice,setNotice]=useState("");
   const [showEditor,setShowEditor]=useState(false);
   const [tab,setTab]=useState("library");
+  const [privateEligibility,setPrivateEligibility]=useState({checked:false,allowed:false,reason:"جارٍ التحقق من أهلية الملف الخاص..."});
+
+  useEffect(()=>{
+    let alive=true;
+    const check=async()=>{
+      if(!supabase||!user?.id||role!=="player"){if(alive)setPrivateEligibility({checked:true,allowed:false,reason:"الملف الغذائي الشخصي متاح لحساب اللاعب الموثق البالغ فقط."});return;}
+      const {data,error}=await supabase.from("player_records").select("date_of_birth,registration_status").eq("user_id",user.id).maybeSingle();
+      if(!alive)return;
+      if(error||!data){setPrivateEligibility({checked:true,allowed:false,reason:"يلزم وجود ملف لاعب موثق ومعتمد للتحقق من الأهلية."});return;}
+      const birth=new Date(data.date_of_birth+"T00:00:00");
+      const today=new Date();let age=today.getFullYear()-birth.getFullYear();
+      if(today.getMonth()<birth.getMonth()||(today.getMonth()===birth.getMonth()&&today.getDate()<birth.getDate()))age--;
+      if(data.registration_status==="approved"&&age>=18)setPrivateEligibility({checked:true,allowed:true,reason:""});
+      else setPrivateEligibility({checked:true,allowed:false,reason:age<18?"الملف الغذائي الشخصي متوقف لهذا الحساب القاصر حتى توفير موافقة ولي الأمر ضمن مسار موافقات مستقل.":"يلزم اعتماد ملف اللاعب أولًا."});
+    };
+    check();return()=>{alive=false;};
+  },[supabase,user?.id,role]);
 
   const load=async()=>{
     if(!supabase||!user?.id){setLoading(false);setNotice("يلزم تسجيل الدخول والاتصال بقاعدة البيانات.");return;}
     setLoading(true);
     const [r,p]=await Promise.all([
       supabase.from("nutrition_resources").select("*").order("created_at",{ascending:false}),
-      supabase.from("player_nutrition_private_profiles").select("goals,food_preferences,allergy_notes").eq("user_id",user.id).maybeSingle()
+      privateEligibility.allowed ? supabase.from("player_nutrition_private_profiles").select("goals,food_preferences,allergy_notes").eq("user_id",user.id).maybeSingle() : Promise.resolve({data:null,error:null})
     ]);
     if(r.error)setNotice("تعذر تحميل مكتبة التغذية: "+r.error.message);
     else setResources(r.data||[]);
@@ -40,7 +57,7 @@ export default function NutritionCenter({supabase,user,isOwner=false}) {
     else setProfile(p.data||{goals:"",food_preferences:"",allergy_notes:""});
     setLoading(false);
   };
-  useEffect(()=>{load();},[user?.id]);
+  useEffect(()=>{load();},[user?.id,privateEligibility.allowed]);
   const visible=useMemo(()=>resources.filter(x=>x.category_key===selected && (isOwner || x.status==="published")),[resources,selected,isOwner]);
   const startNew=()=>{setDraft({...EMPTY,category_key:selected});setEditing(null);setShowEditor(true);};
   const startEdit=(item)=>{setDraft({...item,duration_minutes:item.duration_minutes??"",price_mix:item.price_mix??"",media_url:item.media_url||""});setEditing(item.id);setShowEditor(true);};
@@ -63,6 +80,7 @@ export default function NutritionCenter({supabase,user,isOwner=false}) {
     if(!error)await load();
   };
   const saveProfile=async()=>{
+    if(!privateEligibility.allowed){setNotice(privateEligibility.reason||"الملف الخاص غير متاح لهذا الحساب.");return;}
     setBusy(true);setNotice("");
     const {error}=await supabase.from("player_nutrition_private_profiles").upsert({user_id:user.id,...profile,updated_at:new Date().toISOString()},{onConflict:"user_id"});
     setBusy(false);setNotice(error?"تعذر حفظ الملف الخاص: "+error.message:"تم حفظ ملفك الغذائي الخاص.");
@@ -98,7 +116,8 @@ export default function NutritionCenter({supabase,user,isOwner=false}) {
         <div className="modal-actions"><button className="btn secondary" onClick={()=>setShowEditor(false)}>إلغاء</button><button className="btn primary" disabled={busy} onClick={saveResource}><Save size={15}/> حفظ</button></div>
       </div></div>}
     </>}
-    {tab==="private"&&<div className="panel nutrition-private"><div className="panel-head"><div><h2>ملفي الغذائي الشخصي</h2><p>اختياري وخاص بحسابك فقط؛ لا يراه المالك أو المدرب أو النادي أو ولي الأمر من خلال هذه الخدمة.</p></div><Lock size={22}/></div>
+    {tab==="private"&&!privateEligibility.allowed&&<div className="panel nutrition-private"><div className="panel-head"><div><h2>الملف الغذائي الشخصي</h2><p>{privateEligibility.reason}</p></div><Lock size={22}/></div><p className="nutrition-privacy-note">لا نجمع ملاحظات الحساسية أو البيانات الغذائية الشخصية من حسابات القاصرين قبل بناء مسار موافقة ولي الأمر وتوثيقه. هذه الحماية مطبقة أيضًا في قاعدة البيانات.</p></div>}
+    {tab==="private"&&privateEligibility.allowed&&<div className="panel nutrition-private"><div className="panel-head"><div><h2>ملفي الغذائي الشخصي</h2><p>اختياري وخاص بحسابك فقط؛ لا يراه المالك أو المدرب أو النادي أو ولي الأمر من خلال هذه الخدمة.</p></div><Lock size={22}/></div>
       <label>أهدافي الغذائية<textarea rows="3" maxLength={2000} value={profile.goals} onChange={e=>setProfile({...profile,goals:e.target.value})} placeholder="اكتب أهدافك أو ملاحظاتك..."/></label>
       <label>تفضيلات الطعام<textarea rows="3" maxLength={2000} value={profile.food_preferences} onChange={e=>setProfile({...profile,food_preferences:e.target.value})} placeholder="اختياري"/></label>
       <label>الحساسية أو ملاحظات غذائية خاصة<textarea rows="3" maxLength={2000} value={profile.allergy_notes} onChange={e=>setProfile({...profile,allergy_notes:e.target.value})} placeholder="اختياري — لا تكتب معلومات لا ترغب في حفظها"/></label>
