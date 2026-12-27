@@ -89,3 +89,23 @@ SELECT cron.schedule(
   '15 3 * * *',
   $cleanup$ DELETE FROM public.prayer_reminder_events WHERE created_at < now() - interval '30 days'; $cleanup$
 );
+
+-- Extend the existing notification target constraint for opportunity, invitation,
+-- and scheduled prayer/dhikr notifications without allowing mismatched targets.
+ALTER TABLE public.notifications DROP CONSTRAINT IF EXISTS notifications_valid_type_and_target;
+ALTER TABLE public.notifications ADD CONSTRAINT notifications_valid_type_and_target CHECK (
+  (notification_type='new_message' AND message_id IS NOT NULL AND player_user_id IS NULL)
+  OR
+  (notification_type IN (
+    'player_registration_status_changed',
+    'player_opportunity_application_submitted',
+    'player_opportunity_application_status'
+  ) AND message_id IS NULL AND player_user_id IS NOT NULL)
+  OR
+  (notification_type IN (
+    'player_opportunity_new_application',
+    'liorven_invite_registration',
+    'prayer_time_reminder',
+    'hourly_dhikr_reminder'
+  ) AND message_id IS NULL AND player_user_id IS NULL)
+);
