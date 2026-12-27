@@ -9,6 +9,7 @@ DECLARE
   v_uid uuid:=auth.uid();
   v_link public.liorven_invite_links%ROWTYPE;
   v_created_at timestamptz;
+  v_attribution_id uuid;
 BEGIN
   IF v_uid IS NULL THEN RAISE EXCEPTION 'authentication_required' USING errcode='28000'; END IF;
   IF p_token IS NULL OR char_length(p_token)<20 OR char_length(p_token)>100 THEN RETURN false; END IF;
@@ -22,7 +23,10 @@ BEGIN
 
   INSERT INTO public.liorven_invite_attributions(invite_link_id,referred_by_user_id,invited_user_id)
   VALUES (v_link.id,v_link.owner_user_id,v_uid)
-  ON CONFLICT (invited_user_id) DO NOTHING;
+  ON CONFLICT (invited_user_id) DO NOTHING
+  RETURNING id INTO v_attribution_id;
+
+  IF v_attribution_id IS NULL THEN RETURN false; END IF;
 
   UPDATE public.liorven_invite_links SET last_used_at=now() WHERE id=v_link.id;
   IF v_link.owner_user_id IS NOT NULL THEN
