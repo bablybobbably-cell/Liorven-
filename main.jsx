@@ -9,6 +9,7 @@ import {
 import "./style.css";
 import NutritionCenter from "./src/NutritionCenter.jsx";
 import PrayerDhikrCenter from "./src/PrayerDhikrCenter.jsx";
+import { LIORVEN_LANGUAGES, liorvenNavLabel } from "./src/i18n.js";
 
 const APP_VERSION = "1.10.15";
 
@@ -196,6 +197,13 @@ function DashboardApp({ workspace = null }) {
   const [cloudLoading, setCloudLoading] = useState(Boolean(organizationId));
   const [cloudNotice, setCloudNotice] = useState("");
   const [active, setActive] = useState("dashboard");
+  const [language, setLanguage] = useState(() => localStorage.getItem("liorven-language") || "ar");
+  useEffect(() => {
+    const selectedLanguage = LIORVEN_LANGUAGES.find(x => x.code === language) || LIORVEN_LANGUAGES[0];
+    document.documentElement.lang = selectedLanguage.code;
+    document.documentElement.dir = selectedLanguage.dir;
+    localStorage.setItem("liorven-language", selectedLanguage.code);
+  }, [language]);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [modal, setModal] = useState(null);
   const [search, setSearch] = useState("");
@@ -254,6 +262,7 @@ function DashboardApp({ workspace = null }) {
 
   const visibleNavItems = navItems.filter(x => !hiddenNonCoreNavIds.has(x.id) && (!x.ownerOnly || workspace?.role === "platform_owner") && (x.id !== "player_profile" || workspace?.role === "player") && (!organizationManagementNavIds.has(x.id) || Boolean(organizationId)) && (x.id !== "academy_members" || ["platform_owner","org_admin"].includes(workspace?.role)) && (x.id !== "access_control" || ["platform_owner","org_admin","branch_manager"].includes(workspace?.role)) && (x.id !== "branch_reports" || ["platform_owner","org_admin"].includes(workspace?.role)) && (x.id !== "branch_scopes" || ["platform_owner","org_admin","branch_manager"].includes(workspace?.role)));
   const activeItem = visibleNavItems.find(x => x.id === active) || navItems.find(x => x.id === active);
+  const activeLabel = liorvenNavLabel(activeItem.id, language, activeItem.label);
   useEffect(() => { if (hiddenNonCoreNavIds.has(active) || (active === "platform_admin" && workspace?.role !== "platform_owner") || (!organizationId && organizationManagementNavIds.has(active))) setActive("dashboard"); }, [active, workspace?.role, organizationId]);
   const counts = useMemo(() => ({
     academies: data.academies.length,
@@ -405,7 +414,7 @@ function DashboardApp({ workspace = null }) {
         const Icon = item.icon;
         return <button key={item.id} className={`nav-link ${active === item.id ? "selected" : ""}`}
           onClick={() => { setActive(item.id); setSidebarOpen(false); setSearch(""); }}>
-          <Icon size={18}/><span>{item.label}</span>{active === item.id && <ChevronLeft size={16} className="nav-arrow"/>}
+          <Icon size={18}/><span>{liorvenNavLabel(item.id, language, item.label)}</span>{active === item.id && <ChevronLeft size={16} className="nav-arrow"/>}
         </button>;
       })}</nav>
       <div className="sidebar-bottom">
@@ -419,10 +428,10 @@ function DashboardApp({ workspace = null }) {
       <header className="topbar">
         <div className="top-left">
           <button className="icon-btn mobile-menu" onClick={() => setSidebarOpen(true)}><Menu/></button>
-          <div className="breadcrumb">LIORVEN <span>/</span> {activeItem.label}</div>
+          <div className="breadcrumb">LIORVEN <span>/</span> {activeLabel}</div>
         </div>
         <div className="top-actions">
-          <SocialInboxBadge user={auth?.user} onClick={() => setActive("social")}/><button className="icon-btn" title="مركز الإشعارات" onClick={() => setActive("notifications")}><Bell size={18}/></button>
+          <label className="language-picker" title="لغة المنصة"><span>🌐</span><select aria-label="لغة المنصة" value={language} onChange={e=>setLanguage(e.target.value)}>{LIORVEN_LANGUAGES.map(item=><option key={item.code} value={item.code}>{item.label}</option>)}</select></label><SocialInboxBadge user={auth?.user} onClick={() => setActive("social")}/><button className="icon-btn" title="مركز الإشعارات" onClick={() => setActive("notifications")}><Bell size={18}/></button>
           <div className="admin-chip"><div className="avatar">م</div><div><b>{auth?.user?.email || "مستخدم LIORVEN"}</b><small>حساب موثق</small></div><button className="btn secondary small" onClick={() => auth?.signOut?.()}>خروج</button></div>
         </div>
       </header>
@@ -440,7 +449,7 @@ function DashboardApp({ workspace = null }) {
           active === "photographers" ? <PhotographersNetwork teams={data.teams} players={data.players} isOwner={workspace?.role === "platform_owner"} /> :
           active === "updates" ? <UpdatesSection /> :
           active === "accounts" ? <AccountsSection workspace={workspace} /> :
-          <Section active={active} title={activeItem.label} rows={rows} search={search} setSearch={setSearch}
+          <Section active={active} title={activeLabel} rows={rows} search={search} setSearch={setSearch}
             onAdd={() => { setForm({}); setModal(active); }} onDelete={deleteRecord} onBackup={exportBackup} onOpenPlayer={openPlayerProfile}/>}
         <footer>© {new Date().getFullYear()} LIORVEN · جميع الحقوق محفوظة <span>نسخة تجريبية محلية</span></footer>
       </div>
