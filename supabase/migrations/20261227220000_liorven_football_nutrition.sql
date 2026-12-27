@@ -72,7 +72,7 @@ USING (EXISTS (
 REVOKE ALL ON public.nutrition_resources FROM anon;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.nutrition_resources TO authenticated;
 
--- This personal file is deliberately invisible to platform staff, coaches, clubs and guardians.
+-- Private file: only approved adult players can access their own record. Minors stay blocked until explicit guardian-consent workflow exists.
 CREATE TABLE IF NOT EXISTS public.player_nutrition_private_profiles (
   user_id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
   goals text NOT NULL DEFAULT '' CHECK (char_length(goals) <= 2000),
@@ -82,9 +82,26 @@ CREATE TABLE IF NOT EXISTS public.player_nutrition_private_profiles (
 );
 ALTER TABLE public.player_nutrition_private_profiles ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS player_nutrition_private_self ON public.player_nutrition_private_profiles;
-CREATE POLICY player_nutrition_private_self ON public.player_nutrition_private_profiles
+DROP POLICY IF EXISTS player_nutrition_private_adult_player_only ON public.player_nutrition_private_profiles;
+CREATE POLICY player_nutrition_private_adult_player_only ON public.player_nutrition_private_profiles
 FOR ALL TO authenticated
-USING (user_id = (select auth.uid()))
-WITH CHECK (user_id = (select auth.uid()));
+USING (
+  user_id = (select auth.uid())
+  AND EXISTS (
+    SELECT 1 FROM public.player_records pr
+    WHERE pr.user_id = (select auth.uid())
+      AND pr.registration_status = 'approved'
+      AND pr.date_of_birth <= (current_date - interval '18 years')::date
+  )
+)
+WITH CHECK (
+  user_id = (select auth.uid())
+  AND EXISTS (
+    SELECT 1 FROM public.player_records pr
+    WHERE pr.user_id = (select auth.uid())
+      AND pr.registration_status = 'approved'
+      AND pr.date_of_birth <= (current_date - interval '18 years')::date
+  )
+);
 REVOKE ALL ON public.player_nutrition_private_profiles FROM anon;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.player_nutrition_private_profiles TO authenticated;
