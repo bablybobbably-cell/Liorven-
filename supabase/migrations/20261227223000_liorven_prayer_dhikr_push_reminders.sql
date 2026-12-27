@@ -82,3 +82,10 @@ $function$;
 
 REVOKE ALL ON FUNCTION public.liorven_push_runtime_config() FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.liorven_push_runtime_config() TO service_role;
+
+SELECT cron.unschedule(jobid) FROM cron.job WHERE jobname='liorven-prayer-reminder-events-cleanup';
+SELECT cron.schedule(
+  'liorven-prayer-reminder-events-cleanup',
+  '15 3 * * *',
+  $cleanup$ DELETE FROM public.prayer_reminder_events WHERE created_at < now() - interval '30 days'; $cleanup$
+);
