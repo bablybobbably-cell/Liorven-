@@ -84,7 +84,8 @@ export default function PrayerDhikrCenter({language="ar",supabase=null,user=null
  useEffect(()=>{
    localStorage.setItem("liorven-prayer-city",city);
    localStorage.setItem("liorven-prayer-method",method);
-   if(coords)localStorage.setItem("liorven-prayer-coords",JSON.stringify(coords));\n   else localStorage.removeItem("liorven-prayer-coords");
+   if(coords)localStorage.setItem("liorven-prayer-coords",JSON.stringify(coords));
+   else localStorage.removeItem("liorven-prayer-coords");
  },[city,method,coords]);
  useEffect(()=>{
    localStorage.setItem("liorven-prayer-notifications",notifications?"on":"off");
