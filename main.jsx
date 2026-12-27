@@ -3556,6 +3556,7 @@ function NotificationsCenter({ organizationId, user }) {
 
 function SocialInboxBadge({ user, onClick }) {
   const [count,setCount]=useState(0);
+  const [platformCount,setPlatformCount]=useState(0);
   useEffect(()=>{
     if(!supabase||!user?.id)return;
     let alive=true;
@@ -4014,7 +4015,16 @@ function LiorvenInvitationsCenter({user,role}) {
     if(personal.error)setNotice("تعذر إنشاء رابط الدعوة الشخصي: "+personal.error.message);
     else setToken(personal.data||"");
     setCount(attributions.error?0:(attributions.data||[]).length);
-    if(role==="platform_owner"&&!global.error)setPlatformToken(global.data||"");
+    if(role==="platform_owner"&&!global.error){
+      setPlatformToken(global.data||"");
+      if(global.data){
+        const link=await supabase.from("liorven_invite_links").select("id").eq("token",global.data).maybeSingle();
+        if(!link.error&&link.data){
+          const stats=await supabase.from("liorven_invite_attributions").select("id").eq("invite_link_id",link.data.id);
+          setPlatformCount(stats.error?0:(stats.data||[]).length);
+        }
+      }
+    }
     setLoading(false);
   }
   useEffect(()=>{load();},[user?.id,role]);
@@ -4053,7 +4063,7 @@ function LiorvenInvitationsCenter({user,role}) {
       </div>
       <small className="security-muted">في Messenger وInstagram يتم نسخ الرابط أولًا، ثم تفتح المنصة لمشاركته يدويًا؛ لا نرسل رسائل تلقائية دون تكامل رسمي.</small>
     </div>}
-    {role==="platform_owner"&&platformLink&&<div className="panel"><h3>الرابط العام للمنصة</h3><p>رابط دعوة عام باسم LIORVEN، غير منسوب إلى حساب لاعب بعينه.</p><div className="invite-link-row"><input readOnly value={platformLink}/><button className="btn primary" onClick={()=>copy(platformLink)}>نسخ الرابط العام</button></div></div>}
+    {role==="platform_owner"&&platformLink&&<div className="panel"><h3>الرابط العام للمنصة</h3><p>رابط دعوة عام باسم LIORVEN، غير منسوب إلى حساب لاعب بعينه.</p><div className="invite-link-row"><input readOnly value={platformLink}/><button className="btn primary" onClick={()=>copy(platformLink)}>نسخ الرابط العام</button></div><div className="stats-grid"><div className="stat-card"><div className="stat-top">التسجيلات عبر الرابط العام</div><div className="stat-value">{platformCount}</div></div></div></div>}
   </div>;
 }
 
