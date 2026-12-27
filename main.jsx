@@ -1513,6 +1513,7 @@ function MedicalInjuryAdvisor({ players = [] }) {
   const [file,setFile]=useState(null);
   const [preview,setPreview]=useState(null);
   const [notice,setNotice]=useState("");
+  useEffect(()=>{if(!playerId&&players.length)setPlayerId(players[0].player_id);},[players,playerId]);
   const prices={text:5,voice:10,visual:20,photo:40,video:50};
   const labels={text:"شرح الإصابة كتابة",voice:"رسالة صوتية",visual:"استشارة مرئية",photo:"رفع صور",video:"رفع فيديو"};
   const fileRules={voice:{accept:"audio/*",max:20},photo:{accept:"image/*",max:20},video:{accept:"video/*",max:50}};
@@ -1520,7 +1521,8 @@ function MedicalInjuryAdvisor({ players = [] }) {
   function toggleFlag(value){setRedFlags(current=>current.includes(value)?current.filter(x=>x!==value):[...current,value]);}
   function handleSubmit(event){
     event.preventDefault();setNotice("");
-    if(!playerId&&players.length){setNotice("اختر ملف اللاعب أولًا.");return;}
+    if(!players.length){setNotice("لا يوجد ملف لاعب معتمد مرتبط بحسابك أو بحساب ولي الأمر المخوّل.");return;}
+    if(!playerId){setNotice("اختر ملف اللاعب أولًا.");return;}
     if(!bodyArea.trim()||!description.trim()){setNotice("أكمل موضع الإصابة ووصف ما حدث.");return;}
     if(["voice","photo","video"].includes(mode)&&!file){setNotice("اختر الملف المطلوب قبل المعاينة.");return;}
     if(file){
@@ -1538,7 +1540,7 @@ function MedicalInjuryAdvisor({ players = [] }) {
       <div className="medical-advisor-modes">
         {Object.entries(labels).map(([key,label])=><button type="button" key={key} className={mode===key?"medical-mode active":"medical-mode"} onClick={()=>{setMode(key);setFile(null);setPreview(null);}}><b>{label}</b><span>{prices[key]} MIX</span></button>)}
       </div>
-      {players.length>0&&<label>ملف اللاعب<select value={playerId} onChange={e=>setPlayerId(e.target.value)}>{players.map(p=><option key={p.player_id} value={p.player_id}>{p.full_name}{p.is_minor?" — قاصر":""}</option>)}</select></label>}
+      {players.length>0?<label>ملف اللاعب<select value={playerId} onChange={e=>setPlayerId(e.target.value)}>{players.map(p=><option key={p.player_id} value={p.player_id}>{p.full_name}{p.is_minor?" — قاصر":""}</option>)}</select></label>:<div className="empty-state">لا يوجد ملف لاعب معتمد مرتبط بحسابك أو بحساب ولي الأمر المخوّل.</div>}
       <div className="physio-grid">
         <label>موضع الإصابة *<input required maxLength="100" value={bodyArea} onChange={e=>{setBodyArea(e.target.value);setPreview(null);}} placeholder="مثال: الركبة اليمنى"/></label>
         <label>متى بدأت الإصابة؟<select value={onset} onChange={e=>setOnset(e.target.value)}><option value="">اختر</option><option value="أثناء التدريب">أثناء التدريب</option><option value="أثناء المباراة">أثناء المباراة</option><option value="بعد النشاط الرياضي">بعد النشاط الرياضي</option><option value="تدريجيًا">بدأت تدريجيًا</option><option value="غير محدد">غير متأكد</option></select></label>
