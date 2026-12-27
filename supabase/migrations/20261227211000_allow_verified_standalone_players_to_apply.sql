@@ -4,6 +4,8 @@ ALTER TABLE public.player_opportunity_applications
 ALTER TABLE public.player_opportunity_applications
   DROP CONSTRAINT IF EXISTS player_opportunity_applications_opportunity_id_player_id_key;
 ALTER TABLE public.player_opportunity_applications
+  DROP CONSTRAINT IF EXISTS player_opportunity_applications_opportunity_user_key;
+ALTER TABLE public.player_opportunity_applications
   ADD CONSTRAINT player_opportunity_applications_opportunity_user_key
   UNIQUE (opportunity_id, player_user_id);
 
