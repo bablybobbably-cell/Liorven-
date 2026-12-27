@@ -3765,7 +3765,8 @@ function SocialCommunicationCenter({ user, isPlatformOwner = false }) {
     if(error){setNotice(error.message);return;}
     const audio=new Audio(data.signedUrl); await audio.play();
     if(!item.read_at){
-      await supabase.from("call_voicemails").update({read_at:new Date().toISOString()}).eq("id",item.id).eq("recipient_user_id",user.id);
+      const {error:readError}=await supabase.rpc("mark_call_voicemail_read",{p_voicemail_id:item.id});
+      if(readError){setNotice("تم تشغيل الرسالة، لكن تعذر تسجيلها كمقروءة: "+readError.message);return;}
       await refresh();
     }
   }
