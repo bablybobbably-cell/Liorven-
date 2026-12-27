@@ -372,3 +372,36 @@
 .profile-entry-row small { display:block; color:var(--muted,#6b7280); margin-top:3px; }
 .entry-public-toggle { display:flex; align-items:center; gap:6px; font-size:13px; }
 @media(max-width:640px){.profile-entry-form{grid-template-columns:1fr;}}
+
+/* LIORVEN Football Nutrition */
+.nutrition-center{display:flex;flex-direction:column;gap:18px}
+.nutrition-notice{display:flex;align-items:flex-start;gap:10px;padding:13px 15px;border:1px solid var(--border,#d8dce5);border-radius:12px;background:var(--surface,#fff);color:var(--muted,#667085);font-size:13px;line-height:1.7}
+.nutrition-notice svg{flex:0 0 auto;color:var(--primary,#b08a42)}
+.nutrition-tabs{display:flex;gap:8px;flex-wrap:wrap}
+.nutrition-tabs button{border:1px solid var(--border,#d8dce5);border-radius:10px;padding:10px 14px;background:var(--surface,#fff);color:inherit;cursor:pointer}
+.nutrition-tabs button.active{border-color:var(--primary,#b08a42);background:rgba(176,138,66,.1);font-weight:700}
+.nutrition-section-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+.nutrition-section-card{display:flex;flex-direction:column;align-items:flex-start;gap:8px;text-align:right;padding:14px;border:1px solid var(--border,#d8dce5);border-radius:13px;background:var(--surface,#fff);color:inherit;cursor:pointer;min-height:132px}
+.nutrition-section-card.selected{border-color:var(--primary,#b08a42);box-shadow:0 0 0 1px var(--primary,#b08a42) inset}
+.nutrition-section-card svg{color:var(--primary,#b08a42)}
+.nutrition-section-card small,.nutrition-section-card span{color:var(--muted,#667085);font-size:12px;line-height:1.5}
+.nutrition-section-card span{margin-top:auto}
+.nutrition-resource-list{display:grid;gap:12px}
+.nutrition-resource{padding:15px;border:1px solid var(--border,#d8dce5);border-radius:12px;display:flex;flex-direction:column;gap:10px}
+.nutrition-resource-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.nutrition-resource-head>div{display:flex;flex-direction:column;gap:5px}
+.nutrition-resource-head small,.nutrition-resource>small{color:var(--muted,#667085);line-height:1.6}
+.nutrition-free,.nutrition-locked{font-size:11px;padding:5px 9px;border-radius:20px;white-space:nowrap;background:rgba(34,160,107,.1);color:#16835a}
+.nutrition-locked{background:rgba(176,138,66,.12);color:#9a712e}
+.nutrition-body{white-space:pre-wrap;line-height:1.9;font-size:14px}
+.nutrition-locked-note{display:flex;align-items:center;gap:8px;padding:12px;border-radius:9px;background:rgba(176,138,66,.09);font-size:13px;color:var(--muted,#667085)}
+.nutrition-actions{display:flex;gap:8px;flex-wrap:wrap}
+.nutrition-editor{max-height:90vh;overflow:auto;display:flex;flex-direction:column;gap:12px}
+.nutrition-editor label,.nutrition-private label{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:13px}
+.nutrition-editor input,.nutrition-editor textarea,.nutrition-editor select,.nutrition-private textarea{width:100%;border:1px solid var(--border,#d8dce5);border-radius:9px;padding:10px;background:var(--surface,#fff);color:inherit;font:inherit}
+.nutrition-editor textarea,.nutrition-private textarea{resize:vertical;line-height:1.7}
+.nutrition-editor .nutrition-check{display:flex;flex-direction:row;align-items:center;gap:8px}
+.nutrition-editor .nutrition-check input{width:auto}
+.nutrition-privacy-note{font-size:12px;color:var(--muted,#667085);line-height:1.7}
+.nutrition-private{display:flex;flex-direction:column;gap:14px}
+@media(max-width:640px){.nutrition-section-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.nutrition-section-card{min-height:145px;padding:11px}.nutrition-resource-head{flex-direction:column}.nutrition-editor{width:calc(100vw - 24px);margin:12px}}
