@@ -49,7 +49,7 @@ export default function PrayerDhikrCenter({language="ar",supabase=null,user=null
    }catch(e){setError(e.message||"تعذر تحميل المواقيت. تحقق من الاتصال.");}
    finally{setLoading(false);}
  },[city,coords,method]);
- useEffect(()=>{fetchTimes();},[fetchTimes]);
+ useEffect(()=>{const timer=setTimeout(()=>fetchTimes(),350);return()=>clearTimeout(timer);},[fetchTimes]);
  useEffect(()=>{
    let alive=true;
    const loadSettings=async()=>{
@@ -68,14 +68,17 @@ export default function PrayerDhikrCenter({language="ar",supabase=null,user=null
  },[supabase,user?.id]);
  useEffect(()=>{
    if(!settingsLoaded||!supabase||!user?.id||(!settingsExists&&!notifications&&!hourly))return;
-   const timezone=Intl.DateTimeFormat().resolvedOptions().timeZone||"Africa/Cairo";
-   supabase.from("prayer_reminder_settings").upsert({
-     user_id:user.id,city,latitude:coords?.latitude??null,longitude:coords?.longitude??null,
-     method:Number(method),timezone,prayer_enabled:notifications,dhikr_enabled:hourly,updated_at:new Date().toISOString()
-   },{onConflict:"user_id"}).then(({error})=>{
-     if(error)setNotice("تعذر حفظ إعدادات التذكير: "+error.message);
-     else setSettingsExists(true);
-   });
+   const timer=setTimeout(()=>{
+     const timezone=Intl.DateTimeFormat().resolvedOptions().timeZone||"Africa/Cairo";
+     supabase.from("prayer_reminder_settings").upsert({
+       user_id:user.id,city,latitude:coords?.latitude??null,longitude:coords?.longitude??null,
+       method:Number(method),timezone,prayer_enabled:notifications,dhikr_enabled:hourly,updated_at:new Date().toISOString()
+     },{onConflict:"user_id"}).then(({error})=>{
+       if(error)setNotice("تعذر حفظ إعدادات التذكير: "+error.message);
+       else setSettingsExists(true);
+     });
+   },500);
+   return()=>clearTimeout(timer);
  },[settingsLoaded,settingsExists,supabase,user?.id,city,coords,method,notifications,hourly]);
  useEffect(()=>{const id=setInterval(()=>setNow(Date.now()),30000);return()=>clearInterval(id);},[]);
  useEffect(()=>{
