@@ -439,3 +439,6 @@
 .prayer-page{display:flex;flex-direction:column;gap:16px}
 .prayer-push-panel{display:flex;flex-direction:column;gap:12px}
 .prayer-push-panel .panel-head p{font-size:13px;color:var(--muted,#667085);line-height:1.7}
+
+.security-mfa-warning{display:flex;align-items:flex-start;gap:10px;padding:13px 15px;margin:12px 0;border:1px solid rgba(196,145,52,.55);border-radius:11px;background:rgba(196,145,52,.09);color:var(--text,#202938);font-size:13px;line-height:1.7}
+.security-mfa-warning svg{flex:0 0 auto;color:#b17c20}
