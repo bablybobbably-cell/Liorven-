@@ -3503,6 +3503,7 @@ function NotificationsCenter({ organizationId, user }) {
         player_opportunity_application_submitted: ["تم إرسال طلب اهتمام", "تم إرسال طلبك إلى الجهة المعلنة."],
         player_opportunity_new_application: ["طلب اهتمام جديد", "تلقى إعلانك طلب اهتمام من لاعب."],
         player_opportunity_application_status: ["تحديث طلب فرصة", "تم تحديث حالة طلبك."],
+        liorven_invite_registration: ["تسجيل جديد عبر دعوتك", "انضم حساب جديد إلى LIORVEN من خلال رابطك."],
       };
       setItems((data || []).map(n => {
         const [title, fallback] = labels[n.notification_type] || ["إشعار جديد", "لديك تحديث جديد في LIORVEN."];
@@ -3513,6 +3514,7 @@ function NotificationsCenter({ organizationId, user }) {
           : n.notification_type === "player_opportunity_application_status" ? (opportunityStatus[status] || fallback)
           : n.notification_type === "player_opportunity_new_application" ? ((n.notification_data?.player_name || "لاعب") + " أرسل طلب اهتمام بفرصتك: " + (n.notification_data?.title || ""))
           : n.notification_type === "player_opportunity_application_submitted" ? ("تم إرسال طلبك إلى: " + (n.notification_data?.title || "الفرصة المحددة") + ".")
+          : n.notification_type === "liorven_invite_registration" ? "سجل مستخدم جديد من خلال رابط الدعوة الشخصي الخاص بك."
           : fallback;
         return { ...n, title, body };
       }));
@@ -4585,6 +4587,7 @@ function PlayerSelfRegistrationStart({user}) {
     </>}
     {notice&&<p className="auth-notice" role="status">{notice}</p>}
     {record?.registration_status==="approved"&&record?.verified_at&&<PlayerOpportunitiesCenter user={user} organizationId={null} role={null}/>}
+    <LiorvenInvitationsCenter user={user} role={null}/>
     <button className="btn secondary auth-submit" onClick={()=>supabase.auth.signOut()}>تسجيل الخروج</button>
   </div></div>;
 }
