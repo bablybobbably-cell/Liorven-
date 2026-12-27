@@ -20,7 +20,7 @@ const pad=n=>String(n).padStart(2,"0");
 const dateKey=()=>{const d=new Date();return `${pad(d.getDate())}-${pad(d.getMonth()+1)}-${d.getFullYear()}`;};
 const timeMinutes=s=>{const m=String(s||"").match(/(\d{1,2}):(\d{2})/);return m?Number(m[1])*60+Number(m[2]):null;};
 export default function PrayerDhikrCenter({language="ar"}){
- const t=UI[language]||AR;
+ const t={...AR,...(UI[language]||{}),prayers:{...AR.prayers,...(UI[language]?.prayers||{})}};
  const [city,setCity]=useState(()=>localStorage.getItem("liorven-prayer-city")||"Alexandria");
  const [coords,setCoords]=useState(()=>{try{return JSON.parse(localStorage.getItem("liorven-prayer-coords")||"null")}catch{return null}});
  const [method,setMethod]=useState(()=>localStorage.getItem("liorven-prayer-method")||"5");
@@ -73,7 +73,7 @@ export default function PrayerDhikrCenter({language="ar"}){
      const phrase=DHIKR[d.getHours()%DHIKR.length];
      new Notification(t.hourly,{body:phrase,tag:"liorven-hourly-dhikr"});setLastDhikr(phrase);localStorage.setItem("liorven-dhikr-fired",key);
    }
- },[now,timings,notifications,hourly]);
+ },[now,timings,notifications,hourly,language]);
  const enableNotifications=async()=>{
    if(!("Notification" in window)){setNotice("المتصفح لا يدعم إشعارات النظام.");return false;}
    const p=await Notification.requestPermission();
@@ -90,7 +90,7 @@ export default function PrayerDhikrCenter({language="ar"}){
    const current=new Date(now).getHours()*60+new Date(now).getMinutes();
    const list=PRAYERS.filter(k=>k!=="Sunrise").map(k=>({label:t.prayers[k],minutes:timeMinutes(timings[k]),time:timings[k]})).filter(x=>x.minutes!==null);
    return list.find(x=>x.minutes>current)||list[0]||null;
- },[timings,now]);
+ },[timings,now,language]);
  const nextCountdown=useMemo(()=>{
    if(!upcoming)return "";
    const d=new Date(now),current=d.getHours()*60+d.getMinutes();
