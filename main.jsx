@@ -1560,7 +1560,9 @@ function MedicalInjuryAdvisor({ players = [] }) {
 
 function PhysiotherapyPublicNetwork(){
   const [players,setPlayers]=useState([]);
-  const [professionals,setProfessionals]=useState([]);\n  const [centers,setCenters]=useState([]);\n  const [centerSearch,setCenterSearch]=useState("");
+  const [professionals,setProfessionals]=useState([]);
+  const [centers,setCenters]=useState([]);
+  const [centerSearch,setCenterSearch]=useState("");
   const [inquiries,setInquiries]=useState([]);
   const [playerId,setPlayerId]=useState("");
   const [profileId,setProfileId]=useState("");
