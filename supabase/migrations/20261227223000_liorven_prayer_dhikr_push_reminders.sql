@@ -53,3 +53,29 @@ SELECT cron.schedule(
     );
   $job$
 );
+
+-- Permit the service_role PostgREST role setting as well as legacy JWT role claims.
+CREATE OR REPLACE FUNCTION public.liorven_push_runtime_config()
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO ''
+AS $function$
+declare
+  v_private text;
+  v_hook text;
+begin
+  if current_setting('request.jwt.claim.role', true) is distinct from 'service_role'
+     and current_setting('role', true) is distinct from 'service_role' then
+    raise exception 'forbidden';
+  end if;
+  select decrypted_secret into v_private from vault.decrypted_secrets where name = 'liorven_push_vapid_private_key';
+  select decrypted_secret into v_hook from vault.decrypted_secrets where name = 'liorven_push_hook_secret';
+  if v_private is null or v_hook is null then raise exception 'push configuration missing'; end if;
+  return jsonb_build_object(
+    'vapid_private_key',v_private,
+    'hook_secret',v_hook,
+    'vapid_public_key','BGstoBRO5scLwPu7YxkjdHI2mAw63oDqqDkLdFHfOE2zvDsLnghC-b28QMBveE9JqMixHV-FCITanoyZJ5nqqW8'
+  );
+end;
+$function$;
