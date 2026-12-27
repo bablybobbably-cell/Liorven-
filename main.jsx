@@ -11,6 +11,7 @@ import NutritionCenter from "./src/NutritionCenter.jsx";
 import PrayerDhikrCenter from "./src/PrayerDhikrCenter.jsx";
 import { LIORVEN_LANGUAGES, liorvenNavLabel } from "./src/i18n.js";
 
+// LIORVEN 1.10.19 release sync
 const APP_VERSION = "1.10.19";
 
 const AuthContext = createContext(null);
