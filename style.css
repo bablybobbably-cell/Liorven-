@@ -285,3 +285,38 @@
   .workspace-card .auth-brand .brand-mark{width:48px;height:48px}
   .workspace-card .auth-form input,.workspace-card select{min-height:48px;font-size:16px}
 }
+
+/* LIORVEN MEDICAL & RECOVERY — injury advisor */
+.medical-advisor-panel{border-color:rgba(88,215,208,.2);background:linear-gradient(145deg,rgba(11,31,51,.98),rgba(6,19,34,.98))}
+.medical-advisor-panel>.panel-head{align-items:center}
+.medical-advisor-intro{display:flex;align-items:flex-start;gap:11px;padding:13px 15px;margin:0 0 16px;border:1px solid rgba(88,215,208,.2);border-radius:13px;background:rgba(20,85,91,.13);color:#cce9eb}
+.medical-advisor-intro svg{flex:0 0 auto;color:#75ded5;margin-top:2px}
+.medical-advisor-intro p{margin:0;line-height:1.8;font-size:13px}
+.medical-advisor-modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:9px;margin-bottom:18px}
+.medical-mode{display:flex;flex-direction:column;gap:7px;align-items:flex-start;padding:13px;border:1px solid rgba(132,177,199,.22);border-radius:13px;background:rgba(5,19,33,.65);color:#dbe9f2;text-align:right;cursor:pointer;transition:border-color .2s,background .2s,transform .2s}
+.medical-mode b{font-size:13px}
+.medical-mode span{font-size:12px;color:#d8b66a;font-weight:800}
+.medical-mode:hover{transform:translateY(-2px);border-color:rgba(216,182,106,.5)}
+.medical-mode.active{border-color:#58d7d0;background:linear-gradient(135deg,rgba(27,91,96,.35),rgba(11,34,53,.9));box-shadow:0 0 0 2px rgba(88,215,208,.08),inset 0 1px rgba(255,255,255,.05)}
+.medical-advisor-panel .physio-form{display:grid;gap:16px}
+.medical-advisor-panel .physio-form>label,.medical-file-field{display:grid;gap:8px;color:#dce9f2}
+.medical-file-field input{padding:10px}
+.medical-file-field small,.medical-file-field span{color:#9fb4c8;font-size:12px;overflow-wrap:anywhere}
+.medical-redflags{display:grid;gap:10px;padding:15px;border:1px solid rgba(216,182,106,.22);border-radius:14px;background:rgba(62,47,22,.13)}
+.medical-redflags>b{color:#f2ddb1}
+.medical-redflags>p{margin:0;color:#aebfd0;font-size:12px}
+.medical-redflags label{display:flex;align-items:flex-start;gap:9px;color:#d4e0e9;font-size:13px;line-height:1.7}
+.medical-redflags input{margin-top:4px;accent-color:#d8b66a}
+.medical-urgent{display:flex;align-items:flex-start;gap:10px;padding:13px;border-radius:12px;border:1px solid rgba(238,111,111,.35);background:rgba(121,35,35,.18);color:#ffd4d4;font-size:13px;line-height:1.8}
+.medical-urgent svg{flex:0 0 auto;margin-top:2px}
+.medical-advisor-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-top:4px}
+.medical-advisor-footer>span{color:#bdcedc;font-size:13px}
+.medical-advisor-footer>span b{color:#e5c57d;font-size:16px}
+.medical-preview{margin-top:16px;padding:18px;border:1px solid rgba(88,215,208,.23);border-radius:16px;background:linear-gradient(145deg,rgba(12,44,59,.75),rgba(5,21,37,.9))}
+.medical-preview .panel-head{margin-bottom:14px}
+.medical-preview-grid{display:grid;grid-template-columns:minmax(110px,.7fr) 1.3fr;gap:10px 14px}
+.medical-preview-grid span{color:#91a9bb;font-size:12px}
+.medical-preview-grid b{color:#e2edf4;font-size:13px;overflow-wrap:anywhere}
+.medical-preview-alert{margin:14px 0 0;color:#ffd1d1;font-size:13px;line-height:1.8}
+.medical-preview-note{margin:14px 0 0;padding-top:12px;border-top:1px solid rgba(132,177,199,.16);color:#a9bdce;font-size:12px;line-height:1.8}
+@media(max-width:600px){.medical-advisor-panel .physio-form{padding:13px}.medical-advisor-modes{grid-template-columns:repeat(2,minmax(0,1fr))}.medical-advisor-footer{align-items:stretch;flex-direction:column}.medical-advisor-footer .btn{width:100%}.medical-preview-grid{grid-template-columns:1fr;gap:5px}.medical-preview-grid b{margin-bottom:8px}}
