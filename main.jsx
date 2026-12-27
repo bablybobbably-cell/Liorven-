@@ -25,7 +25,7 @@ const navItems = [
   { id: "pages_network", label: "صفحات الأندية والأخبار", icon: Newspaper },
   { id: "ads", label: "الإعلانات والرعاية", icon: Megaphone, ownerOnly: true },
   { id: "commercial_network", label: "شبكة الفيتنس والمحلات", icon: Store },
-  { id: "physiotherapy", label: "شبكة العلاج الطبيعي", icon: Stethoscope },
+  { id: "physiotherapy", label: "المركز العالمي للعلاج الطبيعي والتأهيل الرياضي", icon: Stethoscope },
   { id: "doctors", label: "شبكة الأطباء", icon: Stethoscope },
   { id: "behavioral_support", label: "شبكة تعديل السلوك", icon: HeartHandshake },
   { id: "mental_health", label: "شبكة الصحة النفسية", icon: Brain },
@@ -1570,14 +1570,14 @@ function PhysiotherapyPublicNetwork(){
   const [busy,setBusy]=useState(false);
   const [notice,setNotice]=useState("");
   async function refresh(){
-    if(!supabase){setNotice("يلزم تسجيل الدخول لعرض شبكة العلاج الطبيعي.");return;}
+    if(!supabase){setNotice("يلزم تسجيل الدخول لعرض المركز العالمي للعلاج الطبيعي والتأهيل الرياضي.");return;}
     setLoading(true);
     const [p,d,q]=await Promise.all([
       supabase.rpc("get_my_physiotherapy_players"),
       supabase.rpc("get_delegated_physiotherapists"),
       supabase.rpc("get_my_physiotherapy_inquiries")
     ]);
-    if(p.error||d.error||q.error)setNotice("تعذر تحميل شبكة العلاج الطبيعي: "+(p.error?.message||d.error?.message||q.error?.message));
+    if(p.error||d.error||q.error)setNotice("تعذر تحميل المركز الطبي: "+(p.error?.message||d.error?.message||q.error?.message));
     else{
       setPlayers(p.data||[]);setProfessionals(d.data||[]);setInquiries(q.data||[]);
       if(!playerId&&p.data?.length)setPlayerId(p.data[0].player_id);
@@ -1598,7 +1598,7 @@ function PhysiotherapyPublicNetwork(){
     setSubject("");setQuestion("");setConsent(false);setGuardianConsent(false);setNotice("تم إرسال الاستفسار بسرية إلى الأخصائي الذي اخترته.");await refresh();
   }
   return <div className="support-network-page" dir="rtl">
-    <div className="page-heading"><div><div className="eyebrow">LIORVEN PHYSIOTHERAPY NETWORK</div><h1>شبكة العلاج الطبيعي</h1><p>دليل أخصائيي العلاج الطبيعي الرياضي المعتمدين والاستفسارات الخاصة.</p></div><button className="btn secondary" onClick={refresh} disabled={loading}><RefreshCw size={16}/>تحديث</button></div>
+    <div className="page-heading"><div><div className="eyebrow">LIORVEN MEDICAL & RECOVERY</div><h1>المركز العالمي للعلاج الطبيعي والتأهيل الرياضي</h1><p>LIORVEN MEDICAL & RECOVERY · دليل الأخصائيين والاستشارات الخاصة.</p></div><button className="btn secondary" onClick={refresh} disabled={loading}><RefreshCw size={16}/>تحديث</button></div>
     <div className="support-privacy"><ShieldCheck size={20}/><div><b>خصوصية الاستفسارات</b><p>لا يرى الاستفسار إلا صاحبه أو ولي الأمر المخوّل والأخصائي المفوض الذي اخترته. لا يحصل الأخصائي على وصول عام إلى ملف اللاعب أو بياناته.</p></div></div>
     <MedicalInjuryAdvisor players={players}/>
     {notice&&<div className="notice" role="status">{notice}</div>}
@@ -1678,7 +1678,7 @@ function PhysiotherapyNetwork() {
   const statusLabel={draft:"مسودة",sent:"تم إرسالها يدويًا",accepted:"قبل الدعوة",declined:"رفض الدعوة",cancelled:"ملغاة"};
   const verifyLabel={pending:"بانتظار التحقق",verified:"تم التحقق من المؤهلات",suspended:"موقوف"};
   return <div className="physio-page">
-    <div className="page-heading"><div><div className="eyebrow">LIORVEN PROFESSIONAL NETWORK</div><h1>شبكة العلاج الطبيعي</h1><p>إدارة دعوات الأخصائيين وملفاتهم المهنية والتحقق من المؤهلات.</p></div><button className="btn secondary" onClick={refresh} disabled={loading}><RefreshCw size={16}/>{loading?"جارٍ التحديث...":"تحديث"}</button></div>
+    <div className="page-heading"><div><div className="eyebrow">LIORVEN MEDICAL & RECOVERY</div><h1>المركز العالمي للعلاج الطبيعي والتأهيل الرياضي</h1><p>LIORVEN MEDICAL & RECOVERY · إدارة المراكز والأخصائيين والتحقق المهني.</p></div><button className="btn secondary" onClick={refresh} disabled={loading}><RefreshCw size={16}/>{loading?"جارٍ التحديث...":"تحديث"}</button></div>
     <div className="physio-notice"><ShieldCheck size={19}/><div><b>شبكة مهنية وليست خدمة تشخيص أو علاج عن بُعد</b><p>المرحلة الحالية لا تجمع تشخيصات أو سجلات إصابات أو ملفات صحية للاعبين. بيانات التواصل والمؤهلات هنا إدارية وخاصة بمالك المنصة.</p></div></div>
     {!connected&&<div className="notice cloud-error">لا يوجد اتصال بقاعدة البيانات. تم تعطيل الحفظ المحلي عمدًا لحماية بيانات الأخصائيين.</div>}
     {notice&&<div className="notice" role="status">{notice}</div>}
