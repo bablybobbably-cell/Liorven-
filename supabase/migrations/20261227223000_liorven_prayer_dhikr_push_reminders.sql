@@ -79,3 +79,6 @@ begin
   );
 end;
 $function$;
+
+REVOKE ALL ON FUNCTION public.liorven_push_runtime_config() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.liorven_push_runtime_config() TO service_role;
