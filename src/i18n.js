@@ -1,0 +1,43 @@
+export const LIORVEN_LANGUAGES = [
+ {code:"ar",label:"العربية",dir:"rtl"},
+ {code:"en",label:"English",dir:"ltr"},
+ {code:"fr",label:"Français",dir:"ltr"},
+ {code:"es",label:"Español",dir:"ltr"},
+ {code:"de",label:"Deutsch",dir:"ltr"},
+ {code:"it",label:"Italiano",dir:"ltr"},
+ {code:"pt",label:"Português",dir:"ltr"},
+ {code:"tr",label:"Türkçe",dir:"ltr"},
+ {code:"ru",label:"Русский",dir:"ltr"},
+ {code:"zh",label:"中文",dir:"ltr"}
+];
+const NAV = {
+ dashboard:{en:"Dashboard",fr:"Tableau de bord",es:"Panel",de:"Dashboard",it:"Cruscotto",pt:"Painel",tr:"Kontrol paneli",ru:"Панель управления",zh:"控制面板"},
+ platform_admin:{en:"LIORVEN Administration",fr:"Administration LIORVEN",es:"Administración LIORVEN",de:"LIORVEN-Verwaltung",it:"Amministrazione LIORVEN",pt:"Administração LIORVEN",tr:"LIORVEN yönetimi",ru:"Управление LIORVEN",zh:"LIORVEN 管理"},
+ pages_network:{en:"Club and News Pages",fr:"Pages des clubs et actualités",es:"Páginas de clubes y noticias",de:"Vereins- und Nachrichtenseiten",it:"Pagine club e notizie",pt:"Páginas de clubes e notícias",tr:"Kulüp ve haber sayfaları",ru:"Страницы клубов и новости",zh:"俱乐部与新闻页面"},
+ ads:{en:"Advertising and Sponsorship",fr:"Publicité et sponsoring",es:"Publicidad y patrocinio",de:"Werbung und Sponsoring",it:"Pubblicità e sponsorizzazioni",pt:"Publicidade e patrocínio",tr:"Reklam ve sponsorluk",ru:"Реклама и спонсорство",zh:"广告与赞助"},
+ commercial_network:{en:"Fitness and Sports Shops",fr:"Fitness et magasins de sport",es:"Fitness y tiendas deportivas",de:"Fitness und Sportgeschäfte",it:"Fitness e negozi sportivi",pt:"Fitness e lojas esportivas",tr:"Fitness ve spor mağazaları",ru:"Фитнес и спортивные магазины",zh:"健身与体育商店"},
+ physiotherapy:{en:"Sports Physiotherapy and Rehabilitation",fr:"Physiothérapie et rééducation sportive",es:"Fisioterapia y rehabilitación deportiva",de:"Sportphysiotherapie und Rehabilitation",it:"Fisioterapia e riabilitazione sportiva",pt:"Fisioterapia e reabilitação esportiva",tr:"Spor fizyoterapisi ve rehabilitasyon",ru:"Спортивная физиотерапия и реабилитация",zh:"运动理疗与康复"},
+ doctors:{en:"Doctors Network",fr:"Réseau de médecins",es:"Red de médicos",de:"Ärztenetzwerk",it:"Rete di medici",pt:"Rede de médicos",tr:"Doktor ağı",ru:"Сеть врачей",zh:"医生网络"},
+ behavioral_support:{en:"Behavior Support Network",fr:"Réseau de soutien comportemental",es:"Red de apoyo conductual",de:"Netzwerk für Verhaltenshilfe",it:"Rete di supporto comportamentale",pt:"Rede de apoio comportamental",tr:"Davranış destek ağı",ru:"Сеть поведенческой поддержки",zh:"行为支持网络"},
+ mental_health:{en:"Mental Health Network",fr:"Réseau de santé mentale",es:"Red de salud mental",de:"Netzwerk für psychische Gesundheit",it:"Rete per la salute mentale",pt:"Rede de saúde mental",tr:"Ruh sağlığı ağı",ru:"Сеть психического здоровья",zh:"心理健康网络"},
+ security:{en:"Security and Sessions",fr:"Sécurité et sessions",es:"Seguridad y sesiones",de:"Sicherheit und Sitzungen",it:"Sicurezza e sessioni",pt:"Segurança e sessões",tr:"Güvenlik ve oturumlar",ru:"Безопасность и сеансы",zh:"安全与会话"},
+ notifications:{en:"Notifications",fr:"Notifications",es:"Notificaciones",de:"Benachrichtigungen",it:"Notifiche",pt:"Notificações",tr:"Bildirimler",ru:"Уведомления",zh:"通知"},
+ social:{en:"Messages and Communication",fr:"Messages et communication",es:"Mensajes y comunicación",de:"Nachrichten und Kommunikation",it:"Messaggi e comunicazione",pt:"Mensagens e comunicação",tr:"Mesajlar ve iletişim",ru:"Сообщения и связь",zh:"消息与沟通"},
+ academies:{en:"Academies and Branches",fr:"Académies et succursales",es:"Academias y sucursales",de:"Akademien und Filialen",it:"Accademie e filiali",pt:"Academias e filiais",tr:"Akademiler ve şubeler",ru:"Академии и филиалы",zh:"学院与分支机构"},
+ teams:{en:"Teams",fr:"Équipes",es:"Equipos",de:"Teams",it:"Squadre",pt:"Equipes",tr:"Takımlar",ru:"Команды",zh:"球队"},
+ players:{en:"Players",fr:"Joueurs",es:"Jugadores",de:"Spieler",it:"Giocatori",pt:"Jogadores",tr:"Oyuncular",ru:"Игроки",zh:"球员"},
+ player_profile:{en:"My Sports Profile",fr:"Mon profil sportif",es:"Mi perfil deportivo",de:"Mein Sportprofil",it:"Il mio profilo sportivo",pt:"Meu perfil esportivo",tr:"Spor profilim",ru:"Мой спортивный профиль",zh:"我的运动档案"},
+ opportunities:{en:"Player Opportunities and Trials",fr:"Opportunités et essais",es:"Oportunidades y pruebas",de:"Spielerchancen und Probetrainings",it:"Opportunità e provini",pt:"Oportunidades e avaliações",tr:"Oyuncu fırsatları ve seçmeler",ru:"Возможности и просмотры игроков",zh:"球员机会与试训"},
+ football_nutrition:{en:"Football Nutrition Academy",fr:"Académie de nutrition du football",es:"Academia de nutrición futbolística",de:"Fußball-Ernährungsakademie",it:"Accademia di nutrizione calcistica",pt:"Academia de nutrição do futebol",tr:"Futbol beslenme akademisi",ru:"Академия футбольного питания",zh:"足球营养学院"},
+ prayer_dhikr:{en:"Prayer Times and Dhikr",fr:"Heures de prière et dhikr",es:"Horarios de oración y dhikr",de:"Gebetszeiten und Dhikr",it:"Orari di preghiera e dhikr",pt:"Horários de oração e dhikr",tr:"Namaz vakitleri ve zikir",ru:"Время молитв и зикр",zh:"礼拜时间与赞念"},
+ invitations:{en:"Invite Friends to LIORVEN",fr:"Inviter des amis sur LIORVEN",es:"Invitar amigos a LIORVEN",de:"Freunde zu LIORVEN einladen",it:"Invita amici su LIORVEN",pt:"Convidar amigos para LIORVEN",tr:"Arkadaşlarını LIORVEN'a davet et",ru:"Пригласить друзей в LIORVEN",zh:"邀请朋友加入 LIORVEN"},
+ player_media:{en:"Player Media Library",fr:"Médiathèque des joueurs",es:"Biblioteca multimedia de jugadores",de:"Spieler-Medienbibliothek",it:"Libreria media dei giocatori",pt:"Biblioteca de mídia dos jogadores",tr:"Oyuncu medya kütüphanesi",ru:"Медиатека игроков",zh:"球员媒体库"},
+ official_docs:{en:"Official Documents",fr:"Documents officiels",es:"Documenti ufficiali",de:"Offizielle Dokumente",it:"Documenti ufficiali",pt:"Documentos oficiais",tr:"Resmî belgeler",ru:"Официальные документы",zh:"官方文件"},
+ highlight_reels:{en:"Player Highlight Videos",fr:"Vidéos des joueurs",es:"Vídeos destacados de jugadores",de:"Spieler-Highlightvideos",it:"Video highlight dei giocatori",pt:"Vídeos de destaques dos jogadores",tr:"Oyuncu öne çıkan videoları",ru:"Видео лучших моментов игроков",zh:"球员精彩集锦"},
+ photographers:{en:"Sports Photographers Network",fr:"Réseau de photographes sportifs",es:"Red de fotógrafos deportivos",de:"Netzwerk für Sportfotografen",it:"Rete di fotografi sportivi",pt:"Rede de fotógrafos esportivos",tr:"Spor fotoğrafçıları ağı",ru:"Сеть спортивных фотографов",zh:"体育摄影师网络"},
+ coaches:{en:"Coaches",fr:"Entraîneurs",es:"Entrenadores",de:"Trainer",it:"Allenatori",pt:"Treinadores",tr:"Antrenörler",ru:"Тренеры",zh:"教练"},
+ attendance:{en:"Attendance",fr:"Présence",es:"Asistencia",de:"Anwesenheit",it:"Presenze",pt:"Presença",tr:"Yoklama",ru:"Посещаемость",zh:"出勤"},
+ matches:{en:"Matches and Tournaments",fr:"Matchs et tournois",es:"Partidos y torneos",de:"Spiele und Turniere",it:"Partite e tornei",pt:"Partidas e torneios",tr:"Maçlar ve turnuvalar",ru:"Матчи и турниры",zh:"比赛与锦标赛"},
+ updates:{en:"Updates",fr:"Mises à jour",es:"Actualizaciones",de:"Aktualisierungen",it:"Aggiornamenti",pt:"Atualizações",tr:"Güncellemeler",ru:"Обновления",zh:"更新"}
+};
+export function liorvenNavLabel(id,language,fallback){return language==="ar"?fallback:(NAV[id]?.[language]||fallback);}
