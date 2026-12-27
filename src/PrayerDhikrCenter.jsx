@@ -109,7 +109,7 @@ export default function PrayerDhikrCenter({language="ar",supabase=null,user=null
  const enableNotifications=async()=>{
    if(!("Notification" in window)){setNotice("المتصفح لا يدعم إشعارات النظام.");return false;}
    const p=await Notification.requestPermission();
-   if(p==="granted"){setNotifications(true);setNotice("تم تفعيل الإشعارات لهذا الجهاز.");return true;}
+   if(p==="granted"){setNotice("تم تفعيل الإشعارات لهذا الجهاز.");return true;}
    setNotice("لم يتم منح إذن الإشعارات. يمكنك تغييره من إعدادات المتصفح.");return false;
  };
  const locate=()=>{
@@ -140,7 +140,7 @@ export default function PrayerDhikrCenter({language="ar",supabase=null,user=null
     {loading?<p>{t.loading}</p>:error?<p className="auth-notice">{error}</p>:timings?<><div className="prayer-grid">{PRAYERS.map(key=><div key={key} className={upcoming?.label===t.prayers[key]?"prayer-time-card next":"prayer-time-card"}><span>{t.prayers[key]}</span><b dir="ltr">{String(timings[key]||"—").split(" ")[0]}</b>{upcoming?.label===t.prayers[key]&&<small>{t.next}</small>}</div>)}</div>{upcoming&&<div className="prayer-next">{t.next}: <b>{upcoming.label}</b> · {t.remaining} <b>{nextCountdown}</b></div>}</>:<p>{t.fallback}</p>}
    </div>
    <div className="panel prayer-settings"><div className="panel-head"><div><h2><Bell size={19}/> {t.reminders}</h2><p>{t.reminderHint}</p></div></div>
-    <div className="prayer-setting-row"><div><b>{t.prayerAlert}</b><small>{t.prayerDesc}</small></div><button className={notifications?"btn primary":"btn secondary"} onClick={()=>notifications?setNotifications(false):enableNotifications()}>{notifications?t.disable:t.enable}</button></div>
+    <div className="prayer-setting-row"><div><b>{t.prayerAlert}</b><small>{t.prayerDesc}</small></div><button className={notifications?"btn primary":"btn secondary"} onClick={async()=>{if(notifications)setNotifications(false);else if(await enableNotifications())setNotifications(true);}}>{notifications?t.disable:t.enable}</button></div>
     <div className="prayer-setting-row"><div><b>{t.hourly}</b><small>{t.hourlyDesc}</small></div><button className={hourly?"btn primary":"btn secondary"} onClick={async()=>{if(hourly)setHourly(false);else if(await enableNotifications())setHourly(true);}}>{hourly?t.disable:t.enable}</button></div>
     {lastDhikr&&<div className="dhikr-card"><MoonStar size={20}/><b>{lastDhikr}</b></div>}
     <p className="prayer-footnote"><BellOff size={14}/> الإشعارات لا تعمل بعد إغلاق المتصفح بالكامل أو إيقاف النظام لها؛ لم نطلب صلاحية الموقع أو الإشعارات تلقائيًا.</p>
