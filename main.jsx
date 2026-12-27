@@ -4010,34 +4010,46 @@ function PlayerOpportunitiesCenter({ user, organizationId, role }) {
   const [playerRegistration,setPlayerRegistration] = useState(null);
   const [myApplications,setMyApplications] = useState([]);
   const [orgApplications,setOrgApplications] = useState([]);
+  const [reviewQueue,setReviewQueue] = useState([]);
+  const [reviewReasons,setReviewReasons] = useState({});
   const [loading,setLoading] = useState(true);
   const [busy,setBusy] = useState(false);
   const [notice,setNotice] = useState("");
   const [form,setForm] = useState({title:"",description:"",opportunity_type:"trial",city:"",min_age:"",max_age:"",positions:"",required_level:"",closes_at:""});
   const [applicationMessage,setApplicationMessage] = useState("");
   const canManage = Boolean(organizationId) && ["platform_owner","org_admin"].includes(role);
+  const isOwner = role === "platform_owner";
+  const statusLabel={draft:"مسودة",pending_review:"بانتظار المراجعة",published:"منشورة",paused:"متوقفة",closed:"مغلقة",rejected:"مرفوضة"};
+  const aiLabel={pending:"لم تبدأ المراجعة الآلية",approved:"اجتازت المراجعة الآلية",rejected:"مرفوضة آليًا",failed:"تعذرت المراجعة الآلية"};
+  const applicationStatusLabel={submitted:"مُرسل",under_review:"قيد المراجعة",shortlisted:"قائمة مختصرة",contacted:"تم التواصل",accepted:"مقبول",rejected:"مرفوض",withdrawn:"منسحب"};
+  const typeLabel={club_join:"انضمام إلى نادٍ",academy_join:"انضمام إلى أكاديمية",trial:"اختبارات وتجارب",player_search:"البحث عن لاعب"};
+  const ageLabel=o=>o.min_age||o.max_age?(o.min_age||"—")+" إلى "+(o.max_age||"—")+" سنة":"كل الأعمار";
 
   async function load() {
-    if (!supabase || !user?.id) return;
+    if (!supabase || !user?.id) { setLoading(false); return; }
     setLoading(true);
-    const [opResult,playerResult,recordResult,profileResult] = await Promise.all([
-      supabase.from("player_opportunities").select("id,organization_id,created_by,opportunity_type,title,description,city,min_age,max_age,positions,required_level,status,closes_at,created_at").order("created_at",{ascending:false}).limit(100),
+    const [opResult,playerResult,recordResult,profileResult,queueResult] = await Promise.all([
+      supabase.from("player_opportunities").select("id,organization_id,created_by,opportunity_type,title,description,city,min_age,max_age,positions,required_level,status,ai_moderation_status,ai_moderation_reason,closes_at,created_at").order("created_at",{ascending:false}).limit(100),
       supabase.from("players").select("id,full_name,birth_date,primary_position,secondary_position,nationality,status").eq("user_id",user.id).eq("status","active").limit(1),
       supabase.from("player_records").select("date_of_birth,playing_position,nationality,registration_status,verified_at").eq("user_id",user.id).maybeSingle(),
-      supabase.from("profiles").select("display_name").eq("id",user.id).maybeSingle()
+      supabase.from("profiles").select("display_name").eq("id",user.id).maybeSingle(),
+      isOwner ? supabase.rpc("get_pending_player_opportunities") : Promise.resolve({data:[],error:null})
     ]);
     if (opResult.error) setNotice("تعذر تحميل الفرص: "+opResult.error.message);
     else { setItems(opResult.data||[]); setNotice(""); }
+    if (isOwner) {
+      if (queueResult.error) setNotice("تعذر تحميل قائمة مراجعة الفرص: "+queueResult.error.message);
+      else setReviewQueue(queueResult.data||[]);
+    } else setReviewQueue([]);
     const rosterPlayer = !playerResult.error ? (playerResult.data||[])[0]||null : null;
     const record = !recordResult.error ? recordResult.data : null;
     setPlayerRegistration(record);
     const approvedRecord = record?.registration_status === "approved" && Boolean(record?.verified_at);
-    const ownPlayer = rosterPlayer || (approvedRecord ? {
+    setPlayer(rosterPlayer || (approvedRecord ? {
       id:null,full_name:profileResult.data?.display_name||"لاعب LIORVEN",
       birth_date:record.date_of_birth,primary_position:record.playing_position,
       secondary_position:"",nationality:record.nationality,status:"active"
-    } : null);
-    setPlayer(ownPlayer);
+    } : null));
     const [mine,orgApps] = await Promise.all([
       supabase.from("player_opportunity_applications").select("id,opportunity_id,status,created_at").eq("player_user_id",user.id).order("created_at",{ascending:false}).limit(100),
       canManage && organizationId
@@ -4051,7 +4063,7 @@ function PlayerOpportunitiesCenter({ user, organizationId, role }) {
 
   useEffect(()=>{ load(); },[user?.id,organizationId,role]);
 
-  async function publishOpportunity(e) {
+  async function submitOpportunity(e) {
     e.preventDefault();
     if (!canManage || !organizationId) return;
     if (!form.title.trim() || form.title.trim().length<5) { setNotice("اكتب عنوانًا واضحًا للفرصة (5 أحرف على الأقل)."); return; }
@@ -4064,14 +4076,30 @@ function PlayerOpportunitiesCenter({ user, organizationId, role }) {
       max_age:form.max_age?Number(form.max_age):null,
       positions:form.positions.split(/[،,]/).map(x=>x.trim()).filter(Boolean).slice(0,8),
       required_level:form.required_level.trim()||null,
-      status:"published",published_at:new Date().toISOString(),
+      status:"draft",
       closes_at:form.closes_at?new Date(form.closes_at+"T23:59:59").toISOString():null
     };
-    const {error}=await supabase.from("player_opportunities").insert(payload);
+    const created=await supabase.from("player_opportunities").insert(payload).select("id").single();
+    if(created.error){setBusy(false);setNotice("تعذر حفظ المسودة: "+created.error.message);return;}
+    const submitted=await supabase.from("player_opportunities").update({status:"pending_review"}).eq("id",created.data.id);
     setBusy(false);
-    if(error){setNotice("تعذر نشر الفرصة: "+error.message);return;}
+    if(submitted.error){setNotice("تم حفظ الفرصة كمسودة، لكن تعذر إرسالها للمراجعة: "+submitted.error.message);await load();return;}
     setForm({title:"",description:"",opportunity_type:"trial",city:"",min_age:"",max_age:"",positions:"",required_level:"",closes_at:""});
-    setNotice("تم نشر الفرصة وأصبحت متاحة للاعبين المؤهلين.");
+    setNotice("تم إرسال الفرصة إلى قائمة المراجعة. لن تظهر للاعبين قبل اجتياز المراجعة الآلية واعتماد مالك LIORVEN.");
+    await load();
+  }
+
+  async function reviewPublication(opportunityId,decision) {
+    const reason=(reviewReasons[opportunityId]||"").trim();
+    if(reason.length<5){setNotice("اكتب سببًا واضحًا للمراجعة لا يقل عن 5 أحرف.");return;}
+    setBusy(true);setNotice("");
+    const {error}=await supabase.rpc("review_player_opportunity_publication",{
+      p_opportunity_id:opportunityId,p_decision:decision,p_reason:reason
+    });
+    setBusy(false);
+    if(error){setNotice("تعذر تنفيذ قرار النشر: "+error.message);return;}
+    setReviewReasons(current=>({...current,[opportunityId]:""}));
+    setNotice(decision==="approve"?"تم اعتماد النشر وأصبحت الفرصة منشورة.":"تم رفض الفرصة مع تسجيل السبب.");
     await load();
   }
 
@@ -4088,7 +4116,7 @@ function PlayerOpportunitiesCenter({ user, organizationId, role }) {
     await load();
   }
 
-  async function review(applicationId,status) {
+  async function reviewApplication(applicationId,status) {
     setBusy(true);setNotice("");
     const {error}=await supabase.rpc("review_player_opportunity_application",{
       p_application_id:applicationId,p_status:status,p_review_note:null
@@ -4099,14 +4127,23 @@ function PlayerOpportunitiesCenter({ user, organizationId, role }) {
     await load();
   }
 
-  const statusLabel={submitted:"مُرسل",under_review:"قيد المراجعة",shortlisted:"قائمة مختصرة",contacted:"تم التواصل",accepted:"مقبول",rejected:"مرفوض",withdrawn:"منسحب"};
-  const typeLabel={club_join:"انضمام إلى نادٍ",academy_join:"انضمام إلى أكاديمية",trial:"اختبارات وتجارب",player_search:"البحث عن لاعب"};
-  const ageLabel=o=>o.min_age||o.max_age?(o.min_age||"—")+" إلى "+(o.max_age||"—")+" سنة":"كل الأعمار";
   return <div className="section-page">
-    <div className="page-heading"><div><div className="eyebrow">LIORVEN PLAYER OPPORTUNITIES</div><h1>فرص اللاعبين والاختبارات</h1><p>فرص الانضمام للأندية والأكاديميات، الاختبارات، وطلبات البحث عن لاعبين بمراكز محددة.</p></div><button className="btn secondary" onClick={load} disabled={loading}>تحديث</button></div>
+    <div className="page-heading"><div><div className="eyebrow">LIORVEN PLAYER OPPORTUNITIES</div><h1>فرص اللاعبين والاختبارات</h1><p>فرص الانضمام للأندية والأكاديميات، الاختبارات، وطلبات البحث عن لاعبين بمراكز محددة.</p></div><button className="btn secondary" onClick={load} disabled={loading||busy}>تحديث</button></div>
     {notice&&<div className="notice" role="status">{notice}</div>}
-    {canManage&&<form className="panel" onSubmit={publishOpportunity}>
-      <h3>نشر فرصة جديدة</h3>
+    {isOwner&&<section className="panel">
+      <div className="panel-head"><div><h2>مراجعة نشر الفرص</h2><p>لا يمكن اعتماد النشر إلا بعد تسجيل موافقة المراجعة الآلية من الخدمة الموثوقة.</p></div><span className="security-muted">{reviewQueue.length} طلبات معلقة</span></div>
+      {reviewQueue.length===0?<div className="empty-state">لا توجد فرص بانتظار المراجعة حاليًا.</div>:<div className="cards-grid">{reviewQueue.map(o=><article className="panel" key={o.opportunity_id}>
+        <div className="eyebrow">{typeLabel[o.opportunity_type]||"فرصة كروية"} · {o.organization_name||"مؤسسة غير معروفة"}</div>
+        <h3>{o.title}</h3><p>{o.description||"لا توجد تفاصيل إضافية."}</p>
+        <div className="security-muted">المدينة: {o.city||"غير محددة"} · العمر: {ageLabel(o)} · المراكز: {o.positions?.length?o.positions.join("، "):"مختلف المراكز"} · المستوى: {o.required_level||"غير محدد"}</div>
+        <p><b>حالة المراجعة الآلية:</b> {aiLabel[o.ai_moderation_status]||o.ai_moderation_status}</p>
+        {o.ai_moderation_reason&&<p className="security-muted">سبب المراجعة الآلية: {o.ai_moderation_reason}</p>}
+        {o.ai_moderation_status==="approved"?<><label>سبب قرار المالك (5–500 حرف)</label><textarea rows="2" maxLength="500" value={reviewReasons[o.opportunity_id]||""} onChange={e=>setReviewReasons(x=>({...x,[o.opportunity_id]:e.target.value}))} placeholder="اكتب سبب اعتماد النشر أو رفضه"/><div className="opportunity-apply"><button className="btn primary" disabled={busy} onClick={()=>reviewPublication(o.opportunity_id,"approve")}>اعتماد النشر</button><button className="btn danger" disabled={busy} onClick={()=>reviewPublication(o.opportunity_id,"reject")}>رفض الفرصة</button></div></>:<div className="notice">النشر مقفول حتى تنتهي خدمة المراجعة الآلية وتسجل نتيجة معتمدة.</div>}
+      </article>)}</div>}
+    </section>}
+    {canManage&&<form className="panel" onSubmit={submitOpportunity}>
+      <h3>إرسال فرصة جديدة للمراجعة</h3>
+      <p className="security-muted">تُحفظ الفرصة أولًا كمسودة ثم تُرسل للمراجعة. لا تُنشر مباشرة ولا تظهر للاعبين قبل استكمال الاعتماد.</p>
       <div className="form-grid">
         <div><label>نوع الفرصة</label><select value={form.opportunity_type} onChange={e=>setForm({...form,opportunity_type:e.target.value})}><option value="club_join">انضمام إلى نادٍ</option><option value="academy_join">انضمام إلى أكاديمية</option><option value="trial">اختبارات وتجارب</option><option value="player_search">البحث عن لاعب</option></select></div>
         <div><label>عنوان الفرصة</label><input required minLength="5" maxLength="160" value={form.title} onChange={e=>setForm({...form,title:e.target.value})} placeholder="مثال: اختبارات مواليد 2012"/></div>
@@ -4118,9 +4155,10 @@ function PlayerOpportunitiesCenter({ user, organizationId, role }) {
         <div><label>آخر موعد للتقديم</label><input type="date" value={form.closes_at} onChange={e=>setForm({...form,closes_at:e.target.value})}/></div>
       </div>
       <label>تفاصيل الفرصة</label><textarea rows="3" maxLength="5000" value={form.description} onChange={e=>setForm({...form,description:e.target.value})}/>
-      <button className="btn primary" type="submit" disabled={busy}>{busy?"جارٍ النشر...":"نشر الفرصة"}</button>
+      <button className="btn primary" type="submit" disabled={busy}>{busy?"جارٍ الإرسال...":"إرسال للمراجعة"}</button>
     </form>}
-    {player&&<div className="panel"><h3>ملف اللاعب</h3><p>{player.full_name} · {player.primary_position||"المركز غير محدد"}{player.secondary_position?" / "+player.secondary_position:""}</p><small>طلباتك السابقة: {myApplications.length}</small></div>}{!player&&playerRegistration&&<div className="notice">التقديم على الفرص متاح بعد اعتماد ملف اللاعب والتحقق من الهوية. حالة ملفك الحالية: {playerRegistration.registration_status==="rejected"?"يحتاج إلى تعديل":playerRegistration.registration_status==="under_review"||playerRegistration.registration_status==="submitted"?"قيد المراجعة":"غير معتمد بعد"}.</div>}
+    {player&&<div className="panel"><h3>ملف اللاعب</h3><p>{player.full_name} · {player.primary_position||"المركز غير محدد"}{player.secondary_position?" / "+player.secondary_position:""}</p><small>طلباتك السابقة: {myApplications.length}</small></div>}
+    {!player&&playerRegistration&&<div className="notice">التقديم على الفرص متاح بعد اعتماد ملف اللاعب والتحقق من الهوية. حالة ملفك الحالية: {playerRegistration.registration_status==="rejected"?"يحتاج إلى تعديل":playerRegistration.registration_status==="under_review"||playerRegistration.registration_status==="submitted"?"قيد المراجعة":"غير معتمد بعد"}.</div>}
     {loading?<div className="panel">جارٍ تحميل الفرص...</div>:items.filter(o=>o.status==="published"||o.organization_id===organizationId).length===0?<div className="empty-state">لا توجد فرص منشورة حاليًا.</div>:
       <div className="cards-grid">{items.filter(o=>o.status==="published"||o.organization_id===organizationId).map(o=>{
         const myApp=myApplications.find(a=>a.opportunity_id===o.id);
@@ -4129,14 +4167,15 @@ function PlayerOpportunitiesCenter({ user, organizationId, role }) {
           <div className="eyebrow">{typeLabel[o.opportunity_type]||"فرصة كروية"} · {o.city||"الموقع غير محدد"}</div>
           <h3>{o.title}</h3><p>{o.description||"لا توجد تفاصيل إضافية."}</p>
           <div className="security-muted">العمر: {ageLabel(o)} · المراكز: {o.positions?.length?o.positions.join("، "):"مختلف المراكز"} · المستوى: {o.required_level||"غير محدد"}</div>
+          <p><b>الحالة:</b> {statusLabel[o.status]||o.status}{o.status==="pending_review"?" · "+(aiLabel[o.ai_moderation_status]||"بانتظار المراجعة الآلية"):""}</p>
+          {o.ai_moderation_reason&&o.status!=="published"&&<p className="security-muted">ملاحظة المراجعة: {o.ai_moderation_reason}</p>}
           {o.closes_at&&<small>آخر موعد: {new Date(o.closes_at).toLocaleDateString("ar-EG")}</small>}
-          {myApp?<p className="notice">حالة طلبك: {statusLabel[myApp.status]||myApp.status}</p>:player&&o.status==="published"&&<div className="opportunity-apply"><textarea rows="2" maxLength="1500" value={applicationMessage} onChange={e=>setApplicationMessage(e.target.value)} placeholder="رسالة اهتمام اختيارية"/><button className="btn primary" disabled={busy} onClick={()=>apply(o)}>إرسال طلب اهتمام</button></div>}
-          {canManage&&o.organization_id===organizationId&&<div className="opportunity-applications"><h4>طلبات الاهتمام ({applications.length})</h4>{applications.map(a=><div className="application-row" key={a.id}><div><b>{a.player_name_snapshot||"لاعب متقدم"}</b><small> · {a.player_age_snapshot??"—"} سنة · {a.player_position_snapshot||"المركز غير محدد"}</small>{a.player_nationality_snapshot&&<small> · {a.player_nationality_snapshot}</small>}<p>{a.message||"بدون رسالة"}</p></div><span>{statusLabel[a.status]||a.status}</span>{a.status==="submitted"&&<button className="btn secondary small" disabled={busy} onClick={()=>review(a.id,"under_review")}>بدء المراجعة</button>}{["submitted","under_review"].includes(a.status)&&<button className="btn secondary small" disabled={busy} onClick={()=>review(a.id,"shortlisted")}>قائمة مختصرة</button>}{a.status==="shortlisted"&&<button className="btn secondary small" disabled={busy} onClick={()=>review(a.id,"contacted")}>تم التواصل</button>}{["shortlisted","contacted"].includes(a.status)&&<><button className="btn secondary small" disabled={busy} onClick={()=>review(a.id,"accepted")}>قبول</button><button className="btn secondary small" disabled={busy} onClick={()=>review(a.id,"rejected")}>رفض</button></>}</div>)}</div>}
+          {myApp?<p className="notice">حالة طلبك: {applicationStatusLabel[myApp.status]||myApp.status}</p>:player&&o.status==="published"&&<div className="opportunity-apply"><textarea rows="2" maxLength="1500" value={applicationMessage} onChange={e=>setApplicationMessage(e.target.value)} placeholder="رسالة اهتمام اختيارية"/><button className="btn primary" disabled={busy} onClick={()=>apply(o)}>إرسال طلب اهتمام</button></div>}
+          {canManage&&o.organization_id===organizationId&&<div className="opportunity-applications"><h4>طلبات الاهتمام ({applications.length})</h4>{applications.map(a=><div className="application-row" key={a.id}><div><b>{a.player_name_snapshot||"لاعب متقدم"}</b><small> · {a.player_age_snapshot??"—"} سنة · {a.player_position_snapshot||"المركز غير محدد"}</small>{a.player_nationality_snapshot&&<small> · {a.player_nationality_snapshot}</small>}<p>{a.message||"بدون رسالة"}</p></div><span>{applicationStatusLabel[a.status]||a.status}</span>{a.status==="submitted"&&<button className="btn secondary small" disabled={busy} onClick={()=>reviewApplication(a.id,"under_review")}>بدء المراجعة</button>}{["submitted","under_review"].includes(a.status)&&<button className="btn secondary small" disabled={busy} onClick={()=>reviewApplication(a.id,"shortlisted")}>قائمة مختصرة</button>}{a.status==="shortlisted"&&<button className="btn secondary small" disabled={busy} onClick={()=>reviewApplication(a.id,"contacted")}>تم التواصل</button>}{["shortlisted","contacted"].includes(a.status)&&<><button className="btn secondary small" disabled={busy} onClick={()=>reviewApplication(a.id,"accepted")}>قبول</button><button className="btn secondary small" disabled={busy} onClick={()=>reviewApplication(a.id,"rejected")}>رفض</button></>}</div>)}</div>}
         </article>;
       })}</div>}
   </div>;
 }
-
 
 function LiorvenInvitationsCenter({user,role}) {
   const [token,setToken]=useState("");
