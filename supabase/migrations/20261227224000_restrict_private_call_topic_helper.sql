@@ -1,0 +1,1 @@
+REVOKE ALL ON FUNCTION private.can_access_call_topic(text) FROM PUBLIC,anon; GRANT EXECUTE ON FUNCTION private.can_access_call_topic(text) TO authenticated;
