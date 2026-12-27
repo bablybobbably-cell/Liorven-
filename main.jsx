@@ -4060,6 +4060,7 @@ function LiorvenInvitationsCenter({user,role}) {
 
 function PlayerProfileEntriesManager({user}) {
   const [items,setItems]=useState([]);
+  const [profileVisibility,setProfileVisibility]=useState("private");
   const [type,setType]=useState("skill");
   const [title,setTitle]=useState("");
   const [level,setLevel]=useState("");
@@ -4071,14 +4072,24 @@ function PlayerProfileEntriesManager({user}) {
   async function load(){
     if(!user?.id||!supabase){setLoading(false);return;}
     setLoading(true);
-    const {data,error}=await supabase.from("player_profile_entries")
-      .select("id,entry_type,title,level,year,organization,is_public,created_at")
-      .eq("user_id",user.id).order("created_at",{ascending:false}).limit(100);
-    if(error)setNotice("تعذر تحميل المهارات والإنجازات: "+error.message);
-    else{setItems(data||[]);setNotice("");}
+    const [entries,profile]=await Promise.all([
+      supabase.from("player_profile_entries").select("id,entry_type,title,level,year,organization,is_public,created_at").eq("user_id",user.id).order("created_at",{ascending:false}).limit(100),
+      supabase.from("profiles").select("profile_visibility").eq("id",user.id).maybeSingle()
+    ]);
+    if(entries.error)setNotice("تعذر تحميل المهارات والإنجازات: "+entries.error.message);
+    else{setItems(entries.data||[]);setNotice("");}
+    if(!profile.error)setProfileVisibility(profile.data?.profile_visibility||"private");
     setLoading(false);
   }
   useEffect(()=>{load();},[user?.id]);
+  async function toggleProfileVisibility(nextPublic){
+    setBusy(true);setNotice("");
+    const {error}=await supabase.from("profiles").update({profile_visibility:nextPublic?"public":"private",updated_at:new Date().toISOString()}).eq("id",user.id);
+    setBusy(false);
+    if(error){setNotice("تعذر تحديث خصوصية جواز اللاعب: "+error.message);return;}
+    setProfileVisibility(nextPublic?"public":"private");
+    setNotice(nextPublic?"تم إتاحة جواز اللاعب العام. القاصر يحتاج أيضًا إلى موافقة ولي الأمر.":"تم جعل جواز اللاعب خاصًا.");
+  }
   async function addEntry(e){
     e.preventDefault();
     if(title.trim().length<2){setNotice("اكتب عنوانًا صحيحًا.");return;}
@@ -4113,7 +4124,7 @@ function PlayerProfileEntriesManager({user}) {
   }
   return <section className="panel player-profile-entries">
     <h3>مهارات اللاعب وإنجازاته</h3>
-    <p className="security-muted">كل عنصر خاص افتراضيًا. لا يظهر في جواز اللاعب العام إلا إذا فعّلت نشره، مع استمرار تطبيق موافقة ولي الأمر للقاصر.</p>
+    <p className="security-muted">كل عنصر خاص افتراضيًا. لا يظهر في جواز اللاعب العام إلا إذا فعّلت نشره، مع استمرار تطبيق موافقة ولي الأمر للقاصر.</p>\n    <label className="entry-public-toggle"><input type="checkbox" checked={profileVisibility==="public"} disabled={busy} onChange={e=>toggleProfileVisibility(e.target.checked)}/> إتاحة جواز اللاعب العام</label><small className="security-muted">إذا كان اللاعب قاصرًا، فلن يظهر الجواز العام قبل موافقة ولي الأمر المصرح بها.</small>
     <form onSubmit={addEntry} className="profile-entry-form">
       <label>نوع العنصر<select value={type} onChange={e=>setType(e.target.value)}><option value="skill">مهارة</option><option value="achievement">إنجاز</option></select></label>
       <label>العنوان<input value={title} onChange={e=>setTitle(e.target.value)} required minLength="2" maxLength="120" placeholder={type==="skill"?"مثال: دقة التمرير":"مثال: بطولة المنطقة"}/></label>
