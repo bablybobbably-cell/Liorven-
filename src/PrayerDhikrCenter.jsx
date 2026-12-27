@@ -2,12 +2,12 @@ import React,{useCallback,useEffect,useMemo,useState} from "react";
 import {Bell, BellOff, Clock3, MapPin, RefreshCw, ShieldCheck, MoonStar, LocateFixed} from "lucide-react";
 
 const PRAYERS=[["Fajr","الفجر"],["Sunrise","الشروق"],["Dhuhr","الظهر"],["Asr","العصر"],["Maghrib","المغرب"],["Isha","العشاء"]];
-const DHIKR=["سبحان الله","الحمد لله","لا إله إلا الله","الله أكبر","أستغفر الله","سبحان الله وبحمده","اللهم صل وسلم على نبينا محمد","لا حول ولا قوة إلا بالله"];
+const DHIKR=["سبحان الله","الحمد لله","لا إله إلا الله","الله أكبر","أستغفر الله","سبحان الله وبحمده","اللهم صل على محمد","أستغفر الله وأتوب إليه"];
 const pad=n=>String(n).padStart(2,"0");
 const dateKey=()=>{const d=new Date();return `${pad(d.getDate())}-${pad(d.getMonth()+1)}-${d.getFullYear()}`;};
 const timeMinutes=s=>{const m=String(s||"").match(/(\\d{1,2}):(\\d{2})/);return m?Number(m[1])*60+Number(m[2]):null;};
 export default function PrayerDhikrCenter(){
- const [city,setCity]=useState(()=>localStorage.getItem("liorven-prayer-city")||"الإسكندرية");
+ const [city,setCity]=useState(()=>localStorage.getItem("liorven-prayer-city")||"Alexandria");
  const [coords,setCoords]=useState(()=>{try{return JSON.parse(localStorage.getItem("liorven-prayer-coords")||"null")}catch{return null}});
  const [method,setMethod]=useState(()=>localStorage.getItem("liorven-prayer-method")||"5");
  const [timings,setTimings]=useState(null);
@@ -61,7 +61,7 @@ export default function PrayerDhikrCenter(){
    }
  },[now,timings,notifications,hourly]);
  const enableNotifications=async()=>{
-   if(!("Notification" in window)){setNotice("المتصفح لا يدعم إشعارات النظام.");return;}
+   if(!("Notification" in window)){setNotice("المتصفح لا يدعم إشعارات النظام.");return false;}
    const p=await Notification.requestPermission();
    if(p==="granted"){setNotifications(true);setNotice("تم تفعيل الإشعارات لهذا الجهاز.");}
    else setNotice("لم يتم منح إذن الإشعارات. يمكنك تغييره من إعدادات المتصفح.");
@@ -95,7 +95,7 @@ export default function PrayerDhikrCenter(){
    </div>
    <div className="panel prayer-settings"><div className="panel-head"><div><h2><Bell size={19}/> التذكيرات</h2><p>تعمل إشعارات الصلاة والذكر أثناء سماح المتصفح بالإشعارات وتشغيل المنصة أو بقائها فعالة.</p></div></div>
     <div className="prayer-setting-row"><div><b>تنبيه عند دخول وقت الصلاة</b><small>للفجر والظهر والعصر والمغرب والعشاء.</small></div><button className={notifications?"btn primary":"btn secondary"} onClick={()=>notifications?setNotifications(false):enableNotifications()}>{notifications?"إيقاف":"تفعيل"}</button></div>
-    <div className="prayer-setting-row"><div><b>ذكر كل ساعة</b><small>عبارة قصيرة لا تتجاوز خمس كلمات.</small></div><button className={hourly?"btn primary":"btn secondary"} onClick={()=>hourly?setHourly(false):enableNotifications().then(()=>setHourly(true))}>{hourly?"إيقاف":"تفعيل"}</button></div>
+    <div className="prayer-setting-row"><div><b>ذكر كل ساعة</b><small>عبارة قصيرة لا تتجاوز خمس كلمات.</small></div><button className={hourly?"btn primary":"btn secondary"} onClick={async()=>{if(hourly)setHourly(false);else if(await enableNotifications())setHourly(true);}}>{hourly?"إيقاف":"تفعيل"}</button></div>
     {lastDhikr&&<div className="dhikr-card"><MoonStar size={20}/><b>{lastDhikr}</b></div>}
     <p className="prayer-footnote"><BellOff size={14}/> الإشعارات لا تعمل بعد إغلاق المتصفح بالكامل أو إيقاف النظام لها؛ لم نطلب صلاحية الموقع أو الإشعارات تلقائيًا.</p>
    </div>
