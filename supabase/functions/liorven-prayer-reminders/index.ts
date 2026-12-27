@@ -67,7 +67,7 @@ Deno.serve(async (req:Request) => {
   if (req.method !== "POST") return new Response("Method not allowed",{status:405});
   try {
     const {data:config,error:configError} = await admin.rpc("liorven_push_runtime_config");
-    if (configError || !config?.hook_secret) return new Response("Scheduler configuration unavailable",{status:503});
+    if (configError || !config?.hook_secret) { console.error("runtime config lookup failed",configError?.message||"missing hook secret"); return new Response("Scheduler configuration unavailable",{status:503}); }
     const supplied = req.headers.get("x-liorven-hook-secret") || "";
     if (!safeEqual(supplied,config.hook_secret)) return new Response("Unauthorized",{status:401});
 
