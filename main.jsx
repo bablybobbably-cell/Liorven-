@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 import "./style.css";
 
-const APP_VERSION = "1.10.8";
+const APP_VERSION = "1.10.9";
 
 const AuthContext = createContext(null);
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || "";
@@ -4391,7 +4391,7 @@ function AuthScreen({ configured, onDemo }) {
       else if (mode === "signup") result = await supabase.auth.signUp({
         email: email.trim(),
         password,
-        options: { emailRedirectTo: AUTH_REDIRECT_URL, data: { display_name: displayName.trim(), account_type: "player" } }
+        options: { emailRedirectTo: (() => { const ref = new URLSearchParams(window.location.search).get("ref"); return ref ? AUTH_REDIRECT_URL + "?ref=" + encodeURIComponent(ref) : AUTH_REDIRECT_URL; })(), data: { display_name: displayName.trim(), account_type: "player" } }
       });
       else if (mode === "reset") result = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: AUTH_REDIRECT_URL });
       else result = await supabase.auth.resend({ type: "signup", email: email.trim(), options: { emailRedirectTo: AUTH_REDIRECT_URL } });
