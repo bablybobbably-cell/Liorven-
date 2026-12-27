@@ -405,3 +405,24 @@
 .nutrition-privacy-note{font-size:12px;color:var(--muted,#667085);line-height:1.7}
 .nutrition-private{display:flex;flex-direction:column;gap:14px}
 @media(max-width:640px){.nutrition-section-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.nutrition-section-card{min-height:145px;padding:11px}.nutrition-resource-head{flex-direction:column}.nutrition-editor{width:calc(100vw - 24px);margin:12px}}
+
+/* LIORVEN prayer and dhikr */
+.prayer-center{display:flex;flex-direction:column;gap:16px}
+.prayer-disclaimer{display:flex;align-items:flex-start;gap:9px;padding:13px 15px;border:1px solid var(--border,#d8dce5);border-radius:12px;color:var(--muted,#667085);font-size:13px;line-height:1.7;background:var(--surface,#fff)}
+.prayer-disclaimer svg{flex:0 0 auto;color:var(--primary,#b08a42)}
+.prayer-location,.prayer-times,.prayer-settings{display:flex;flex-direction:column;gap:13px}
+.prayer-location .form-grid label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600}
+.prayer-location input,.prayer-location select{border:1px solid var(--border,#d8dce5);border-radius:9px;padding:10px;background:var(--surface,#fff);color:inherit;font:inherit}
+.prayer-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.prayer-time-card{display:flex;flex-direction:column;align-items:center;gap:8px;padding:17px 10px;border:1px solid var(--border,#d8dce5);border-radius:12px;background:var(--surface,#fff)}
+.prayer-time-card b{font-size:22px;font-variant-numeric:tabular-nums}
+.prayer-time-card span{font-size:13px;color:var(--muted,#667085)}
+.prayer-time-card small{font-size:11px;color:var(--primary,#b08a42)}
+.prayer-time-card.next{border-color:var(--primary,#b08a42);background:rgba(176,138,66,.08)}
+.prayer-next{padding:12px;border-radius:10px;background:rgba(176,138,66,.1);font-size:13px}
+.prayer-setting-row{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:13px 0;border-bottom:1px solid var(--border,#d8dce5)}
+.prayer-setting-row>div{display:flex;flex-direction:column;gap:5px}
+.prayer-setting-row small,.prayer-footnote{font-size:12px;color:var(--muted,#667085);line-height:1.7}
+.dhikr-card{display:flex;align-items:center;gap:12px;padding:16px;border-radius:12px;background:rgba(176,138,66,.1);font-size:18px}
+.prayer-footnote{display:flex;align-items:flex-start;gap:7px}
+@media(max-width:560px){.prayer-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.prayer-setting-row{align-items:flex-start}.prayer-setting-row .btn{flex-shrink:0}}
