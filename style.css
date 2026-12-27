@@ -320,3 +320,20 @@
 .medical-preview-alert{margin:14px 0 0;color:#ffd1d1;font-size:13px;line-height:1.8}
 .medical-preview-note{margin:14px 0 0;padding-top:12px;border-top:1px solid rgba(132,177,199,.16);color:#a9bdce;font-size:12px;line-height:1.8}
 @media(max-width:600px){.medical-advisor-panel .physio-form{padding:13px}.medical-advisor-modes{grid-template-columns:repeat(2,minmax(0,1fr))}.medical-advisor-footer{align-items:stretch;flex-direction:column}.medical-advisor-footer .btn{width:100%}.medical-preview-grid{grid-template-columns:1fr;gap:5px}.medical-preview-grid b{margin-bottom:8px}}
+
+/* LIORVEN MEDICAL & RECOVERY — verified centers directory */
+.medical-center-search{display:grid;gap:8px;margin-bottom:16px;color:#dce9f2;font-size:13px}
+.medical-center-search input{width:100%;min-width:0}
+.medical-center-directory{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:13px}
+.medical-center-card{display:grid;gap:10px;padding:16px;border:1px solid rgba(132,177,199,.2);border-radius:15px;background:linear-gradient(145deg,rgba(13,39,58,.78),rgba(5,20,35,.92));color:#dce9f2}
+.medical-center-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.medical-center-card-head>div{display:grid;gap:5px}
+.medical-center-card-head b{font-size:15px;color:#f1f5f8}
+.medical-center-card small,.medical-center-card>small{font-size:12px;color:#a9bdce;line-height:1.7}
+.medical-center-card p{margin:0;color:#c2d1dd;font-size:13px;line-height:1.7}
+.medical-center-verified{display:inline-flex;padding:5px 8px;border:1px solid rgba(216,182,106,.36);border-radius:999px;color:#e6ca8a;font-size:9px;font-weight:800;letter-spacing:.03em}
+.medical-center-tags{display:flex;flex-wrap:wrap;gap:6px}
+.medical-center-tags span{padding:5px 9px;border-radius:999px;background:rgba(88,215,208,.1);color:#bce8e5;font-size:11px}
+.medical-center-actions{display:flex;flex-wrap:wrap;gap:8px;padding-top:8px;border-top:1px solid rgba(132,177,199,.14)}
+.medical-center-actions a{color:#e3c783;font-size:12px;text-decoration:none}
+.medical-center-actions a:hover{text-decoration:underline}
