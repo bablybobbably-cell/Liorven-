@@ -14,8 +14,9 @@ const SECTIONS = [
   ["personal_nutrition","الملف الغذائي الشخصي","ملاحظات خاصة لا يراها غير صاحب الحساب",Lock]
 ];
 
-const EMPTY = {category_key:"food_encyclopedia",title:"",summary:"",body:"",content_type:"article",media_url:"",duration_minutes:"",is_free:true,price_mix:"",status:"draft"};
-export default function NutritionCenter({supabase,user,isOwner=false,role=""}) {
+const LANGUAGES = [{code:"en",label:"English"},{code:"fr",label:"Français"},{code:"es",label:"Español"},{code:"de",label:"Deutsch"},{code:"it",label:"Italiano"},{code:"pt",label:"Português"},{code:"tr",label:"Türkçe"},{code:"ru",label:"Русский"},{code:"zh",label:"中文"}];
+const EMPTY = {category_key:"food_encyclopedia",title:"",summary:"",body:"",translations:{},content_type:"article",media_url:"",duration_minutes:"",is_free:true,price_mix:"",status:"draft"};
+export default function NutritionCenter({supabase,user,isOwner=false,role="",language="ar"}) {
   const [resources,setResources]=useState([]);
   const [profile,setProfile]=useState({goals:"",food_preferences:"",allergy_notes:""});
   const [selected,setSelected]=useState("food_encyclopedia");
@@ -60,11 +61,11 @@ export default function NutritionCenter({supabase,user,isOwner=false,role=""}) {
   useEffect(()=>{load();},[user?.id,privateEligibility.allowed]);
   const visible=useMemo(()=>resources.filter(x=>x.category_key===selected && (isOwner || x.status==="published")),[resources,selected,isOwner]);
   const startNew=()=>{setDraft({...EMPTY,category_key:selected});setEditing(null);setShowEditor(true);};
-  const startEdit=(item)=>{setDraft({...item,duration_minutes:item.duration_minutes??"",price_mix:item.price_mix??"",media_url:item.media_url||""});setEditing(item.id);setShowEditor(true);};
+  const startEdit=(item)=>{setDraft({...item,translations:item.translations||{},duration_minutes:item.duration_minutes??"",price_mix:item.price_mix??"",media_url:item.media_url||""});setEditing(item.id);setShowEditor(true);};
   const saveResource=async()=>{
     if(!isOwner||!draft.title.trim()){setNotice("اكتب عنوان المحتوى أولًا.");return;}
     setBusy(true);setNotice("");
-    const payload={category_key:draft.category_key,title:draft.title.trim(),summary:draft.summary.trim(),body:draft.body,content_type:draft.content_type,media_url:draft.media_url.trim()||null,duration_minutes:draft.duration_minutes?Number(draft.duration_minutes):null,is_free:Boolean(draft.is_free),price_mix:draft.price_mix===""?null:Number(draft.price_mix),status:draft.status,updated_by:user.id};
+    const payload={category_key:draft.category_key,title:draft.title.trim(),summary:draft.summary.trim(),body:draft.body,content_type:draft.content_type,media_url:draft.media_url.trim()||null,duration_minutes:draft.duration_minutes?Number(draft.duration_minutes):null,is_free:Boolean(draft.is_free),price_mix:draft.price_mix===""?null:Number(draft.price_mix),status:draft.status,translations:draft.translations||{},updated_by:user.id};
     const result=editing
       ? await supabase.from("nutrition_resources").update(payload).eq("id",editing)
       : await supabase.from("nutrition_resources").insert({...payload,created_by:user.id});
@@ -95,8 +96,8 @@ export default function NutritionCenter({supabase,user,isOwner=false,role=""}) {
       <div className="nutrition-section-grid">{SECTIONS.filter(x=>x[0]!=="personal_nutrition").map(([key,label,desc,Icon])=><button key={key} className={selected===key?"nutrition-section-card selected":"nutrition-section-card"} onClick={()=>setSelected(key)}><Icon size={20}/><b>{label}</b><small>{desc}</small><span>{resources.filter(r=>r.category_key===key&&r.status==="published").length} محتوى منشور</span></button>)}</div>
       <div className="panel"><div className="panel-head"><div><div className="eyebrow">LIBRARY SECTION</div><h2><SectionIcon size={20}/> {section[1]}</h2><p>{section[2]}</p></div>{isOwner&&<button className="btn secondary small" onClick={startNew}><Plus size={15}/> إضافة</button>}</div>
         {loading?<p>جارٍ التحميل...</p>:visible.length===0?<div className="empty-state">لا يوجد محتوى منشور في هذا القسم حتى الآن.{isOwner?" أضف أول مادة من زر الإضافة.":" سيتم نشر المواد بعد مراجعتها واعتمادها."}</div>:
-          <div className="nutrition-resource-list">{visible.map(item=><article className="nutrition-resource" key={item.id}><div className="nutrition-resource-head"><div><b>{item.title}</b><small>{item.summary||"محتوى تعليمي"}</small></div><span className={item.is_free?"nutrition-free":"nutrition-locked"}>{item.is_free?"مجاني": "محتوى مدفوع"}</span></div>
-            {item.is_free||isOwner?<div className="nutrition-body">{item.body||"سيتم إضافة التفاصيل قريبًا."}</div>:<div className="nutrition-locked-note"><Lock size={16}/> المحتوى غير متاح حاليًا. لم يتم تفعيل الدفع أو خصم MIX.</div>}
+          <div className="nutrition-resource-list">{visible.map(item=><article className="nutrition-resource" key={item.id}><div className="nutrition-resource-head"><div><b>{item.translations?.[language]?.title||item.title}</b><small>{item.translations?.[language]?.summary||item.summary||"محتوى تعليمي"}</small></div><span className={item.is_free?"nutrition-free":"nutrition-locked"}>{item.is_free?"مجاني": "محتوى مدفوع"}</span></div>
+            {item.is_free||isOwner?<div className="nutrition-body">{item.translations?.[language]?.body||item.body||"سيتم إضافة التفاصيل قريبًا."}{language!=="ar"&&!item.translations?.[language]?.body&&<small className="nutrition-translation-fallback">لا تتوفر ترجمة لهذه المادة بعد؛ المعروض هو النص العربي.</small>}</div>:<div className="nutrition-locked-note"><Lock size={16}/> المحتوى غير متاح حاليًا. لم يتم تفعيل الدفع أو خصم MIX.</div>}
             {item.media_url&&<a href={item.media_url} target="_blank" rel="noreferrer">فتح المادة المرئية</a>}
             <small>{({article:"مقال",video:"فيديو",recipe:"وصفة",meal_plan:"برنامج وجبات",quiz:"اختبار"}[item.content_type]||"محتوى")}{item.duration_minutes? " · "+item.duration_minutes+" دقيقة":""}{!item.is_free&&item.price_mix!=null?" · "+item.price_mix+" MIX":""}</small>
             {isOwner&&<div className="nutrition-actions"><button className="btn secondary small" onClick={()=>startEdit(item)}><Pencil size={14}/> تعديل</button>{item.status!=="archived"&&<button className="btn secondary small" onClick={()=>archive(item)}><Archive size={14}/> أرشفة</button>}</div>}
@@ -108,6 +109,13 @@ export default function NutritionCenter({supabase,user,isOwner=false,role=""}) {
         <label>ملخص قصير<textarea value={draft.summary} onChange={e=>setDraft({...draft,summary:e.target.value})} maxLength={700}/></label>
         <label>نوع المادة<select value={draft.content_type} onChange={e=>setDraft({...draft,content_type:e.target.value})}><option value="article">مقال</option><option value="video">فيديو</option><option value="recipe">وصفة</option><option value="meal_plan">برنامج وجبات</option><option value="quiz">اختبار</option></select></label>
         <label>التفاصيل<textarea rows="8" value={draft.body} onChange={e=>setDraft({...draft,body:e.target.value})} maxLength={30000}/></label>
+        <details className="nutrition-translations"><summary>إضافة ترجمات للمادة — 9 لغات</summary>
+          {LANGUAGES.map(lang=><fieldset key={lang.code}><legend>{lang.label}</legend>
+            <label>العنوان<input value={draft.translations?.[lang.code]?.title||""} onChange={e=>setDraft({...draft,translations:{...draft.translations,[lang.code]:{...draft.translations?.[lang.code],title:e.target.value}}})} maxLength={180}/></label>
+            <label>الملخص<textarea rows="2" value={draft.translations?.[lang.code]?.summary||""} onChange={e=>setDraft({...draft,translations:{...draft.translations,[lang.code]:{...draft.translations?.[lang.code],summary:e.target.value}}})} maxLength={700}/></label>
+            <label>النص<textarea rows="4" value={draft.translations?.[lang.code]?.body||""} onChange={e=>setDraft({...draft,translations:{...draft.translations,[lang.code]:{...draft.translations?.[lang.code],body:e.target.value}}})} maxLength={30000}/></label>
+          </fieldset>)}
+        </details>
         <label>رابط مادة مرئية (اختياري)<input type="url" value={draft.media_url} onChange={e=>setDraft({...draft,media_url:e.target.value})} placeholder="https://..."/></label>
         <div className="form-grid"><label>المدة بالدقائق<input type="number" min="1" max="240" value={draft.duration_minutes} onChange={e=>setDraft({...draft,duration_minutes:e.target.value})}/></label><label>السعر MIX (بيانات فقط)<input type="number" min="0" value={draft.price_mix} onChange={e=>setDraft({...draft,price_mix:e.target.value})}/></label></div>
         <label className="nutrition-check"><input type="checkbox" checked={draft.is_free} onChange={e=>setDraft({...draft,is_free:e.target.checked})}/> محتوى مجاني</label>
