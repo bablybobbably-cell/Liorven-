@@ -55,11 +55,13 @@ async function sendOnce(row:any,eventKey:string,type:string,title:string,body:st
   if (!claimed?.length) return false;
   const {error} = await admin.from("notifications").insert({
     user_id:row.user_id,
-    player_user_id:row.user_id,
     notification_type:type,
     notification_data:{title,body,event_key:eventKey,source:"prayer_reminders"}
   });
-  if (error) throw error;
+  if (error) {
+    await admin.from("prayer_reminder_events").delete().eq("user_id",row.user_id).eq("event_key",eventKey);
+    throw error;
+  }
   return true;
 }
 
