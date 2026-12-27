@@ -3518,18 +3518,21 @@ function NotificationsCenter({ organizationId, user }) {
         player_opportunity_new_application: ["طلب اهتمام جديد", "تلقى إعلانك طلب اهتمام من لاعب."],
         player_opportunity_application_status: ["تحديث طلب فرصة", "تم تحديث حالة طلبك."],
         liorven_invite_registration: ["تسجيل جديد عبر دعوتك", "انضم حساب جديد إلى LIORVEN من خلال رابطك."],
+        prayer_time_reminder: ["حان وقت الصلاة", "حان الآن وقت الصلاة."],
+        hourly_dhikr_reminder: ["ذكر الساعة", "حان وقت الذكر."],
       };
       setItems((data || []).map(n => {
-        const [title, fallback] = labels[n.notification_type] || ["إشعار جديد", "لديك تحديث جديد في LIORVEN."];
+        const [defaultTitle, fallback] = labels[n.notification_type] || ["إشعار جديد", "لديك تحديث جديد في LIORVEN."];
+        const title = n.notification_data?.title || defaultTitle;
         const status = n.notification_data?.status;
         const statusText = status === "approved" ? "تمت الموافقة على التسجيل." : status === "rejected" ? "التسجيل يحتاج إلى تعديل." : status === "pending" ? "التسجيل قيد المراجعة." : fallback;
         const opportunityStatus = {under_review:"طلبك قيد المراجعة.",shortlisted:"تم إدراجك في القائمة المختصرة.",contacted:"الجهة المعلنة سجلت أنها تواصلت معك.",accepted:"تم قبول طلبك.",rejected:"لم يتم قبول طلبك هذه المرة."};
-        const body = n.notification_type === "player_registration_status_changed" ? statusText
+        const body = n.notification_data?.body || (n.notification_type === "player_registration_status_changed" ? statusText
           : n.notification_type === "player_opportunity_application_status" ? (opportunityStatus[status] || fallback)
           : n.notification_type === "player_opportunity_new_application" ? ((n.notification_data?.player_name || "لاعب") + " أرسل طلب اهتمام بفرصتك: " + (n.notification_data?.title || ""))
           : n.notification_type === "player_opportunity_application_submitted" ? ("تم إرسال طلبك إلى: " + (n.notification_data?.title || "الفرصة المحددة") + ".")
           : n.notification_type === "liorven_invite_registration" ? "سجل مستخدم جديد من خلال رابط الدعوة الشخصي الخاص بك."
-          : fallback;
+          : fallback);
         return { ...n, title, body };
       }));
       setNotice("");
