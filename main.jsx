@@ -39,6 +39,7 @@ const navItems = [
   { id: "teams", label: "الفرق", icon: Users },
   { id: "players", label: "اللاعبون", icon: UserRound },
   { id: "opportunities", label: "فرص اللاعبين والاختبارات", icon: Trophy },
+  { id: "invitations", label: "دعوة الأصدقاء إلى LIORVEN", icon: Users },
   { id: "player_media", label: "مكتبة ملفات اللاعبين", icon: Images },
   { id: "official_docs", label: "المستندات الرسمية", icon: FileText },
   { id: "highlight_reels", label: "فيديوهات اللاعبين للأندية", icon: Video },
@@ -425,7 +426,7 @@ function DashboardApp({ workspace = null }) {
         <UniversalMediaUpload user={auth?.user} />
         <PlatformAdBanner surface="main" />
         {cloudNotice && <div className={`notice ${cloudNotice.startsWith("تعذر") ? "cloud-error" : "cloud-ok"}`} role="status"><div className="notice-icon"><ShieldCheck size={18}/></div><div><b>{organizationId ? "حالة قاعدة البيانات" : "وضع التخزين المحلي"}</b><p>{cloudNotice}</p></div></div>}
-        {cloudLoading ? <div className="panel coming-soon"><h2>جارٍ تحميل بيانات المؤسسة...</h2><p>لن نعرض بيانات تجريبية بدلًا من بيانات حسابك أثناء المزامنة.</p></div> : active === "platform_admin" && workspace?.role === "platform_owner" ? <PlatformAdminDashboard /> : active === "pages_network" ? <ClubNewsPagesCenter user={auth?.user} isOwner={workspace?.role === "platform_owner"}/> : active === "ads" && workspace?.role === "platform_owner" ? <AdvertisingCenter /> : active === "commercial_network" ? <CommercialNetwork isOwner={workspace?.role === "platform_owner"} /> : active === "doctors" ? <DoctorsNetwork isOwner={workspace?.role === "platform_owner"} /> : active === "physiotherapy" ? (workspace?.role === "platform_owner" ? <PhysiotherapyNetwork /> : <PhysiotherapyPublicNetwork />) : active === "behavioral_support" ? <SupportPublicNetwork networkType="behavioral" user={auth?.user} /> : active === "mental_health" ? <SupportPublicNetwork networkType="mental_health" user={auth?.user} /> : active === "support_network_admin" && workspace?.role === "platform_owner" ? <SupportNetworkAdmin /> : active === "support_promotion" ? <SupportPromotionCenter user={auth?.user} isOwner={workspace?.role === "platform_owner"}/> : active === "security" ? <AccountSecurityCenter user={auth?.user}/> : active === "social" ? <SocialCommunicationCenter user={auth?.user} isPlatformOwner={workspace?.role === "platform_owner"}/> : active === "notifications" ? <NotificationsCenter organizationId={organizationId} user={auth?.user} /> : active === "finance" ? <FinanceCenter organizationId={organizationId} role={workspace?.role} players={data.players} /> : active === "payroll" ? <PayrollCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "staff_attendance" ? <StaffAttendanceCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "staff_reviews" ? <StaffPerformanceReviews organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "branch_reports" ? <BranchDepartmentReports organizationId={organizationId} role={workspace?.role} /> : active === "staff_contracts" ? <StaffContractsCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "staff_profiles" ? <StaffProfessionalProfiles organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "recruitment" ? <RecruitmentCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "org_structure" ? <OrganizationStructureCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "branch_scopes" ? <BranchManagerScopesCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "access_control" ? <AccessGovernanceCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "academy_members" ? <AcademyMembersCenter organizationId={organizationId} role={workspace?.role} /> : active === "opportunities" ? <PlayerOpportunitiesCenter user={auth?.user} organizationId={organizationId} role={workspace?.role}/> : active === "dashboard" ? <Dashboard counts={counts} data={data} onNavigate={setActive} onBackup={exportBackup} cloudConnected={Boolean(organizationId)}/> :
+        {cloudLoading ? <div className="panel coming-soon"><h2>جارٍ تحميل بيانات المؤسسة...</h2><p>لن نعرض بيانات تجريبية بدلًا من بيانات حسابك أثناء المزامنة.</p></div> : active === "platform_admin" && workspace?.role === "platform_owner" ? <PlatformAdminDashboard /> : active === "pages_network" ? <ClubNewsPagesCenter user={auth?.user} isOwner={workspace?.role === "platform_owner"}/> : active === "ads" && workspace?.role === "platform_owner" ? <AdvertisingCenter /> : active === "commercial_network" ? <CommercialNetwork isOwner={workspace?.role === "platform_owner"} /> : active === "doctors" ? <DoctorsNetwork isOwner={workspace?.role === "platform_owner"} /> : active === "physiotherapy" ? (workspace?.role === "platform_owner" ? <PhysiotherapyNetwork /> : <PhysiotherapyPublicNetwork />) : active === "behavioral_support" ? <SupportPublicNetwork networkType="behavioral" user={auth?.user} /> : active === "mental_health" ? <SupportPublicNetwork networkType="mental_health" user={auth?.user} /> : active === "support_network_admin" && workspace?.role === "platform_owner" ? <SupportNetworkAdmin /> : active === "support_promotion" ? <SupportPromotionCenter user={auth?.user} isOwner={workspace?.role === "platform_owner"}/> : active === "security" ? <AccountSecurityCenter user={auth?.user}/> : active === "social" ? <SocialCommunicationCenter user={auth?.user} isPlatformOwner={workspace?.role === "platform_owner"}/> : active === "notifications" ? <NotificationsCenter organizationId={organizationId} user={auth?.user} /> : active === "finance" ? <FinanceCenter organizationId={organizationId} role={workspace?.role} players={data.players} /> : active === "payroll" ? <PayrollCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "staff_attendance" ? <StaffAttendanceCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "staff_reviews" ? <StaffPerformanceReviews organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "branch_reports" ? <BranchDepartmentReports organizationId={organizationId} role={workspace?.role} /> : active === "staff_contracts" ? <StaffContractsCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "staff_profiles" ? <StaffProfessionalProfiles organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "recruitment" ? <RecruitmentCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "org_structure" ? <OrganizationStructureCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "branch_scopes" ? <BranchManagerScopesCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "access_control" ? <AccessGovernanceCenter organizationId={organizationId} role={workspace?.role} user={auth?.user} /> : active === "academy_members" ? <AcademyMembersCenter organizationId={organizationId} role={workspace?.role} /> : active === "opportunities" ? <PlayerOpportunitiesCenter user={auth?.user} organizationId={organizationId} role={workspace?.role}/> : active === "invitations" ? <LiorvenInvitationsCenter user={auth?.user} role={workspace?.role}/> : active === "dashboard" ? <Dashboard counts={counts} data={data} onNavigate={setActive} onBackup={exportBackup} cloudConnected={Boolean(organizationId)}/> :
           active === "attendance" ? <PlayerAttendanceCenter organizationId={organizationId} /> :
           active === "matches" ? <MatchesTournamentsCenter organizationId={organizationId} /> :
           active === "player_media" ? <PlayerMediaLibrary players={data.players} organizationId={organizationId} /> :
@@ -3989,6 +3990,70 @@ function PlayerOpportunitiesCenter({ user, organizationId, role }) {
   </div>;
 }
 
+
+function LiorvenInvitationsCenter({user,role}) {
+  const [token,setToken]=useState("");
+  const [platformToken,setPlatformToken]=useState("");
+  const [count,setCount]=useState(0);
+  const [loading,setLoading]=useState(true);
+  const [notice,setNotice]=useState("");
+  const [copied,setCopied]=useState(false);
+  const personalLink=token?window.location.origin+"/?ref="+encodeURIComponent(token):"";
+  const platformLink=platformToken?window.location.origin+"/?ref="+encodeURIComponent(platformToken):"";
+  async function load() {
+    if(!user?.id||!supabase){setLoading(false);return;}
+    setLoading(true);setNotice("");
+    const [personal,attributions,global]=await Promise.all([
+      supabase.rpc("get_or_create_liorven_invite_link",{p_platform_default:false}),
+      supabase.from("liorven_invite_attributions").select("id").eq("referred_by_user_id",user.id),
+      role==="platform_owner"?supabase.rpc("get_or_create_liorven_invite_link",{p_platform_default:true}):Promise.resolve({data:null,error:null})
+    ]);
+    if(personal.error)setNotice("تعذر إنشاء رابط الدعوة الشخصي: "+personal.error.message);
+    else setToken(personal.data||"");
+    setCount(attributions.error?0:(attributions.data||[]).length);
+    if(role==="platform_owner"&&!global.error)setPlatformToken(global.data||"");
+    setLoading(false);
+  }
+  useEffect(()=>{load();},[user?.id,role]);
+  async function copy(text) {
+    if(!text)return;
+    try{await navigator.clipboard.writeText(text);setCopied(true);setNotice("تم نسخ رابط الدعوة.");}
+    catch{setNotice("تعذر النسخ التلقائي. حدّد الرابط وانسخه يدويًا.");}
+  }
+  function share(channel,text) {
+    const message="انضم إلى LIORVEN، منصة إدارة وتطوير كرة القدم. "+text;
+    const url=channel==="whatsapp"?"https://wa.me/?text="+encodeURIComponent(message)
+      :channel==="facebook"?"https://www.facebook.com/sharer/sharer.php?u="+encodeURIComponent(text)
+      :channel==="telegram"?"https://t.me/share/url?url="+encodeURIComponent(text)+"&text="+encodeURIComponent("انضم إلى LIORVEN")
+      :channel==="email"?"mailto:?subject="+encodeURIComponent("دعوة للانضمام إلى LIORVEN")+"&body="+encodeURIComponent(message)
+      :channel==="messenger"?"https://www.messenger.com/"
+      :"https://www.instagram.com/";
+    if(channel==="messenger"||channel==="instagram")copy(text);
+    window.open(url,"_blank","noopener,noreferrer");
+  }
+  return <div className="section-page" dir="rtl">
+    <div className="page-heading"><div><div className="eyebrow">LIORVEN UNIVERSAL INVITATION</div><h1>دعوة الأصدقاء إلى LIORVEN</h1><p>شارك رابطك الشخصي وتابع عدد الحسابات الجديدة التي سجلت من خلاله.</p></div><button className="btn secondary" onClick={load} disabled={loading}>تحديث</button></div>
+    {notice&&<div className="notice" role="status">{notice}</div>}
+    {loading?<div className="panel">جارٍ تجهيز روابط الدعوة...</div>:<div className="panel">
+      <h3>رابط الدعوة الشخصي</h3>
+      <p>هذا الرابط مرتبط بحسابك، وتُسجل من خلاله التسجيلات الجديدة دون كشف بيانات المدعوين.</p>
+      <div className="invite-link-row"><input readOnly value={personalLink} aria-label="رابط الدعوة الشخصي"/><button className="btn primary" onClick={()=>copy(personalLink)}>نسخ الرابط</button></div>
+      <div className="stats-grid"><div className="stat-card"><div className="stat-top">التسجيلات المنسوبة لرابطك</div><div className="stat-value">{count}</div></div></div>
+      <h4>مشاركة الرابط</h4>
+      <div className="invite-share-actions">
+        <button className="btn secondary" onClick={()=>share("whatsapp",personalLink)}>WhatsApp</button>
+        <button className="btn secondary" onClick={()=>share("facebook",personalLink)}>Facebook</button>
+        <button className="btn secondary" onClick={()=>share("telegram",personalLink)}>Telegram</button>
+        <button className="btn secondary" onClick={()=>share("email",personalLink)}>البريد الإلكتروني</button>
+        <button className="btn secondary" onClick={()=>share("messenger",personalLink)}>Messenger</button>
+        <button className="btn secondary" onClick={()=>share("instagram",personalLink)}>Instagram</button>
+      </div>
+      <small className="security-muted">في Messenger وInstagram يتم نسخ الرابط أولًا، ثم تفتح المنصة لمشاركته يدويًا؛ لا نرسل رسائل تلقائية دون تكامل رسمي.</small>
+    </div>}
+    {role==="platform_owner"&&platformLink&&<div className="panel"><h3>الرابط العام للمنصة</h3><p>رابط دعوة عام باسم LIORVEN، غير منسوب إلى حساب لاعب بعينه.</p><div className="invite-link-row"><input readOnly value={platformLink}/><button className="btn primary" onClick={()=>copy(platformLink)}>نسخ الرابط العام</button></div></div>}
+  </div>;
+}
+
 function WorkspaceGate({ user }) {
   const [membership, setMembership] = useState(null);
   const [socialEligible, setSocialEligible] = useState(false);
@@ -4032,6 +4097,15 @@ function WorkspaceGate({ user }) {
     async function start() {
       const params = new URLSearchParams(window.location.search);
       const inviteToken = params.get("invite");
+      const referralToken = params.get("ref");
+      if (referralToken) {
+        params.delete("ref");
+        const cleanUrl = window.location.pathname + (params.toString() ? "?" + params.toString() : "") + window.location.hash;
+        window.history.replaceState({}, document.title, cleanUrl);
+        const referral = await supabase.rpc("record_liorven_invite_signup", { p_token: referralToken });
+        if (!alive) return;
+        if (!referral.error && referral.data === true) setNotice("تم تسجيل انضمامك عبر دعوة LIORVEN.");
+      }
       if (inviteToken) {
         window.history.replaceState({}, document.title, window.location.pathname + window.location.hash);
         const { error } = await supabase.rpc("accept_organization_invitation", { p_token: inviteToken });
