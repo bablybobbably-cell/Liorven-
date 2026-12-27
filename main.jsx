@@ -3859,6 +3859,7 @@ function SupportProfessionalReplyInbox(){
 function PlayerOpportunitiesCenter({ user, organizationId, role }) {
   const [items,setItems] = useState([]);
   const [player,setPlayer] = useState(null);
+  const [playerRegistration,setPlayerRegistration] = useState(null);
   const [myApplications,setMyApplications] = useState([]);
   const [orgApplications,setOrgApplications] = useState([]);
   const [loading,setLoading] = useState(true);
@@ -3871,13 +3872,23 @@ function PlayerOpportunitiesCenter({ user, organizationId, role }) {
   async function load() {
     if (!supabase || !user?.id) return;
     setLoading(true);
-    const [opResult,playerResult] = await Promise.all([
+    const [opResult,playerResult,recordResult,profileResult] = await Promise.all([
       supabase.from("player_opportunities").select("id,organization_id,created_by,opportunity_type,title,description,city,min_age,max_age,positions,required_level,status,closes_at,created_at").order("created_at",{ascending:false}).limit(100),
-      supabase.from("players").select("id,full_name,birth_date,primary_position,secondary_position,status").eq("user_id",user.id).eq("status","active").limit(1)
+      supabase.from("players").select("id,full_name,birth_date,primary_position,secondary_position,nationality,status").eq("user_id",user.id).eq("status","active").limit(1),
+      supabase.from("player_records").select("date_of_birth,playing_position,nationality,registration_status,verified_at").eq("user_id",user.id).maybeSingle(),
+      supabase.from("profiles").select("display_name").eq("id",user.id).maybeSingle()
     ]);
     if (opResult.error) setNotice("تعذر تحميل الفرص: "+opResult.error.message);
     else { setItems(opResult.data||[]); setNotice(""); }
-    const ownPlayer = !playerResult.error ? (playerResult.data||[])[0]||null : null;
+    const rosterPlayer = !playerResult.error ? (playerResult.data||[])[0]||null : null;
+    const record = !recordResult.error ? recordResult.data : null;
+    setPlayerRegistration(record);
+    const approvedRecord = record?.registration_status === "approved" && Boolean(record?.verified_at);
+    const ownPlayer = rosterPlayer || (approvedRecord ? {
+      id:null,full_name:profileResult.data?.display_name||"لاعب LIORVEN",
+      birth_date:record.date_of_birth,primary_position:record.playing_position,
+      secondary_position:"",nationality:record.nationality,status:"active"
+    } : null);
     setPlayer(ownPlayer);
     const [mine,orgApps] = await Promise.all([
       supabase.from("player_opportunity_applications").select("id,opportunity_id,status,created_at").eq("player_user_id",user.id).order("created_at",{ascending:false}).limit(100),
@@ -3920,7 +3931,7 @@ function PlayerOpportunitiesCenter({ user, organizationId, role }) {
     if(!player){setNotice("يلزم وجود ملف لاعب نشط وتاريخ ميلاد مكتمل للتقديم.");return;}
     setBusy(true);setNotice("");
     const {error}=await supabase.rpc("submit_player_opportunity_application",{
-      p_opportunity_id:opportunity.id,p_player_id:player.id,p_message:applicationMessage.trim()
+      p_opportunity_id:opportunity.id,p_player_id:player.id||null,p_message:applicationMessage.trim()
     });
     setBusy(false);
     if(error){setNotice(error.message.includes("duplicate")?"سبق لك التقديم لهذه الفرصة.":"تعذر إرسال طلب الاهتمام: "+error.message);return;}
@@ -3961,7 +3972,7 @@ function PlayerOpportunitiesCenter({ user, organizationId, role }) {
       <label>تفاصيل الفرصة</label><textarea rows="3" maxLength="5000" value={form.description} onChange={e=>setForm({...form,description:e.target.value})}/>
       <button className="btn primary" type="submit" disabled={busy}>{busy?"جارٍ النشر...":"نشر الفرصة"}</button>
     </form>}
-    {player&&<div className="panel"><h3>ملف اللاعب</h3><p>{player.full_name} · {player.primary_position||"المركز غير محدد"}{player.secondary_position?" / "+player.secondary_position:""}</p><small>طلباتك السابقة: {myApplications.length}</small></div>}
+    {player&&<div className="panel"><h3>ملف اللاعب</h3><p>{player.full_name} · {player.primary_position||"المركز غير محدد"}{player.secondary_position?" / "+player.secondary_position:""}</p><small>طلباتك السابقة: {myApplications.length}</small></div>}{!player&&playerRegistration&&<div className="notice">التقديم على الفرص متاح بعد اعتماد ملف اللاعب والتحقق من الهوية. حالة ملفك الحالية: {playerRegistration.registration_status==="rejected"?"يحتاج إلى تعديل":playerRegistration.registration_status==="under_review"||playerRegistration.registration_status==="submitted"?"قيد المراجعة":"غير معتمد بعد"}.</div>}
     {loading?<div className="panel">جارٍ تحميل الفرص...</div>:items.filter(o=>o.status==="published"||o.organization_id===organizationId).length===0?<div className="empty-state">لا توجد فرص منشورة حاليًا.</div>:
       <div className="cards-grid">{items.filter(o=>o.status==="published"||o.organization_id===organizationId).map(o=>{
         const myApp=myApplications.find(a=>a.opportunity_id===o.id);
