@@ -11,7 +11,7 @@ import NutritionCenter from "./src/NutritionCenter.jsx";
 import PrayerDhikrCenter from "./src/PrayerDhikrCenter.jsx";
 import { LIORVEN_LANGUAGES, liorvenNavLabel } from "./src/i18n.js";
 
-const APP_VERSION = "1.10.16";
+const APP_VERSION = "1.10.17";
 
 const AuthContext = createContext(null);
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || "";
