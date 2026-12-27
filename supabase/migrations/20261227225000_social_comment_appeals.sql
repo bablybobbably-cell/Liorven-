@@ -44,7 +44,7 @@ begin
   where id=p_comment_id
   for update;
 
-  if not found or v_comment.status not in ('pending','removed') then
+  if not found or v_comment.status<>'pending' then
     raise exception 'Comment is no longer awaiting publication review';
   end if;
 
