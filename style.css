@@ -337,3 +337,21 @@
 .medical-center-actions{display:flex;flex-wrap:wrap;gap:8px;padding-top:8px;border-top:1px solid rgba(132,177,199,.14)}
 .medical-center-actions a{color:#e3c783;font-size:12px;text-decoration:none}
 .medical-center-actions a:hover{text-decoration:underline}
+
+
+/* LIORVEN player opportunities */
+.section-page { display:flex; flex-direction:column; gap:18px; }
+.cards-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+.cards-grid > .panel { min-width:0; }
+.form-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin:14px 0; }
+.form-grid > div { min-width:0; }
+.opportunity-apply { display:flex; flex-direction:column; gap:8px; margin-top:12px; }
+.opportunity-applications { border-top:1px solid var(--border,#e5e7eb); margin-top:16px; padding-top:12px; }
+.application-row { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:10px 0; border-bottom:1px solid var(--border,#e5e7eb); }
+.application-row > div { flex:1 1 220px; min-width:0; }
+.application-row small { display:inline-block; margin-inline-start:5px; color:var(--muted,#6b7280); }
+.application-row p { margin:5px 0 0; color:var(--muted,#6b7280); }
+@media (max-width: 760px) {
+  .cards-grid,.form-grid { grid-template-columns:1fr; }
+  .application-row { align-items:flex-start; }
+}
