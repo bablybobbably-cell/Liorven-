@@ -3649,7 +3649,7 @@ function SocialCommunicationCenter({ user, isPlatformOwner = false }) {
     setConversations(conversationRows);
     setMissedCalls(callRows.filter(c=>c.status==="missed"&&c.caller_user_id===user.id));
     setVoicemails(voiceRows);
-    const [profiles, favoriteProfiles] = await Promise.all([
+    const [profiles, favoriteProfiles, ownRejected] = await Promise.all([
       isPlatformOwner
         ? supabase.rpc("get_platform_owner_social_directory",{p_search:search.trim()||null,p_reason:"مراجعة دليل الحسابات والتواصل الإداري"})
         : supabase.rpc("get_public_social_profiles",{p_search:search.trim()||null}),
