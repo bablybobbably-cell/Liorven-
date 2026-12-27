@@ -4056,6 +4056,81 @@ function LiorvenInvitationsCenter({user,role}) {
   </div>;
 }
 
+
+function PlayerProfileEntriesManager({user}) {
+  const [items,setItems]=useState([]);
+  const [type,setType]=useState("skill");
+  const [title,setTitle]=useState("");
+  const [level,setLevel]=useState("");
+  const [year,setYear]=useState("");
+  const [organization,setOrganization]=useState("");
+  const [loading,setLoading]=useState(true);
+  const [busy,setBusy]=useState(false);
+  const [notice,setNotice]=useState("");
+  async function load(){
+    if(!user?.id||!supabase){setLoading(false);return;}
+    setLoading(true);
+    const {data,error}=await supabase.from("player_profile_entries")
+      .select("id,entry_type,title,level,year,organization,is_public,created_at")
+      .eq("user_id",user.id).order("created_at",{ascending:false}).limit(100);
+    if(error)setNotice("تعذر تحميل المهارات والإنجازات: "+error.message);
+    else{setItems(data||[]);setNotice("");}
+    setLoading(false);
+  }
+  useEffect(()=>{load();},[user?.id]);
+  async function addEntry(e){
+    e.preventDefault();
+    if(title.trim().length<2){setNotice("اكتب عنوانًا صحيحًا.");return;}
+    setBusy(true);setNotice("");
+    const payload={user_id:user.id,entry_type:type,title:title.trim(),is_public:false,
+      level:type==="skill"?(level.trim()||null):null,
+      year:type==="achievement"?(year?Number(year):null):null,
+      organization:type==="achievement"?(organization.trim()||null):null};
+    const {error}=await supabase.from("player_profile_entries").insert(payload);
+    setBusy(false);
+    if(error){setNotice("تعذر حفظ العنصر: "+error.message);return;}
+    setTitle("");setLevel("");setYear("");setOrganization("");
+    setNotice("تم الحفظ كعنصر خاص. يمكنك مراجعة إعداد ظهوره قبل النشر.");
+    await load();
+  }
+  async function togglePublic(item){
+    setBusy(true);setNotice("");
+    const {error}=await supabase.from("player_profile_entries")
+      .update({is_public:!item.is_public,updated_at:new Date().toISOString()})
+      .eq("id",item.id).eq("user_id",user.id);
+    setBusy(false);
+    if(error){setNotice("تعذر تحديث الخصوصية: "+error.message);return;}
+    await load();
+  }
+  async function removeEntry(id){
+    if(!window.confirm("حذف هذا العنصر نهائيًا؟"))return;
+    setBusy(true);
+    const {error}=await supabase.from("player_profile_entries").delete().eq("id",id).eq("user_id",user.id);
+    setBusy(false);
+    if(error){setNotice("تعذر حذف العنصر: "+error.message);return;}
+    await load();
+  }
+  return <section className="panel player-profile-entries">
+    <h3>مهارات اللاعب وإنجازاته</h3>
+    <p className="security-muted">كل عنصر خاص افتراضيًا. لا يظهر في جواز اللاعب العام إلا إذا فعّلت نشره، مع استمرار تطبيق موافقة ولي الأمر للقاصر.</p>
+    <form onSubmit={addEntry} className="profile-entry-form">
+      <label>نوع العنصر<select value={type} onChange={e=>setType(e.target.value)}><option value="skill">مهارة</option><option value="achievement">إنجاز</option></select></label>
+      <label>العنوان<input value={title} onChange={e=>setTitle(e.target.value)} required minLength="2" maxLength="120" placeholder={type==="skill"?"مثال: دقة التمرير":"مثال: بطولة المنطقة"}/></label>
+      {type==="skill"?<label>المستوى أو التقييم<input value={level} onChange={e=>setLevel(e.target.value)} maxLength="60" placeholder="مثال: متقدم"/></label>:<>
+        <label>السنة<input type="number" min="1900" max={new Date().getFullYear()} value={year} onChange={e=>setYear(e.target.value)}/></label>
+        <label>الجهة أو البطولة<input value={organization} onChange={e=>setOrganization(e.target.value)} maxLength="120"/></label>
+      </>}
+      <button className="btn primary" disabled={busy}>{busy?"جارٍ الحفظ...":"إضافة العنصر"}</button>
+    </form>
+    {notice&&<p className="auth-notice" role="status">{notice}</p>}
+    {loading?<p>جارٍ تحميل العناصر...</p>:items.length===0?<p className="security-muted">لم تضف مهارات أو إنجازات بعد.</p>:<div className="profile-entry-list">{items.map(item=><div className="profile-entry-row" key={item.id}>
+      <div><b>{item.title}</b><small>{item.entry_type==="skill"?"مهارة":"إنجاز"}{item.level?" · "+item.level:""}{item.year?" · "+item.year:""}{item.organization?" · "+item.organization:""}</small></div>
+      <label className="entry-public-toggle"><input type="checkbox" checked={item.is_public} disabled={busy} onChange={()=>togglePublic(item)}/> إظهار في الملف العام</label>
+      <button type="button" className="btn secondary small" disabled={busy} onClick={()=>removeEntry(item.id)}>حذف</button>
+    </div>)}</div>}
+  </section>;
+}
+
 function WorkspaceGate({ user }) {
   const [membership, setMembership] = useState(null);
   const [socialEligible, setSocialEligible] = useState(false);
@@ -4587,6 +4662,7 @@ function PlayerSelfRegistrationStart({user}) {
     </>}
     {notice&&<p className="auth-notice" role="status">{notice}</p>}
     {record?.registration_status==="approved"&&record?.verified_at&&<PlayerOpportunitiesCenter user={user} organizationId={null} role={null}/>}
+    <PlayerProfileEntriesManager user={user}/>
     <LiorvenInvitationsCenter user={user} role={null}/>
     <button className="btn secondary auth-submit" onClick={()=>supabase.auth.signOut()}>تسجيل الخروج</button>
   </div></div>;
