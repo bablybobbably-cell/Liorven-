@@ -12,14 +12,14 @@ const UI={
  ru:{title:"Время молитв и зикр",subtitle:"Необязательные напоминания на устройстве и время молитв по местоположению.",disclaimer:"Расчётное время может отличаться на несколько минут от времени вашей местной мечети.",location:"Место молитвы",locationHint:"Выбор сохраняется только на этом устройстве.",useLocation:"Использовать моё местоположение",city:"Город",method:"Метод расчёта",times:"Время молитв сегодня",next:"Следующая молитва",remaining:"Примерное оставшееся время",reminders:"Напоминания",reminderHint:"Уведомления работают, пока приложение активно.",prayerAlert:"Уведомление о времени молитвы",prayerDesc:"Фаджр, Зухр, Аср, Магриб и Иша.",hourly:"Ежечасный зикр",hourlyDesc:"Короткая фраза не более пяти слов.",enable:"Включить",disable:"Выключить",nextLabel:"Следующая молитва",loading:"Загрузка времени...",fallback:"Время молитв ещё не загружено.",privacy:"Уведомления могут прекратиться после полного закрытия браузера. Разрешения не запрашиваются автоматически.",prayers:{Fajr:"Фаджр",Sunrise:"Восход",Dhuhr:"Зухр",Asr:"Аср",Maghrib:"Магриб",Isha:"Иша"}},
  zh:{title:"礼拜时间与赞念",subtitle:"在设备上接收可选提醒，并根据位置计算礼拜时间。",disclaimer:"计算时间可能与当地清真寺时间相差几分钟，请以当地官方时间为准。",location:"礼拜地点",locationHint:"您的选择仅保存在此设备上。",useLocation:"使用我的位置",city:"城市",method:"计算方法",times:"今日礼拜时间",next:"下一次礼拜",remaining:"预计剩余时间",reminders:"提醒",reminderHint:"应用保持运行且浏览器允许通知时，提醒才会工作。",prayerAlert:"礼拜时间提醒",prayerDesc:"晨礼、晌礼、晡礼、昏礼和宵礼。",hourly:"每小时赞念",hourlyDesc:"不超过五个词的简短赞念。",enable:"启用",disable:"关闭",nextLabel:"下一次礼拜",loading:"正在加载时间...",fallback:"尚未加载礼拜时间。",privacy:"完全关闭浏览器或系统禁用通知后，提醒可能停止。不会自动请求权限。",prayers:{Fajr:"晨礼",Sunrise:"日出",Dhuhr:"晌礼",Asr:"晡礼",Maghrib:"昏礼",Isha:"宵礼"}}
 };
-const AR={title:"مواقيت الصلاة والأذكار",subtitle:"تذكيرات اختيارية على جهازك، مع إمكانية تحديد موقع المواقيت.",disclaimer:"المواقيت محسوبة آليًا وقد تختلف دقائق عن توقيت المسجد المحلي؛ راجع الجهة الرسمية القريبة منك عند الحاجة.",location:"موقع المواقيت",locationHint:"يُحفظ اختيارك على هذا الجهاز فقط.",useLocation:"استخدام موقعي",city:"المدينة",method:"طريقة الحساب",times:"مواقيت اليوم",next:"الصلاة القادمة",remaining:"المتبقي تقريبًا",reminders:"التذكيرات",reminderHint:"تعمل إشعارات الصلاة والذكر أثناء سماح المتصفح بالإشعارات وتشغيل المنصة أو بقائها فعالة.",prayerAlert:"تنبيه عند دخول وقت الصلاة",prayerDesc:"للفجر والظهر والعصر والمغرب والعشاء.",hourly:"ذكر كل ساعة",hourlyDesc:"عبارة قصيرة لا تتجاوز خمس كلمات.",enable:"تفعيل",disable:"إيقاف",refresh:"تحديث المواقيت",loading:"جارٍ تحميل المواقيت...",fallback:"لم يتم تحميل المواقيت بعد.",privacy:"{t.privacy}",cityPlaceholder:"Alexandria",dateLocale:"ar-EG",methods:["الهيئة المصرية العامة للمساحة","أم القرى","رابطة العالم الإسلامي","ISNA","جامعة العلوم الإسلامية - كراتشي"],prayers:{Fajr:"الفجر",Sunrise:"الشروق",Dhuhr:"الظهر",Asr:"العصر",Maghrib:"المغرب",Isha:"العشاء"}};
+const AR={title:"مواقيت الصلاة والأذكار",subtitle:"تذكيرات اختيارية على جهازك وحسابك، مع إمكانية تحديد موقع المواقيت.",disclaimer:"المواقيت محسوبة آليًا وقد تختلف دقائق عن توقيت المسجد المحلي؛ راجع الجهة الرسمية القريبة منك عند الحاجة.",location:"موقع المواقيت",locationHint:"يُحفظ اختيارك في إعدادات حسابك الخاصة ولا يظهر للمستخدمين الآخرين.",useLocation:"استخدام موقعي",city:"المدينة",method:"طريقة الحساب",times:"مواقيت اليوم",next:"الصلاة القادمة",remaining:"المتبقي تقريبًا",reminders:"التذكيرات",reminderHint:"تعمل إشعارات الصلاة والذكر أثناء سماح المتصفح بالإشعارات وتشغيل المنصة أو بقائها فعالة.",prayerAlert:"تنبيه عند دخول وقت الصلاة",prayerDesc:"للفجر والظهر والعصر والمغرب والعشاء.",hourly:"ذكر كل ساعة",hourlyDesc:"عبارة قصيرة لا تتجاوز خمس كلمات.",enable:"تفعيل",disable:"إيقاف",refresh:"تحديث المواقيت",loading:"جارٍ تحميل المواقيت...",fallback:"لم يتم تحميل المواقيت بعد.",privacy:"{t.privacy}",cityPlaceholder:"Alexandria",dateLocale:"ar-EG",methods:["الهيئة المصرية العامة للمساحة","أم القرى","رابطة العالم الإسلامي","ISNA","جامعة العلوم الإسلامية - كراتشي"],prayers:{Fajr:"الفجر",Sunrise:"الشروق",Dhuhr:"الظهر",Asr:"العصر",Maghrib:"المغرب",Isha:"العشاء"}};
 
 const PRAYERS=["Fajr","Sunrise","Dhuhr","Asr","Maghrib","Isha"];
 const DHIKR=["سبحان الله","الحمد لله","لا إله إلا الله","الله أكبر","أستغفر الله","سبحان الله وبحمده","اللهم صل على محمد","أستغفر الله وأتوب إليه"];
 const pad=n=>String(n).padStart(2,"0");
 const dateKey=()=>{const d=new Date();return `${pad(d.getDate())}-${pad(d.getMonth()+1)}-${d.getFullYear()}`;};
 const timeMinutes=s=>{const m=String(s||"").match(/(\d{1,2}):(\d{2})/);return m?Number(m[1])*60+Number(m[2]):null;};
-export default function PrayerDhikrCenter({language="ar"}){
+export default function PrayerDhikrCenter({language="ar",supabase=null,user=null}){
  const t={...AR,...(UI[language]||{}),prayers:{...AR.prayers,...(UI[language]?.prayers||{})}};
  const [city,setCity]=useState(()=>localStorage.getItem("liorven-prayer-city")||"Alexandria");
  const [coords,setCoords]=useState(()=>{try{return JSON.parse(localStorage.getItem("liorven-prayer-coords")||"null")}catch{return null}});
@@ -33,6 +33,8 @@ export default function PrayerDhikrCenter({language="ar"}){
  const [lastDhikr,setLastDhikr]=useState("");
  const [now,setNow]=useState(Date.now());
  const [notice,setNotice]=useState("");
+ const [settingsLoaded,setSettingsLoaded]=useState(false);
+ const [settingsExists,setSettingsExists]=useState(false);
  const fetchTimes=useCallback(async()=>{
    setLoading(true);setError("");
    try{
@@ -48,6 +50,33 @@ export default function PrayerDhikrCenter({language="ar"}){
    finally{setLoading(false);}
  },[city,coords,method]);
  useEffect(()=>{fetchTimes();},[fetchTimes]);
+ useEffect(()=>{
+   let alive=true;
+   const loadSettings=async()=>{
+     if(!supabase||!user?.id){setSettingsLoaded(true);return;}
+     const {data,error}=await supabase.from("prayer_reminder_settings").select("city,latitude,longitude,method,timezone,prayer_enabled,dhikr_enabled").eq("user_id",user.id).maybeSingle();
+     if(!alive)return;
+     if(error){setNotice("تعذر تحميل إعدادات التذكير من الحساب: "+error.message);}
+     if(data){
+       setSettingsExists(true);setCity(data.city||"Alexandria");setMethod(String(data.method||5));
+       setCoords(data.latitude!=null&&data.longitude!=null?{latitude:data.latitude,longitude:data.longitude}:null);
+       setNotifications(Boolean(data.prayer_enabled));setHourly(Boolean(data.dhikr_enabled));
+     }
+     setSettingsLoaded(true);
+   };
+   loadSettings();return()=>{alive=false;};
+ },[supabase,user?.id]);
+ useEffect(()=>{
+   if(!settingsLoaded||!supabase||!user?.id||(!settingsExists&&!notifications&&!hourly))return;
+   const timezone=Intl.DateTimeFormat().resolvedOptions().timeZone||"Africa/Cairo";
+   supabase.from("prayer_reminder_settings").upsert({
+     user_id:user.id,city,latitude:coords?.latitude??null,longitude:coords?.longitude??null,
+     method:Number(method),timezone,prayer_enabled:notifications,dhikr_enabled:hourly,updated_at:new Date().toISOString()
+   },{onConflict:"user_id"}).then(({error})=>{
+     if(error)setNotice("تعذر حفظ إعدادات التذكير: "+error.message);
+     else setSettingsExists(true);
+   });
+ },[settingsLoaded,settingsExists,supabase,user?.id,city,coords,method,notifications,hourly]);
  useEffect(()=>{const id=setInterval(()=>setNow(Date.now()),30000);return()=>clearInterval(id);},[]);
  useEffect(()=>{
    localStorage.setItem("liorven-prayer-city",city);
