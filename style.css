@@ -361,3 +361,14 @@
 .invite-link-row input { flex:1; min-width:0; direction:ltr; text-align:left; }
 .invite-share-actions { display:flex; flex-wrap:wrap; gap:8px; margin:10px 0; }
 @media (max-width:640px) { .invite-link-row { flex-direction:column; align-items:stretch; } }
+
+/* Player profile skill and achievement privacy controls */
+.profile-entry-form { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin:12px 0 18px; }
+.profile-entry-form label { display:flex; flex-direction:column; gap:6px; }
+.profile-entry-form button { align-self:end; }
+.profile-entry-list { display:flex; flex-direction:column; gap:8px; }
+.profile-entry-row { display:flex; align-items:center; flex-wrap:wrap; gap:10px; padding:10px 0; border-top:1px solid var(--border,#e5e7eb); }
+.profile-entry-row > div { flex:1 1 180px; }
+.profile-entry-row small { display:block; color:var(--muted,#6b7280); margin-top:3px; }
+.entry-public-toggle { display:flex; align-items:center; gap:6px; font-size:13px; }
+@media(max-width:640px){.profile-entry-form{grid-template-columns:1fr;}}
