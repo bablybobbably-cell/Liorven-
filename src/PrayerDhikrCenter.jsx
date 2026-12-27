@@ -12,13 +12,15 @@ const UI={
  ru:{title:"Время молитв и зикр",subtitle:"Необязательные напоминания на устройстве и время молитв по местоположению.",disclaimer:"Расчётное время может отличаться на несколько минут от времени вашей местной мечети.",location:"Место молитвы",locationHint:"Выбор сохраняется только на этом устройстве.",useLocation:"Использовать моё местоположение",city:"Город",method:"Метод расчёта",times:"Время молитв сегодня",next:"Следующая молитва",remaining:"Примерное оставшееся время",reminders:"Напоминания",reminderHint:"Уведомления работают, пока приложение активно.",prayerAlert:"Уведомление о времени молитвы",prayerDesc:"Фаджр, Зухр, Аср, Магриб и Иша.",hourly:"Ежечасный зикр",hourlyDesc:"Короткая фраза не более пяти слов.",enable:"Включить",disable:"Выключить",nextLabel:"Следующая молитва",loading:"Загрузка времени...",fallback:"Время молитв ещё не загружено.",privacy:"Уведомления могут прекратиться после полного закрытия браузера. Разрешения не запрашиваются автоматически.",prayers:{Fajr:"Фаджр",Sunrise:"Восход",Dhuhr:"Зухр",Asr:"Аср",Maghrib:"Магриб",Isha:"Иша"}},
  zh:{title:"礼拜时间与赞念",subtitle:"在设备上接收可选提醒，并根据位置计算礼拜时间。",disclaimer:"计算时间可能与当地清真寺时间相差几分钟，请以当地官方时间为准。",location:"礼拜地点",locationHint:"您的选择仅保存在此设备上。",useLocation:"使用我的位置",city:"城市",method:"计算方法",times:"今日礼拜时间",next:"下一次礼拜",remaining:"预计剩余时间",reminders:"提醒",reminderHint:"应用保持运行且浏览器允许通知时，提醒才会工作。",prayerAlert:"礼拜时间提醒",prayerDesc:"晨礼、晌礼、晡礼、昏礼和宵礼。",hourly:"每小时赞念",hourlyDesc:"不超过五个词的简短赞念。",enable:"启用",disable:"关闭",nextLabel:"下一次礼拜",loading:"正在加载时间...",fallback:"尚未加载礼拜时间。",privacy:"完全关闭浏览器或系统禁用通知后，提醒可能停止。不会自动请求权限。",prayers:{Fajr:"晨礼",Sunrise:"日出",Dhuhr:"晌礼",Asr:"晡礼",Maghrib:"昏礼",Isha:"宵礼"}}
 };
+const AR={title:"مواقيت الصلاة والأذكار",subtitle:"تذكيرات اختيارية على جهازك، مع إمكانية تحديد موقع المواقيت.",disclaimer:"المواقيت محسوبة آليًا وقد تختلف دقائق عن توقيت المسجد المحلي؛ راجع الجهة الرسمية القريبة منك عند الحاجة.",location:"موقع المواقيت",locationHint:"يُحفظ اختيارك على هذا الجهاز فقط.",useLocation:"استخدام موقعي",city:"المدينة",method:"طريقة الحساب",times:"مواقيت اليوم",next:"الصلاة القادمة",remaining:"المتبقي تقريبًا",reminders:"التذكيرات",reminderHint:"تعمل إشعارات الصلاة والذكر أثناء سماح المتصفح بالإشعارات وتشغيل المنصة أو بقائها فعالة.",prayerAlert:"تنبيه عند دخول وقت الصلاة",prayerDesc:"للفجر والظهر والعصر والمغرب والعشاء.",hourly:"ذكر كل ساعة",hourlyDesc:"عبارة قصيرة لا تتجاوز خمس كلمات.",enable:"تفعيل",disable:"إيقاف",refresh:"تحديث المواقيت",loading:"جارٍ تحميل المواقيت...",fallback:"لم يتم تحميل المواقيت بعد.",privacy:"{t.privacy}",cityPlaceholder:"Alexandria",dateLocale:"ar-EG",methods:["الهيئة المصرية العامة للمساحة","أم القرى","رابطة العالم الإسلامي","ISNA","جامعة العلوم الإسلامية - كراتشي"],prayers:{Fajr:"الفجر",Sunrise:"الشروق",Dhuhr:"الظهر",Asr:"العصر",Maghrib:"المغرب",Isha:"العشاء"}};
 
 const PRAYERS=["Fajr","Sunrise","Dhuhr","Asr","Maghrib","Isha"];
 const DHIKR=["سبحان الله","الحمد لله","لا إله إلا الله","الله أكبر","أستغفر الله","سبحان الله وبحمده","اللهم صل على محمد","أستغفر الله وأتوب إليه"];
 const pad=n=>String(n).padStart(2,"0");
 const dateKey=()=>{const d=new Date();return `${pad(d.getDate())}-${pad(d.getMonth()+1)}-${d.getFullYear()}`;};
-const timeMinutes=s=>{const m=String(s||"").match(/(\\d{1,2}):(\\d{2})/);return m?Number(m[1])*60+Number(m[2]):null;};
-export default function PrayerDhikrCenter({language="ar"}){\n const t=UI[language]||{title:"مواقيت الصلاة والأذكار",subtitle:"تذكيرات اختيارية على جهازك، مع إمكانية تحديد موقع المواقيت.",disclaimer:"{t.disclaimer}",location:"موقع المواقيت",locationHint:"يُحفظ اختيارك على هذا الجهاز فقط.",useLocation:"استخدام موقعي",city:"المدينة",method:"طريقة الحساب",times:"مواقيت اليوم",next:"الصلاة القادمة",remaining:"المتبقي تقريبًا",reminders:"التذكيرات",reminderHint:"تعمل إشعارات الصلاة والذكر أثناء سماح المتصفح بالإشعارات وتشغيل المنصة أو بقائها فعالة.",prayerAlert:"تنبيه عند دخول وقت الصلاة",prayerDesc:"للفجر والظهر والعصر والمغرب والعشاء.",hourly:"ذكر كل ساعة",hourlyDesc:"عبارة قصيرة لا تتجاوز خمس كلمات.",enable:"تفعيل",disable:"إيقاف",nextLabel:"الصلاة القادمة",loading:"{t.loading}",fallback:"{t.fallback}",privacy:"{t.privacy}",prayers:{Fajr:"الفجر",Sunrise:"الشروق",Dhuhr:"الظهر",Asr:"العصر",Maghrib:"المغرب",Isha:"العشاء"}};
+const timeMinutes=s=>{const m=String(s||"").match(/(\d{1,2}):(\d{2})/);return m?Number(m[1])*60+Number(m[2]):null;};
+export default function PrayerDhikrCenter({language="ar"}){
+ const t=UI[language]||AR;
  const [city,setCity]=useState(()=>localStorage.getItem("liorven-prayer-city")||"Alexandria");
  const [coords,setCoords]=useState(()=>{try{return JSON.parse(localStorage.getItem("liorven-prayer-coords")||"null")}catch{return null}});
  const [method,setMethod]=useState(()=>localStorage.getItem("liorven-prayer-method")||"5");
@@ -63,20 +65,20 @@ export default function PrayerDhikrCenter({language="ar"}){\n const t=UI[languag
      for(const name of PRAYERS.filter(k=>k!=="Sunrise")){
        const target=timeMinutes(timings[name]);
        if(target===d.getHours()*60+d.getMinutes() && localStorage.getItem("liorven-prayer-fired")!==key+"-"+name){
-         new Notification((language==="ar"?"حان وقت صلاة ":"Prayer time: ")+label,{body:"LIORVEN",tag:"liorven-prayer-"+name});localStorage.setItem("liorven-prayer-fired",key+"-"+name);
+         new Notification((language==="ar"?"حان وقت صلاة ":"Prayer time: ")+t.prayers[name],{body:"LIORVEN",tag:"liorven-prayer-"+name});localStorage.setItem("liorven-prayer-fired",key+"-"+name);
        }
      }
    }
    if(hourly&&d.getMinutes()===0&&localStorage.getItem("liorven-dhikr-fired")!==key){
      const phrase=DHIKR[d.getHours()%DHIKR.length];
-     new Notification("ذكر الساعة",{body:phrase,tag:"liorven-hourly-dhikr"});setLastDhikr(phrase);localStorage.setItem("liorven-dhikr-fired",key);
+     new Notification(t.hourly,{body:phrase,tag:"liorven-hourly-dhikr"});setLastDhikr(phrase);localStorage.setItem("liorven-dhikr-fired",key);
    }
  },[now,timings,notifications,hourly]);
  const enableNotifications=async()=>{
    if(!("Notification" in window)){setNotice("المتصفح لا يدعم إشعارات النظام.");return false;}
    const p=await Notification.requestPermission();
-   if(p==="granted"){setNotifications(true);setNotice("تم تفعيل الإشعارات لهذا الجهاز.");}
-   else setNotice("لم يتم منح إذن الإشعارات. يمكنك تغييره من إعدادات المتصفح.");
+   if(p==="granted"){setNotifications(true);setNotice("تم تفعيل الإشعارات لهذا الجهاز.");return true;}
+   setNotice("لم يتم منح إذن الإشعارات. يمكنك تغييره من إعدادات المتصفح.");return false;
  };
  const locate=()=>{
    if(!navigator.geolocation){setNotice("المتصفح لا يدعم تحديد الموقع.");return;}
@@ -96,14 +98,14 @@ export default function PrayerDhikrCenter({language="ar"}){\n const t=UI[languag
    return `${Math.floor(delta/60)} س ${delta%60} د`;
  },[upcoming,now]);
  return <section className="prayer-center">
-   <div className="page-heading"><div><div className="eyebrow">LIORVEN DAILY REMINDERS</div><h1>{t.title}</h1><p>{t.subtitle}</p></div><button className="btn secondary" onClick={fetchTimes} disabled={loading}><RefreshCw size={15}/> تحديث المواقيت</button></div>
-   <div className="prayer-disclaimer"><ShieldCheck size={18}/> المواقيت محسوبة آليًا وقد تختلف دقائق عن توقيت المسجد المحلي؛ راجع الجهة الرسمية القريبة منك عند الحاجة.</div>
+   <div className="page-heading"><div><div className="eyebrow">LIORVEN DAILY REMINDERS</div><h1>{t.title}</h1><p>{t.subtitle}</p></div><button className="btn secondary" onClick={fetchTimes} disabled={loading}><RefreshCw size={15}/> {t.refresh}</button></div>
+   <div className="prayer-disclaimer"><ShieldCheck size={18}/> {t.disclaimer}</div>
    <div className="panel prayer-location"><div className="panel-head"><div><h2><MapPin size={19}/> {t.location}</h2><p>{t.locationHint}</p></div><button className="btn secondary small" onClick={locate}><LocateFixed size={15}/> {t.useLocation}</button></div>
-    <div className="form-grid"><label>{t.city}<input value={city} onChange={e=>{setCity(e.target.value);setCoords(null);}} placeholder="الإسكندرية"/></label><label>{t.method}<select value={method} onChange={e=>setMethod(e.target.value)}><option value="5">الهيئة المصرية العامة للمساحة</option><option value="4">أم القرى</option><option value="3">رابطة العالم الإسلامي</option><option value="2">ISNA</option><option value="1">جامعة العلوم الإسلامية - كراتشي</option></select></label></div>
+    <div className="form-grid"><label>{t.city}<input value={city} onChange={e=>{setCity(e.target.value);setCoords(null);}} placeholder={t.cityPlaceholder}/></label><label>{t.method}<select value={method} onChange={e=>setMethod(e.target.value)}><option value="5">{t.methods[0]}</option><option value="4">{t.methods[1]}</option><option value="3">{t.methods[2]}</option><option value="2">{t.methods[3]}</option><option value="1">{t.methods[4]}</option></select></label></div>
     {coords&&<small>يُستخدم الموقع الجغرافي لهذا الجهاز بدل المدينة.</small>}
    </div>
-   <div className="panel prayer-times"><div className="panel-head"><div><h2><Clock3 size={19}/> {t.times}</h2><p>{new Date(now).toLocaleDateString("ar-EG",{weekday:"long",year:"numeric",month:"long",day:"numeric"})} {hijri&&" · "+hijri}</p></div></div>
-    {loading?<p>جارٍ تحميل المواقيت...</p>:error?<p className="auth-notice">{error}</p>:timings?<><div className="prayer-grid">{PRAYERS.map(key=><div key={key} className={upcoming?.label===t.prayers[key]?"prayer-time-card next":"prayer-time-card"}><span>{t.prayers[key]}</span><b dir="ltr">{String(timings[key]||"—").split(" ")[0]}</b>{upcoming?.label===t.prayers[key]&&<small>{t.next}</small>}</div>)}</div>{upcoming&&<div className="prayer-next">{t.next}: <b>{upcoming.label}</b> · {t.remaining} <b>{nextCountdown}</b></div>}</>:<p>لم يتم تحميل المواقيت بعد.</p>}
+   <div className="panel prayer-times"><div className="panel-head"><div><h2><Clock3 size={19}/> {t.times}</h2><p>{new Date(now).toLocaleDateString(language==="zh"?"zh-CN":language,{weekday:"long",year:"numeric",month:"long",day:"numeric"})} {hijri&&" · "+hijri}</p></div></div>
+    {loading?<p>{t.loading}</p>:error?<p className="auth-notice">{error}</p>:timings?<><div className="prayer-grid">{PRAYERS.map(key=><div key={key} className={upcoming?.label===t.prayers[key]?"prayer-time-card next":"prayer-time-card"}><span>{t.prayers[key]}</span><b dir="ltr">{String(timings[key]||"—").split(" ")[0]}</b>{upcoming?.label===t.prayers[key]&&<small>{t.next}</small>}</div>)}</div>{upcoming&&<div className="prayer-next">{t.next}: <b>{upcoming.label}</b> · {t.remaining} <b>{nextCountdown}</b></div>}</>:<p>{t.fallback}</p>}
    </div>
    <div className="panel prayer-settings"><div className="panel-head"><div><h2><Bell size={19}/> {t.reminders}</h2><p>{t.reminderHint}</p></div></div>
     <div className="prayer-setting-row"><div><b>{t.prayerAlert}</b><small>{t.prayerDesc}</small></div><button className={notifications?"btn primary":"btn secondary"} onClick={()=>notifications?setNotifications(false):enableNotifications()}>{notifications?t.disable:t.enable}</button></div>
