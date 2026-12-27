@@ -3707,7 +3707,7 @@ function SocialCommunicationCenter({ user, isPlatformOwner = false }) {
     const {error}=await supabase.rpc("add_social_comment",{p_profile_user_id:selectedProfile.user_id,p_body:commentDraft.trim()});
     setCommentBusy(false);
     if(error){setCommentNotice("تعذر نشر التعليق: "+error.message);return;}
-    setCommentDraft("");setCommentNotice("تم استلام تعليقك وسيظهر بعد مراجعة الإدارة.");await loadProfileComments(selectedProfile);
+    setCommentDraft("");await loadProfileComments(selectedProfile);setCommentNotice("تم استلام تعليقك وسيظهر بعد مراجعة الإدارة.");
   }
   async function reportProfileComment(comment){
     const reason=(window.prompt("سبب الإبلاغ عن التعليق:", "تعليق مسيء أو مخالف لقواعد LIORVEN")||"").trim();
