@@ -29,3 +29,5 @@ $function$;
 
 revoke all on function public.mark_call_voicemail_read(uuid) from public, anon;
 grant execute on function public.mark_call_voicemail_read(uuid) to authenticated;
+-- Remove the unused row-level UPDATE policy; clients remain read-only on this table.
+drop policy if exists call_voicemails_update_recipient on public.call_voicemails;
