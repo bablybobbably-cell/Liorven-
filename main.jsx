@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 import "./style.css";
 
-const APP_VERSION = "1.10.7";
+const APP_VERSION = "1.10.8";
 
 const AuthContext = createContext(null);
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || "";
