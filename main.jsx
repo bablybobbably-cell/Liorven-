@@ -3208,7 +3208,7 @@ function AccountsSection({ workspace = null }) {
   const loadMembers = async () => {
     if (!organizationId || !supabase || !canManage) return;
     const { data, error } = await supabase.from("organization_members")
-      .select("id,user_id,role,status,created_at,profiles(display_name,phone)")
+      .select("id,user_id,role,status,created_at,profiles(display_name)")
       .eq("organization_id", organizationId)
       .order("created_at", { ascending: false }).limit(200);
     if (error) setMemberNotice("تعذر تحميل أعضاء المؤسسة: " + error.message);
@@ -3303,7 +3303,7 @@ function AccountsSection({ workspace = null }) {
         {memberNotice && <p className="fine-print" role="status">{memberNotice}</p>}
         <div className="member-list">{members.length ? members.map(member => {
           const isSuspended = member.status === "suspended";
-          const label = member.profiles?.display_name || member.profiles?.phone || `عضو ${member.user_id.slice(0,8)}`;
+          const label = member.profiles?.display_name || `عضو ${member.user_id.slice(0,8)}`;
           const protectedAdmin = member.role === "org_admin" && currentRole !== "platform_owner";
           const protectedSelf = member.user_id === auth?.user?.id;
           return <div className="member-row" key={member.id}>
