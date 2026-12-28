@@ -1324,7 +1324,7 @@ function SupportPublicNetwork({networkType, players: suppliedPlayers = null, onB
       </form>}
       {notice&&<div className="notice" role="status">{notice}</div>}
     </section>
-    {privateReplies.length>0&&<section className="panel"><div className="panel-head"><div><h2>الردود الخاصة على طلباتك</h2><p>لا يراها إلا صاحب الطلب أو ولي الأمر صاحب الصلاحية.</p></div><LockKeyhole/></div>{privateReplies.map(r=><article className="support-inquiry" key={r.id}><b>{r.subject}</b><small>{r.status==="closed"?"مغلق":"قيد المتابعة"} · {r.professional_responded_at?new Date(r.professional_responded_at).toLocaleString("ar-EG"):""}</small><p>{r.professional_response}</p></article>)}</section>}
+    {privateReplies.length>0&&<section className="panel"><div className="panel-head"><div><h2>الردود الخاصة على طلباتك</h2><p>لا يراها إلا ولي الأمر الذي أرسل الطلب أو اللاعب نفسه.</p></div><LockKeyhole/></div>{privateReplies.map(r=><article className="support-inquiry" key={r.id}><b>{r.subject}</b><small>{r.status==="closed"?"مغلق":"قيد المتابعة"} · {r.professional_responded_at?new Date(r.professional_responded_at).toLocaleString("ar-EG"):""}</small><p>{r.professional_response}</p></article>)}</section>}
     <section className="panel support-scope"><b>حدود الخدمة والسلامة</b><p>{isBehavioral?"الدعم السلوكي والتوجيه لا يعني تشخيصًا طبيًا أو علاجًا نفسيًا. الحالات التي تتطلب تقييمًا نفسيًا أو طبيًا تُحال إلى مختص مرخص.":"التشخيص والعلاج النفسي أو الطبي لا يقدمهما إلا مختص مؤهل ومرخص في نطاق اختصاصه."} هذه الصفحة ليست خدمة طوارئ ولا تراقب المخاطر بشكل فوري. في حالة الخطر المباشر، تواصل فورًا مع خدمات الطوارئ أو جهة طبية مناسبة.</p></section>
   </div>;
 }
