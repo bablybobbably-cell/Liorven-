@@ -21,7 +21,7 @@ const supabase = supabaseUrl && supabaseAnonKey ? createClient(supabaseUrl, supa
 const AUTH_REDIRECT_URL = "https://liorven.vercel.app";
 
 const organizationManagementNavIds = new Set(["finance", "payroll", "staff_attendance", "staff_reviews", "staff_contracts", "staff_profiles", "recruitment", "org_structure", "academy_members"]);
-const hiddenNonCoreNavIds = new Set(["finance", "payroll", "staff_attendance", "staff_reviews", "staff_contracts", "staff_profiles", "recruitment", "org_structure"]);
+const hiddenNonCoreNavIds = new Set(["finance", "payroll", "staff_attendance", "staff_reviews", "staff_contracts", "staff_profiles", "recruitment", "org_structure", "player_media"]);
 
 const navItems = [
   { id: "dashboard", label: "لوحة التحكم", icon: LayoutDashboard },
