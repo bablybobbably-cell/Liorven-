@@ -3864,6 +3864,8 @@ function SocialCommunicationCenter({ user, isPlatformOwner = false }) {
 
 function AccountSecurityCenter({ user, isOwner=false }) {
   const [factors, setFactors] = useState([]);
+  const [sessions, setSessions] = useState([]);
+  const [sessionsError, setSessionsError] = useState("");
   const [aal, setAal] = useState(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -3877,14 +3879,17 @@ function AccountSecurityCenter({ user, isOwner=false }) {
   async function refresh() {
     if (!supabase) { setLoading(false); setNotice("مركز الأمان يحتاج اتصال Supabase فعليًا."); return; }
     setLoading(true);
-    const [factorResult, levelResult] = await Promise.all([
+    const [factorResult, levelResult, sessionsResult] = await Promise.all([
       supabase.auth.mfa.listFactors(),
-      supabase.auth.mfa.getAuthenticatorAssuranceLevel()
+      supabase.auth.mfa.getAuthenticatorAssuranceLevel(),
+      supabase.rpc("list_my_sessions")
     ]);
     if (factorResult.error) setNotice(factorResult.error.message);
     else setFactors([...(factorResult.data?.totp || []), ...(factorResult.data?.phone || [])]);
     if (levelResult.error) setNotice(levelResult.error.message);
     else setAal(levelResult.data);
+    if (sessionsResult.error) { setSessions([]); setSessionsError("تعذر تحميل قائمة الجلسات: " + sessionsResult.error.message); }
+    else { setSessions(sessionsResult.data || []); setSessionsError(""); }
     setLoading(false);
   }
   useEffect(() => { refresh(); }, []);
@@ -3926,8 +3931,10 @@ function AccountSecurityCenter({ user, isOwner=false }) {
     if (!window.confirm("سيتم إنهاء الجلسات الأخرى لهذا الحساب، مع إبقاء هذه الجلسة. هل تريد المتابعة؟")) return;
     setBusy(true); const { error } = await supabase.auth.signOut({ scope:"others" }); setBusy(false);
     setNotice(error ? error.message : "تم إرسال طلب إنهاء الجلسات الأخرى.");
+    if (!error) await refresh();
   }
   const activeFactors = factors.filter(f => f.status === "verified");
+  const formatSessionDate = value => value ? new Date(value).toLocaleString() : "غير متاح";
   return <div className="security-page">
     <div className="page-heading"><div><div className="eyebrow">حماية الحساب</div><h1>الأمان والجلسات</h1><p>إدارة المصادقة متعددة العوامل والتحكم في الجلسات المرتبطة بحسابك.</p></div><span className={`connection-pill ${supabase ? "ready" : "pending"}`}>{supabase ? "اتصال Supabase مضبوط" : "غير متصل"}</span></div>
     {notice && <div className="notice" role="status"><div className="notice-icon"><ShieldCheck size={18}/></div><div><b>رسالة الأمان</b><p>{notice}</p></div></div>}
@@ -3939,7 +3946,9 @@ function AccountSecurityCenter({ user, isOwner=false }) {
       {enrollment && <div className="security-enrollment"><h3>إكمال إعداد المصادقة</h3>{enrollment.totp?.qr_code && <div className="security-qr"><img src={enrollment.totp.qr_code} alt="رمز QR لإعداد المصادقة"/></div>}<p>إذا لم يعمل رمز QR، استخدم المفتاح السري في تطبيق المصادقة مع الاحتفاظ به في مكان آمن.</p><code>{enrollment.totp?.secret}</code><label>رمز التحقق<input inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={e=>setCode(e.target.value.replace(/\D/g, ""))} placeholder="000000"/></label><button className="btn primary" disabled={busy || code.length !== 6} onClick={verifyEnrollment}>تأكيد وتفعيل</button><button className="btn secondary" onClick={()=>{setEnrollment(null);setCode("");}}>إلغاء الإعداد</button></div>}
       {challengeId && <div className="security-enrollment"><label>رمز المصادقة الحالي<input inputMode="numeric" maxLength={6} value={code} onChange={e=>setCode(e.target.value.replace(/\D/g,""))}/></label><button className="btn primary" disabled={busy || code.length !== 6} onClick={submitExistingCode}>تحقق</button></div>}
     </div>
-    <div className="panel"><div className="panel-head"><div><h2>الجلسات والأجهزة</h2><p>يمكنك إنهاء الجلسات الأخرى التي تستخدم حسابك.</p></div><LockKeyhole color="#159c8b"/></div><div className="security-session-row"><div><b>الجلسة الحالية</b><small>هذا الجهاز · الحساب: {user?.email || "—"}</small></div><span className="connection-pill ready">نشطة</span></div><button className="btn secondary" disabled={!supabase || busy} onClick={signOutOtherSessions}>تسجيل الخروج من الأجهزة الأخرى</button><p className="security-muted">لا تعرض واجهة Supabase Auth هنا قائمة كاملة بأسماء الأجهزة أو عناوين IP؛ هذه الوظيفة تنهي الجلسات الأخرى ولا تمثل سجل أجهزة تفصيليًا.</p></div>
+    <div className="panel"><div className="panel-head"><div><h2>الجلسات والأجهزة</h2><p>الجلسات النشطة المرتبطة بحسابك، مع تمييز الجلسة الحالية.</p></div><LockKeyhole color="#159c8b"/></div>
+      {sessionsError ? <p className="security-muted">{sessionsError}</p> : sessions.length ? <div className="security-factor-list">{sessions.map(session=><div className="security-session-row" key={session.session_id}><div><b>{session.device_label || "جهاز غير معروف"}</b><small>بدأت: {formatSessionDate(session.created_at)} · آخر نشاط: {formatSessionDate(session.last_refreshed_at)} · تنتهي: {formatSessionDate(session.expires_at)}</small></div><span className={`connection-pill ${session.is_current ? "ready" : "pending"}`}>{session.is_current ? "الجلسة الحالية" : "جلسة أخرى"} · {session.assurance_level || "AAL غير معروف"}</span></div>)}</div> : <p className="security-muted">لا توجد جلسات نشطة أخرى مسجلة لهذا الحساب.</p>}
+      <button className="btn secondary" disabled={!supabase || busy} onClick={signOutOtherSessions}>تسجيل الخروج من الأجهزة الأخرى</button><p className="security-muted">تعرض القائمة وصف الجهاز/المتصفح الذي سجله Auth وتوقيتات الجلسة فقط؛ لا تعرض عنوان IP ولا تتيح إنهاء جلسة منفردة.</p></div>
     <div className="panel account-rules"><h2>ملاحظات مهمة</h2><ul><li>إضافة MFA هنا اختيارية حاليًا وليست مفروضة على جميع المستخدمين.</li><li>فرض MFA على الأدوار الحساسة يحتاج سياسة Auth خادمية واختبارًا على المشروع الفعلي.</li><li>لا تحفظ رمز QR أو المفتاح السري في سجلات أو ملفات عامة، ولا تشاركه مع أي شخص.</li><li>لا يمكن اعتبار إخفاء عناصر الواجهة بديلًا عن التحقق من الصلاحيات على الخادم.</li></ul></div>
   </div>;
 }
