@@ -19,3 +19,5 @@ $function$;
 
 revoke all on function public.list_my_sessions() from public, anon, authenticated;
 grant execute on function public.list_my_sessions() to authenticated;
+
+notify pgrst, 'reload schema';
