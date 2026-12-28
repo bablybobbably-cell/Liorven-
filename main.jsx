@@ -433,7 +433,7 @@ function DashboardApp({ workspace = null }) {
         </div>
         <div className="top-actions">
           <label className="language-picker" title="لغة المنصة"><span>🌐</span><select aria-label="لغة المنصة" value={language} onChange={e=>setLanguage(e.target.value)}>{LIORVEN_LANGUAGES.map(item=><option key={item.code} value={item.code}>{item.label}</option>)}</select></label><SocialInboxBadge user={auth?.user} onClick={() => setActive("social")}/><button className="icon-btn" title="مركز الإشعارات" onClick={() => setActive("notifications")}><Bell size={18}/></button>
-          <div className="admin-chip"><div className="avatar">م</div><div><b>{auth?.user?.email || "مستخدم LIORVEN"}</b><small>حساب موثق</small></div><button className="btn secondary small" onClick={() => auth?.signOut?.()}>خروج</button></div>
+          <div className="admin-chip"><div className="avatar">م</div><div><b>{auth?.user?.email || "مستخدم LIORVEN"}</b><small>{auth?.user?.email_confirmed_at || auth?.user?.phone_confirmed_at ? "وسيلة اتصال موثقة" : "لم يكتمل التحقق"}</small></div><button className="btn secondary small" onClick={() => auth?.signOut?.()}>خروج</button></div>
         </div>
       </header>
 
