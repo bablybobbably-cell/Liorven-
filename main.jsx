@@ -822,10 +822,7 @@ function PhotographersNetwork({teams=[],players=[],isOwner=false}) {
       if(error){setNotice("تعذر رفع الملف "+file.name+": "+error.message);setUploadingRequest("");return;}
       uploaded.push({path,name:file.name,size:file.size,content_type:file.type,uploaded_at:new Date().toISOString()});
     }
-    const payload=[...existing,...uploaded];
-    const result=isOwner
-      ? await supabase.from("platform_photo_requests").update({delivery_files:payload,delivery_status:"uploaded",status:"delivered",delivered_at:new Date().toISOString()}).eq("id",requestId)
-      : await supabase.rpc("attach_photographer_delivery_files",{p_request_id:requestId,p_files:uploaded});
+    const result=await supabase.rpc("attach_photographer_delivery_files",{p_request_id:requestId,p_files:uploaded});
     setUploadingRequest("");
     const error=result.error;
     setNotice(error?"تم رفع الملفات لكن تعذر تحديث سجل التسليم: "+error.message:"تم رفع الفيديوهات فعليًا إلى التخزين الخاص وتسجيل التسليم.");
