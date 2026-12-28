@@ -1488,7 +1488,6 @@ function DoctorsNetwork({isOwner=false}) {
   const selectedPlayer=players.find(p=>p.player_id===playerId);
   const minorSubmittingAsPlayer=Boolean(selectedPlayer?.is_minor&&selectedPlayer.player_id===auth?.user?.id);
   const adultSubmittingAsGuardian=Boolean(selectedPlayer&&!selectedPlayer.is_minor&&selectedPlayer.player_id!==auth?.user?.id);
-  const adultSubmittingAsGuardian=Boolean(selectedPlayer&&!selectedPlayer.is_minor&&selectedPlayer.player_id!==auth?.user?.id);
   const filtered=directory.filter(x=>`${x.full_name} ${x.specialty} ${x.city||""}`.toLowerCase().includes(search.toLowerCase()));
   const statusLabel={pending:"بانتظار التحقق",verified:"تم التحقق",suspended:"موقوف"};
   return <div className="physio-page" dir="rtl">
@@ -1607,6 +1606,7 @@ function PhysiotherapyPublicNetwork(){
   const [notice,setNotice]=useState("");
   const selectedPlayer=players.find(p=>p.player_id===playerId);
   const minorSubmittingAsPlayer=Boolean(selectedPlayer?.is_minor&&selectedPlayer.player_id===auth?.user?.id);
+  const adultSubmittingAsGuardian=Boolean(selectedPlayer&&!selectedPlayer.is_minor&&selectedPlayer.player_id!==auth?.user?.id);
   async function refresh(){
     if(!supabase){setNotice("يلزم تسجيل الدخول لعرض المركز العالمي للعلاج الطبيعي والتأهيل الرياضي.");return;}
     setLoading(true);
