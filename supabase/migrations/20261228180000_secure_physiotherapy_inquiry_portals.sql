@@ -94,3 +94,8 @@ begin
   end if;
 end;
 $function$;
+
+revoke all on function public.respond_to_physiotherapy_inquiry(uuid, text) from public, anon;
+grant execute on function public.respond_to_physiotherapy_inquiry(uuid, text) to authenticated;
+
+notify pgrst, 'reload schema';
