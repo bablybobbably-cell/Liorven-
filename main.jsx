@@ -337,7 +337,7 @@ function DashboardApp({ workspace = null }) {
     if (organizationId && supabase) {
       setPlayerHistoryLoading(true);
       const [contactResult, membershipsResult, matchesResult] = await Promise.all([
-        supabase.from("player_private_contacts").select("phone,whatsapp,facebook_url").eq("player_id", player.id).maybeSingle(),
+        workspace?.role === "platform_owner" ? supabase.from("player_private_contacts").select("phone,whatsapp,facebook_url").eq("player_id", player.id).maybeSingle() : Promise.resolve({ data:null, error:null }),
         supabase.from("team_memberships").select("id,joined_on,left_on,teams!team_memberships_team_id_fkey(name,branch_id)").eq("organization_id", organizationId).eq("player_id", player.id).order("joined_on", { ascending:true }),
         supabase.from("match_lineups").select("id,match_id,team_id,selection_status,participation_status,minutes_played,goals,assists,matches!inner(id,opponent,starts_at,status,team_score,opponent_score,team_id,teams(name),tournaments(name))").eq("organization_id", organizationId).eq("player_id", player.id)
       ]);
@@ -367,12 +367,14 @@ function DashboardApp({ workspace = null }) {
     if (organizationId && supabase) {
       const result = await supabase.from("players").update(payload).eq("id", selectedPlayer.id).eq("organization_id", organizationId).select("id").maybeSingle();
       if (result.error || !result.data) { setCloudNotice("لم يتم تحديث الملف. راجع صلاحيات تعديل اللاعبين واتصال قاعدة البيانات." + (result.error ? " " + result.error.message : "")); setProfileSaving(false); return; }
-      const contactResult = await supabase.from("player_private_contacts").upsert(privateContact, { onConflict:"player_id" });
-      if (contactResult.error) { setCloudNotice("تم تحديث الملف الرياضي، لكن تعذر حفظ بيانات التواصل الخاصة. تأكد من تطبيق Migration 047 وصلاحياتها: " + contactResult.error.message); setProfileSaving(false); return; }
+      if (workspace?.role === "platform_owner") {
+        const contactResult = await supabase.from("player_private_contacts").upsert(privateContact, { onConflict:"player_id" });
+        if (contactResult.error) { setCloudNotice("تم تحديث الملف الرياضي، لكن تعذر حفظ بيانات التواصل الخاصة. يلزم استكمال جدول التواصل وصلاحياته: " + contactResult.error.message); setProfileSaving(false); return; }
+      }
     }
     save({ ...data, players:data.players.map(p => p.id === selectedPlayer.id ? { ...p, ...payload } : p) });
     setSelectedPlayer(null); setProfileSaving(false);
-    setCloudNotice(organizationId ? "تم تحديث الملف الرياضي وبيانات التواصل الخاصة في قاعدة بيانات المؤسسة." : (hasPrivateContact ? "تم تحديث البيانات الرياضية محليًا فقط. لم تُحفظ بيانات الهاتف أو واتساب أو فيسبوك لأن الوضع المحلي غير آمن لتخزين بيانات التواصل الخاصة." : "تم تحديث الملف الرياضي في النسخة المحلية التجريبية."));
+    setCloudNotice(organizationId ? (workspace?.role === "platform_owner" ? "تم تحديث الملف الرياضي وبيانات التواصل الخاصة في قاعدة بيانات المؤسسة." : "تم تحديث الملف الرياضي. بيانات التواصل الخاصة متاحة لمالك المنصة فقط.") : (hasPrivateContact ? "تم تحديث البيانات الرياضية محليًا فقط. لم تُحفظ بيانات الهاتف أو واتساب أو فيسبوك لأن الوضع المحلي غير آمن لتخزين بيانات التواصل الخاصة." : "تم تحديث الملف الرياضي في النسخة المحلية التجريبية."));
   }
 
   async function deleteRecord(key, id) {
@@ -480,7 +482,7 @@ function DashboardApp({ workspace = null }) {
             {playerHistory.matches.length ? <div className="table-wrap"><table><thead><tr><th>التاريخ</th><th>الفريق</th><th>المنافس</th><th>النتيجة</th><th>المشاركة</th><th>الدقائق</th><th>أهداف</th><th>صناعة</th></tr></thead><tbody>{playerHistory.matches.map(row=>{const m=row.matches||{};return <tr key={row.id}><td>{m.starts_at?new Date(m.starts_at).toLocaleDateString("ar-EG"):"—"}</td><td>{m.teams?.name||"—"}</td><td>{m.opponent||"—"}</td><td>{m.team_score==null||m.opponent_score==null?"—":`${m.team_score} - ${m.opponent_score}`}</td><td>{row.participation_status==="played"?"شارك":row.selection_status==="starter"?"أساسي ولم يشارك":"احتياطي ولم يشارك"}</td><td>{row.participation_status==="played"?(row.minutes_played??0):0}</td><td>{row.participation_status==="played"?(row.goals??0):0}</td><td>{row.participation_status==="played"?(row.assists??0):0}</td></tr>})}</tbody></table></div> : <p className="security-muted">لا توجد مشاركات مسجلة لهذا اللاعب حتى الآن.</p>}
           </>}
         </section>
-        <section className="profile-private-contact">
+        {workspace?.role === "platform_owner" && <section className="profile-private-contact">
           <h4>بيانات التواصل الخاصة باللاعب</h4>
           <p>كل حقل أدناه بجواره توضيح: <strong>(مخفي عن الكل)</strong> — لا يظهر للاعبين أو المدربين أو زوار الصفحة.</p>
           {!organizationId && <div className="profile-note">بيانات التواصل الخاصة متوقفة في الوضع التجريبي المحلي. يلزم الاتصال بقاعدة بيانات المؤسسة وتطبيق Migration 047 لحفظها بأمان؛ لن نخزنها على هذا الجهاز.</div>}
@@ -490,7 +492,7 @@ function DashboardApp({ workspace = null }) {
             <div className="full-width"><label>حساب فيسبوك <strong>(مخفي عن الكل)</strong></label><input disabled={!organizationId || !supabase} type="url" maxLength="500" value={profileDraft.facebook_url} onChange={e=>setProfileDraft({...profileDraft,facebook_url:e.target.value})} placeholder="رابط حساب اللاعب" autoComplete="off"/></div>
           </div>
           <small>تُحفظ هذه البيانات في جدول منفصل بسياسات وصول مستقلة. يراها اللاعب المرتبط بحسابه وإدارة المؤسسة المخولة فقط؛ ولا يحصل المدرب على صلاحية الاطلاع عليها. واجهة إدخالها الذاتية للاعب لم تُنفذ بعد.</small>
-        </section>
+        </section>}
         <div className="profile-note">البيانات الطبية والإصابات غير مشمولة في هذه المرحلة، وسيتم تصميمها لاحقًا بصلاحيات وموافقات منفصلة.</div>
         <div className="modal-actions"><button className="btn secondary" onClick={() => setSelectedPlayer(null)}>إلغاء</button><button className="btn primary" onClick={savePlayerProfile} disabled={profileSaving}>{profileSaving ? "جارٍ الحفظ..." : "حفظ الملف"}</button></div>
       </div>
