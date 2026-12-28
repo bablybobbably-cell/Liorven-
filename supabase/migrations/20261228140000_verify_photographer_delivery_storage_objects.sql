@@ -59,13 +59,18 @@ begin
   select r.delivery_files
     into v_existing
   from public.platform_photo_requests r
-  join public.platform_photographers p
+  left join public.platform_photographers p
     on p.id = r.assigned_photographer_id
   where r.id = p_request_id
-    and p.user_id = v_uid
-    and p.status = 'approved'
-    and r.photographer_response = 'accepted'
-    and r.status in ('confirmed', 'filming')
+    and (
+      private.is_platform_owner()
+      or (
+        p.user_id = v_uid
+        and p.status = 'approved'
+        and r.photographer_response = 'accepted'
+        and r.status in ('confirmed', 'filming')
+      )
+    )
   for update of r;
 
   if v_existing is null then
