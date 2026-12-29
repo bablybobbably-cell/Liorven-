@@ -9,6 +9,9 @@ import {
 import "./style.css";
 import NutritionCenter from "./src/NutritionCenter.jsx";
 import PrayerDhikrCenter from "./src/PrayerDhikrCenter.jsx";
+import Clubs from "./src/Clubs.jsx";
+import FootballPassport from "./src/FootballPassport.jsx";
+import GuardianConsent from "./src/GuardianConsent.jsx";
 import { LIORVEN_LANGUAGES, liorvenNavLabel } from "./src/i18n.js";
 
 // LIORVEN 1.10.19 release sync
@@ -419,7 +422,7 @@ function DashboardApp({ workspace = null }) {
           onClick={() => { setActive(item.id); setSidebarOpen(false); setSearch(""); }}>
           <Icon size={18}/><span>{liorvenNavLabel(item.id, language, item.label)}</span>{active === item.id && <ChevronLeft size={16} className="nav-arrow"/>}
         </button>;
-      })}</nav>
+      })}<a className="nav-link" href="?clubs"><span>الأندية</span></a></nav>
       <div className="sidebar-bottom">
         <div className="secure"><ShieldCheck size={17}/><span>نسخة أولية للتجربة</span></div>
         <div className="version">LIORVEN Core · v{APP_VERSION}</div>
@@ -3938,6 +3941,7 @@ function AccountSecurityCenter({ user, isOwner=false }) {
   const activeFactors = factors.filter(f => f.status === "verified");
   const formatSessionDate = value => value ? new Date(value).toLocaleString() : "غير متاح";
   return <div className="security-page">
+    <GuardianConsent supabase={supabase} user={user} isOwner={isOwner}/>
     <div className="page-heading"><div><div className="eyebrow">حماية الحساب</div><h1>الأمان والجلسات</h1><p>إدارة المصادقة متعددة العوامل والتحكم في الجلسات المرتبطة بحسابك.</p></div><span className={`connection-pill ${supabase ? "ready" : "pending"}`}>{supabase ? "اتصال Supabase مضبوط" : "غير متصل"}</span></div>
     {notice && <div className="notice" role="status"><div className="notice-icon"><ShieldCheck size={18}/></div><div><b>رسالة الأمان</b><p>{notice}</p></div></div>}
     <div className="panel"><div className="panel-head"><div><h2>المصادقة متعددة العوامل (MFA)</h2><p>استخدم تطبيق مصادقة لإنشاء رمز مؤقت عند تسجيل الدخول.</p></div><ShieldCheck color="#159c8b"/></div>
@@ -4480,7 +4484,7 @@ function WorkspaceGate({ user }) {
   if (membership) return <DashboardApp workspace={membership}/>;
   if (physioProfile) return <PhysiotherapistPortal user={user} profile={physioProfile}/>;
   if (supportProfiles.length) return <StandaloneSupportProfessionalPortal user={user}/>;
-  if (socialEligible) return <StandaloneSocialPortal user={user}/>;
+  if (socialEligible) return <><GuardianConsent supabase={supabase} user={user}/><StandaloneSocialPortal user={user}/></>;
 
   return <div className="auth-screen" dir="rtl"><div className="auth-card workspace-card">
     <div className="auth-brand"><div className="brand-mark">L</div><div><b>LIORVEN</b><small>إعداد مساحة العمل</small></div></div>
@@ -4865,12 +4869,14 @@ function PlayerSelfRegistrationStart({user}) {
     <div className="auth-brand"><div className="brand-mark">L</div><div><b>LIORVEN</b><small>ملف اللاعب</small></div></div>
     <h1>مرحبًا بك في LIORVEN</h1>
     <p className="auth-sub">حساب اللاعب مستقل عن حسابات الأندية والأكاديميات.</p>
+    <GuardianConsent supabase={supabase} user={user}/>
     {!record ? <form className="auth-form" onSubmit={createPlayerRecord}>
       <label>تاريخ الميلاد<input type="date" value={birthDate} onChange={e=>setBirthDate(e.target.value)} required max={new Date().toISOString().slice(0,10)}/></label>
       <label>مركز اللعب<select value={position} onChange={e=>setPosition(e.target.value)}>{positions.map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label>
       <button className="btn primary auth-submit" disabled={busy}>إنشاء ملف اللاعب</button>
     </form> : <>
       <div className="auth-alert">حالة ملفك: <b>{record.registration_status==="approved"?"معتمد":record.registration_status==="rejected"?"يحتاج إلى استكمال أو تعديل":record.registration_status==="submitted"||record.registration_status==="under_review"?"قيد المراجعة":"غير مكتمل"}</b>{record.rejection_reason ? " — "+record.rejection_reason : ""}</div>
+      {eligible && <a className="btn" href={"?passport="+user.id}>Football Passport</a>}
       {!eligible ? <>
         <h3>استكمال التحقق من اللاعب</h3>
         <div className="auth-alert">البريد الإلكتروني: {user.email_confirmed_at?"مؤكد":"يحتاج إلى تأكيد من رسالة البريد"} · الهاتف: {user.phone_confirmed_at?"مؤكد":"غير مؤكد"}</div>
@@ -4910,4 +4916,6 @@ function PlayerSelfRegistrationStart({user}) {
 
 function App() { return <AuthGate/>; }
 
-createRoot(document.getElementById("root")).render(<App/>);
+const params = new URLSearchParams(window.location.search);
+const passportId = params.get("passport");
+createRoot(document.getElementById("root")).render(params.has("club") || params.has("clubs") ? <Clubs supabase={supabase} id={params.get("club")}/> : passportId ? <FootballPassport supabase={supabase} id={passportId}/> : <App/>);
